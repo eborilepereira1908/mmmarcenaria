@@ -281,8 +281,76 @@ button.trk{background:none;border:0;width:100%;text-align:left;font-family:inher
 @keyframes tg{from{opacity:0;transform:translateY(8px)}to{opacity:.9}}
 #intro .pular{position:absolute;right:16px;bottom:22px;background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:999px;padding:8px 16px;font:700 13px Montserrat,sans-serif;cursor:pointer}
 @media (prefers-reduced-motion:reduce){.faixa,.login.vai .st{animation:none}}
-.wrap{grid-template-columns:minmax(0,1fr)!important;justify-items:center}
-@media(max-width:600px){.phone{width:100%;height:100dvh;min-height:0;border:0;border-radius:0;box-shadow:none}}
+/* ---------- versão app real: tela cheia no celular, painel com menu lateral no PC ---------- */
+:root{padding-top:0!important;padding-bottom:0!important}
+body{background:#121212}
+.wrap{display:block!important;max-width:none!important;margin:0!important;padding:0!important;min-height:0!important}
+.phone{width:100%!important;height:100vh!important;height:100dvh!important;min-height:0!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+.sb{display:none!important}
+#app{--px:max(16px,env(safe-area-inset-left,0px))}
+#app .top{padding-top:calc(4px + env(safe-area-inset-top,0px))}
+#app .top.nav{padding-top:env(safe-area-inset-top,0px)}
+#app .body{padding-left:var(--px);padding-right:var(--px)}
+#app .hero,#app .shelf,#app .barsalva,#app .rbar{margin-left:calc(-1 * var(--px));margin-right:calc(-1 * var(--px));padding-left:var(--px);padding-right:var(--px)}
+#app nav{height:auto;min-height:64px;padding-bottom:max(10px,env(safe-area-inset-bottom,0px))}
+#app .login{padding-top:max(24px,env(safe-area-inset-top,0px));padding-bottom:max(26px,env(safe-area-inset-bottom,0px))}
+#app .login>*:not(.faixa){width:100%;max-width:460px;align-self:center}
+#app .login>.regua{width:64px;max-width:none;margin-right:auto;margin-left:max(0px,calc((100% - 460px) / 2))}
+#app .ov{align-items:flex-end}
+#app .sheet{padding-bottom:max(26px,env(safe-area-inset-bottom,0px))}
+
+/* tablet: o conteúdo fica numa coluna central */
+@media (min-width:640px){
+  #app{--px:max(24px,calc((100% - 720px) / 2))}
+  #app .ov{align-items:center;justify-content:center;padding:24px}
+  #app .sheet{max-width:520px;border-radius:16px;max-height:88%;padding-bottom:24px}
+  #app .sheet::before{display:none}
+  #app .sheet{padding-top:22px}
+  #app .toast{left:auto;right:24px;bottom:24px;width:min(420px,calc(100% - 48px))}
+}
+
+/* PC: menu lateral fixo, barra do topo e conteúdo largo */
+@media (min-width:960px){
+  #app{--px:max(32px,calc((100% - 960px) / 2))}
+  #app:has(>nav){display:grid;grid-template-columns:248px minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr)}
+  #app>nav{grid-column:1;grid-row:1 / -1;display:flex!important;flex-direction:column;align-items:stretch;gap:4px;height:auto;padding:22px 14px;background:#0b0b0b;backdrop-filter:none;-webkit-backdrop-filter:none;border-right:1px solid #232321}
+  #app>nav::before{content:"VIAGENS DOS EXTERNOS";display:block;padding:4px 12px 18px;margin-bottom:8px;border-bottom:1px solid #232321;color:#fff;font:900 15px/1.15 Montserrat,sans-serif;letter-spacing:-.01em}
+  #app>nav button{flex-direction:row;justify-content:flex-start;gap:12px;min-height:46px;padding:0 12px;border-radius:10px;font-size:14px;font-weight:700;text-align:left}
+  #app>nav button:hover{background:#1d1d1b;color:#fff}
+  #app>nav button.on{background:#006bac;color:#fff}
+  #app>nav button svg{width:22px;height:22px;flex:none}
+  #app>nav .bdg{position:static;margin-left:auto}
+  #app>.top,#app>.sync,#app>.body{grid-column:2}
+  #app>.top{padding:14px var(--px);min-height:64px;background:#121212;border-bottom:1px solid #1d1d1b}
+  #app>.top.nav{padding-top:0;padding-bottom:0}
+  #app>.top .sym{width:36px;height:36px}
+  #app>.top b{font-size:17px}
+  #app>.top button{cursor:pointer}
+  #app>.top button:hover{border-color:#fff}
+  #app>.sync{justify-content:flex-start;padding-left:var(--px);padding-right:var(--px)}
+  #app>.body{padding-top:24px;padding-bottom:40px;gap:16px}
+  #app .ov{grid-column:1 / -1;grid-row:1 / -1}
+  #app .kpis{gap:12px}
+  #app .kpi{padding:16px 12px}
+  #app .kpi b{font-size:28px}
+  #app .two .chip{min-height:60px}
+  #app .big{max-width:520px}
+  #app .sheet .big,#app .barsalva .big,#app .rbar .big,#app .vidro .big{max-width:none}
+  #app .card.tap:hover{background:#2a2a28}
+  #app .mreal{aspect-ratio:16/8}
+  /* entrada no PC: duas metades, marca à esquerda e acesso à direita */
+  #app .login.l2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(360px,440px);grid-template-rows:repeat(5,auto);column-gap:clamp(40px,7vw,120px);row-gap:14px;align-content:center;padding:48px clamp(40px,8vw,140px)}
+  #app .login.l2>*{max-width:none;align-self:auto}
+  #app .l2 .logo{grid-column:1;grid-row:1;margin:0 0 20px}
+  #app .l2 .logo img{width:240px}
+  #app .l2 h1{grid-column:1;grid-row:2;font-size:clamp(44px,5vw,72px)}
+  #app .l2 .regua{grid-column:1;grid-row:3;width:96px;height:8px;margin:0}
+  #app .l2>p{grid-column:1;grid-row:4;font-size:17px;max-width:36ch}
+  #app .l2 .vidro{grid-column:2;grid-row:1 / 5;align-self:center;padding:24px 26px 26px}
+  #app .l2 .dica{grid-column:2;grid-row:5;align-self:start;text-align:left}
+  #app .faixa{top:auto;bottom:12%}
+}
+
 </style>
 </head>
 <body>
@@ -1021,7 +1089,7 @@ function portal(){const el=document.getElementById('intro');if(!el)return;let ve
   el.addEventListener('click',acaba);document.addEventListener('keydown',acaba,{once:true});
   const im=new Image();
   im.onload=()=>{if(fim)return;const W=330,H=W*im.naturalHeight/im.naturalWidth,X=(400-W)/2,Y=400-H/2;
-    el.innerHTML='<div class="cena"><i></i><i></i><i></i><i></i></div><svg viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice"><defs><filter id="pmPreto"><feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0"/></filter><mask id="pmM" maskUnits="userSpaceOnUse" x="0" y="0" width="400" height="800"><rect width="400" height="800" fill="#fff"/><g id="pmG"><image class="pmlogo" href="'+src+'" x="'+X+'" y="'+Y+'" width="'+W+'" height="'+H+'" filter="url(#pmPreto)"/></g></mask></defs><rect width="400" height="800" fill="#002479" mask="url(#pmM)"/></svg><div class="pmtag" style="top:calc(50% + '+(H/2+26)+'px)">Viagens dos externos</div><button class="pular" type="button">Pular</button>';
+    el.innerHTML='<div class="cena"><i></i><i></i><i></i><i></i></div><svg viewBox="0 0 400 800" preserveAspectRatio="xMidYMid meet"><defs><filter id="pmPreto"><feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0"/></filter><mask id="pmM" maskUnits="userSpaceOnUse" x="-4000" y="-4000" width="8400" height="8800"><rect x="-4000" y="-4000" width="8400" height="8800" fill="#fff"/><g id="pmG"><image class="pmlogo" href="'+src+'" x="'+X+'" y="'+Y+'" width="'+W+'" height="'+H+'" filter="url(#pmPreto)"/></g></mask></defs><rect x="-4000" y="-4000" width="8400" height="8800" fill="#002479" mask="url(#pmM)"/></svg><div class="pmtag" style="top:calc(50% + '+(H/2+26)+'px)">Viagens dos externos</div><button class="pular" type="button">Pular</button>';
     /* ponto mais grosso do traço do logo: por onde a câmera atravessa */
     try{const w=180,h=Math.max(1,Math.round(w*im.naturalHeight/im.naturalWidth));const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.drawImage(im,0,0,w,h);
       const a=g.getImageData(0,0,w,h).data;const d=new Int32Array(w*h).fill(1e9);const q=[];
