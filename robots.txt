@@ -1,4 +1,2 @@
 User-agent: *
-Allow: /
-
-Sitemap: https://mmmarcenaria.com.br/sitemap.xml
+Disallow: /
