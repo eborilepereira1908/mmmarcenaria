@@ -2,20 +2,20 @@
 
 App web para os vendedores externos registrarem as viagens de trabalho (início, km, check-in e check-out nos clientes, resultado e observações), com acompanhamento do gestor, relatórios do analista e administração pelo TI.
 
-É uma página única (`index.html`) ligada a um banco Firebase (Cloud Firestore, servidor em São Paulo, projeto `viagens-externos`): todos os aparelhos veem os mesmos dados ao vivo. O acesso ao banco é feito com login anônimo do Firebase, e as regras só liberam as coleções `estado`, `viagens` e `auditoria`.
+É uma página única (`index.html`) ligada a um banco Firebase (Cloud Firestore, servidor em São Paulo, projeto `viagens-externos`): todos os aparelhos veem os mesmos dados ao vivo. O login é feito pelo Firebase Authentication (e-mail e senha por usuário; a senha não fica nos dados do app) e o banco só abre para contas com acesso ativo na coleção `perfis`. Só o perfil TI cria, bloqueia e gera senha provisória.
 
 ## Versão de demonstração
 
 Todos os dados desta versão são **fictícios**: clientes, CNPJ/CPF, compras e pessoas. Nenhum dado real de clientes ou funcionários está neste repositório.
 
-| Perfil | Usuário | Senha |
-|---|---|---|
-| Externo | `EXT12` | `demo2026` |
-| Gestor | `fernando.lima` | `demo2026` |
-| Analista | `juliana.rocha` | `demo2026` |
-| TI | `admin` | `demo2026` |
+| Perfil | Usuário |
+|---|---|
+| Externo | `EXT12` |
+| Gestor | `fernando.lima` |
+| Analista | `juliana.rocha` |
+| TI | `admin` |
 
-Todos usam a mesma senha padrão (`demo2026`), sem troca obrigatória. No primeiro acesso o app pede o aceite do termo de uso e privacidade.
+Cada pessoa tem a própria senha. O TI gera uma senha provisória (Usuários > pessoa > Redefinir senha) e a pessoa troca no primeiro acesso; depois o app pede o aceite do termo de uso e privacidade.
 
 ## LGPD e proteções
 
@@ -30,4 +30,4 @@ Todos usam a mesma senha padrão (`demo2026`), sem troca obrigatória. No primei
 
 ## Antes de usar com dados reais
 
-Esta versão é um protótipo. Para uso real ela ainda precisa de login seguro (Firebase Authentication por usuário, sem senha padrão), regras do banco por perfil e hospedagem privada. **Não publique dados reais de clientes ou funcionários em um repositório ou site público.**
+Esta versão é um protótipo. Para uso real ainda faltam regras do banco por perfil (hoje todo usuário ativo lê os dados de todos) e hospedagem privada. **Não publique dados reais de clientes ou funcionários em um repositório ou site público.**

@@ -406,15 +406,15 @@ const nrm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCa
 {const nomes={};for(const k in MAPA.c){const n=k.split('|')[0];nomes[nrm(n)]=n}PFR.c.forEach(p=>{p.cidade=nomes[nrm(p.cidade)]||p.cidade})}
 function seed(){
   const users=[
-    {id:'u1',login:'marcos',nome:'Marcos Teixeira',perfil:'externo',filiais:['Caxias do Sul'],rep:'1012',ativo:true,senha:'demo2026',troca:false},
-    {id:'u2',login:'paulo',nome:'Paulo Antunes',perfil:'externo',filiais:['Canoas'],rep:'3306',ativo:true,senha:'demo2026',troca:false},
-    {id:'u3',login:'diego',nome:'Diego Ramos',perfil:'externo',filiais:['Itajaí'],rep:'18004',ativo:true,senha:'demo2026',troca:false},
-    {id:'u4',login:'lucas',nome:'Lucas Ferreira',perfil:'externo',filiais:['Ijuí'],rep:'6028',ativo:true,senha:'demo2026',troca:false},
+    {id:'u1',login:'marcos',nome:'Marcos Teixeira',perfil:'externo',filiais:['Caxias do Sul'],rep:'1012',ativo:true,troca:false},
+    {id:'u2',login:'paulo',nome:'Paulo Antunes',perfil:'externo',filiais:['Canoas'],rep:'3306',ativo:true,troca:false},
+    {id:'u3',login:'diego',nome:'Diego Ramos',perfil:'externo',filiais:['Itajaí'],rep:'18004',ativo:true,troca:false},
+    {id:'u4',login:'lucas',nome:'Lucas Ferreira',perfil:'externo',filiais:['Ijuí'],rep:'6028',ativo:true,troca:false},
     /* acessos de Passo Fundo: senha inicial provisória, troca obrigatória no primeiro acesso */
-    {id:'u5',login:'juliana.rocha',nome:'Juliana Rocha',perfil:'analista',filiais:['Caxias do Sul','Canoas','Ijuí','Itajaí','Passo Fundo'],rep:'',ativo:true,senha:'demo2026',troca:false},
-    {id:'u7',login:'admin',nome:'Administrador TI',perfil:'ti',filiais:['Passo Fundo'],rep:'',ativo:true,senha:'demo2026',troca:false},
-    {id:'u8',login:'ext12',nome:'Rafael Moreira',perfil:'externo',filiais:['Passo Fundo'],rep:'EXT12',ativo:true,senha:'demo2026',troca:false,metaSem:15},
-    {id:'u9',login:'fernando.lima',nome:'Fernando Lima',perfil:'gestor',filiais:['Passo Fundo'],rep:'',ativo:true,senha:'demo2026',troca:false}];
+    {id:'u5',login:'juliana.rocha',nome:'Juliana Rocha',perfil:'analista',filiais:['Caxias do Sul','Canoas','Ijuí','Itajaí','Passo Fundo'],rep:'',ativo:true,troca:false},
+    {id:'u7',login:'admin',nome:'Administrador TI',perfil:'ti',filiais:['Passo Fundo'],rep:'',ativo:true,troca:false},
+    {id:'u8',login:'ext12',nome:'Rafael Moreira',perfil:'externo',filiais:['Passo Fundo'],rep:'EXT12',ativo:true,troca:false,metaSem:15},
+    {id:'u9',login:'fernando.lima',nome:'Fernando Lima',perfil:'gestor',filiais:['Passo Fundo'],rep:'',ativo:true,troca:false}];
   const RUA=['Rua Os Dezoito do Forte','Av. Rio Branco','Rua Pinheiro Machado','BR-116, km 142','Rua Sinimbu','Av. Getúlio Vargas','Rua Guilherme Schell','Rua Benjamin Constant','Av. Osvaldo Reis','Rua Tijucas'];
   const cli=[['Transportes Serra Alta Ltda','Caxias do Sul','Serra Alta','Rogério Bassani','54'],['Mecânica Diesel Forte Ltda','Caxias do Sul','Diesel Forte','Sandra Lazzari','54'],['Rodo Sul Logística Ltda','Farroupilha','Rodo Sul','Alexandre Pozza','54'],['Expresso Vale Verde S.A.','Bento Gonçalves','Vale Verde','Márcia Dalcin','54'],['Agro Campos Transportes Ltda','Vacaria','Agro Campos','Jair Boeira','54'],['Frota Gaúcha Transportes Ltda','Canoas','Frota Gaúcha','Cristiano Lemos','51'],['Cargas Metropolitana Ltda','Esteio','Metropolitana','Fabiana Rocha','51'],['TransNorte Cargas Ltda','Ijuí','TransNorte','Volmir Kuhn','55'],['Litoral Fretes Ltda','Itajaí','Litoral Fretes','Tiago Sardá','47'],['Porto Seguro Diesel Ltda','Navegantes','Porto Seguro Diesel','Patrícia Vieira','47']].map((c,i)=>{const r=rnd(i*31+7),d=n=>String(Math.floor(r()*10**n)).padStart(n,'0');
     return {id:'c'+i,nome:c[0],cidade:c[1],fant:c[2],comprador:c[3],fil:FILC[c[1]],cod:String(20000+Math.floor(r()*480000)),cnpj:d(2)+'.'+d(3)+'.'+d(3)+'/0001-'+d(2),end:RUA[i]+', '+(100+Math.floor(r()*2400)),tel:'('+c[4]+') 3'+d(3)+'-'+d(4)}});
@@ -515,7 +515,7 @@ return `<div class="sb"><span>${hm(now())}</span><span>4G ▮▮▮</span></div>
 <label class="lbl" for="lp">Senha</label><input id="lp" type="password" placeholder="••••">
 <div class="err" id="le"></div>
 <button class="big navy" data-a="entrar">Entrar</button></div>
-<div class="s dica st" style="--i:4">Externo entra com o código de representante. Senha padrão para todos: <b>demo2026</b>.<br>Dados fictícios, compartilhados ao vivo entre todos que usam a demonstração. <button class="lnk" style="font-size:13px;min-height:32px" data-a="reset">Zerar dados de teste</button></div></div>`}
+<div class="s dica st" style="--i:4">Externo entra com o código de representante. No primeiro acesso, use a senha provisória que o TI passou.<br>Dados fictícios de demonstração.</div></div>`}
 function vTroca(){return `<div class="sb"><span>${hm(now())}</span><span>4G ▮▮▮</span></div>
 <div class="login"><div class="logo"><b>Primeiro acesso</b><span>Crie sua senha para continuar</span></div>
 <div class="card" style="gap:10px;padding:18px">
@@ -965,9 +965,9 @@ const A={
  termos(){S.sub={k:'termos'}},
  como(v){const u=S.users.find(x=>x.login===v);if(!u)return toast('Esse usuário não existe mais. Use "Recomeçar do zero".');if(me())A.sair();S.pre=v;setTimeout(()=>{const e=document.getElementById('lp');if(e)e.focus()},60)},
  reset(){limpaAud();S=seed();toast('Dados de teste recarregados.')},
- entrar(){const q=val('lu').toLowerCase();const u=S.users.find(x=>x.login===q)||S.users.find(x=>x.rep&&x.rep.toLowerCase()===q);if(!u||u.senha!==val('lp'))return err('le','Usuário ou senha incorretos.');if(!u.ativo)return err('le','Usuário bloqueado. Fale com o TI.');S.pre='';login(u)},
- trocar(){const a=val('n1'),b=val('n2');const falta=[a.length<8&&'8 caracteres',!/[A-Z]/.test(a)&&'uma letra maiúscula',!/[a-z]/.test(a)&&'uma letra minúscula',!/\d/.test(a)&&'um número',!/[^A-Za-z0-9]/.test(a)&&'um caractere especial'].filter(Boolean);if(falta.length)return err('le','A senha precisa ter '+falta.join(', ')+'.');if(a===me().senha)return err('le','A nova senha precisa ser diferente da inicial.');if(a!==b)return err('le','As duas senhas não são iguais.');const u=me();u.senha=a;u.troca=false;S.audit.unshift({t:now(),quem:u.nome,txt:'Trocou a senha no primeiro acesso'})},
- sair(){limpaAud();loginVisto=false;const u=me();if(u)S.audit.unshift({t:now(),quem:u.nome,txt:'Saiu do app'});S.me=null},
+ entrar(){const q=val('lu').toLowerCase();if(!q||!val('lp'))return err('le','Digite o usuário e a senha.');fbEntrar(q,val('lp'));return 1},
+ trocar(){const a=val('n1'),b=val('n2');const falta=[a.length<8&&'8 caracteres',!/[A-Z]/.test(a)&&'uma letra maiúscula',!/[a-z]/.test(a)&&'uma letra minúscula',!/\d/.test(a)&&'um número',!/[^A-Za-z0-9]/.test(a)&&'um caractere especial'].filter(Boolean);if(falta.length)return err('le','A senha precisa ter '+falta.join(', ')+'.');if(a!==b)return err('le','As duas senhas não são iguais.');fbTrocar(a);return 1},
+ sair(){limpaAud();loginVisto=false;const u=me();if(u)S.audit.unshift({t:now(),quem:u.nome,txt:'Saiu do app'});if(FB.ok&&FB.pronto){fbEnvia();fbPara();setTimeout(()=>firebase.auth().signOut().catch(()=>{}),1500)}S.me=null},
  tab(v){limpaAud();S.metaR=null;S.gpsR=null;if(v===S.tab&&!S.sub)lastKey=null;S.tab=v;S.sub=null;S.q=''},
  go(v){limpaAud();S.sub={k:v};S.res='';S.obs=''},
  voltar(){const b=S.sub&&S.sub.back;limpaAud();if(b&&b.k==='visita'){DA=DAV;DAV=null}S.sub=b||null},
@@ -1034,10 +1034,10 @@ const A={
   if(novo&&S.users.some(u=>u.login===f.login))return err('fe','Já existe um usuário com esse login.');
   if(f.nome.length<3)return err('fe','Digite o nome completo.');if(!novo&&S.sub.id===S.me&&f.perfil!=='ti')return err('fe','Você não pode tirar o seu próprio perfil de TI.');if(!f.filiais.length)return err('fe','Escolha a filial.');
   if(f.perfil==='externo'&&!f.rep)return err('fe','Externo precisa do código de representante.');
-  if(novo){const s=tmp();S.users.push({id:'u'+now(),login:f.login,nome:f.nome,perfil:f.perfil,filiais:f.filiais,rep:f.perfil==='externo'?f.rep:'',ativo:true,senha:s,troca:false});log('Criou usuário '+f.login+' ('+PERFIL[f.perfil]+')');S.sub=null;S.sheet={senha:s,nome:f.nome,login:f.login}}
+  if(novo){const s=tmp();const nu={id:'u'+now(),login:f.login,nome:f.nome,perfil:f.perfil,filiais:f.filiais,rep:f.perfil==='externo'?f.rep:'',ativo:true,troca:true};S.users.push(nu);log('Criou usuário '+f.login+' ('+PERFIL[f.perfil]+')');S.sub=null;fbNovaSenha(nu,s,true)}
   else{const x=S.users.find(u=>u.id===S.sub.id);Object.assign(x,{nome:f.nome,perfil:f.perfil,filiais:f.filiais,rep:f.perfil==='externo'?f.rep:''});log('Editou usuário '+x.login);S.sub=null;recibo('Usuário salvo',[x.nome+' ('+x.login+')',PERFIL[x.perfil]+' · '+x.filiais.join(', ')])}},
- usuSenha(){const x=S.users.find(u=>u.id===S.sub.id);if(x.id===S.me)return;const s=tmp();x.senha=s;x.troca=true;log('Redefiniu a senha de '+x.login);S.sheet={senha:s,nome:x.nome,login:x.login}},
- usuBloq(){const x=S.users.find(u=>u.id===S.sub.id);x.ativo=!x.ativo;if(!x.ativo)S.dev.filter(d=>d.uid===x.id).forEach(d=>d.ativo=false);log((x.ativo?'Reativou ':'Bloqueou ')+x.login);toast(x.ativo?'Usuário reativado.':'Usuário bloqueado e desconectado.')},
+ usuSenha(){const x=S.users.find(u=>u.id===S.sub.id);if(x.id===S.me)return;const s=tmp();log('Gerou senha provisória para '+x.login);fbNovaSenha(x,s,false)},
+ usuBloq(){const x=S.users.find(u=>u.id===S.sub.id);x.ativo=!x.ativo;if(!x.ativo)S.dev.filter(d=>d.uid===x.id).forEach(d=>d.ativo=false);log((x.ativo?'Reativou ':'Bloqueou ')+x.login);fbPerfil(x).catch(()=>toast('Não foi possível atualizar o acesso no servidor.'));toast(x.ativo?'Usuário reativado.':'Usuário bloqueado e desconectado.')},
  filAdd(){const n=val('nf');if(n.length<2)return toast('Digite o nome da filial.');if(S.fil.some(f=>f.toLowerCase()===n.toLowerCase()))return toast('Essa filial já existe.');S.fil.push(n);log('Criou filial '+n);recibo('Filial salva',[n])},
  gpsM(v){S.gpsR=Number(v)===S.gpsMin?null:Number(v)},
  retM(v){const [k,m]=v.split('|');S.retR={...(S.retR||ret()),[k]:Number(m)};if(JSON.stringify(S.retR)===JSON.stringify(ret()))S.retR=null},
@@ -1049,7 +1049,7 @@ const A={
  usuApagar(){S.sheet={apagar:S.sub.id}},
  usuApagarOk(){const x=S.users.find(u=>u.id===S.sheet.apagar);if(!x||x.ativo||x.id===S.me)return;const nome=x.nome;
    for(const t of S.trips.filter(t=>t.uid===x.id))for(const v of t.visitas)v.aud=null;for(const n of S.notas)if(n.uid===x.id)n.aud=null;
-   S.dev=S.dev.filter(d=>d.uid!==x.id);x.nome='Ex-usuário '+x.id.replace(/\D/g,'');x.rep='';x.senha=null;x.apagado=now();
+   S.dev=S.dev.filter(d=>d.uid!==x.id);x.nome='Ex-usuário '+x.id.replace(/\D/g,'');x.rep='';x.senha=null;x.apagado=now();x.ativo=false;fbPerfil(x).catch(()=>{});
    log('Apagou os dados pessoais de '+x.login+' (nome, código, áudios e aparelhos). Viagens e km ficam guardados sem o nome até o fim do prazo.');S.sub=null;
    recibo('Dados pessoais apagados',[nome+' agora aparece como "'+x.nome+'"','Áudios e aparelhos apagados','Viagens e km ficam guardados até o fim do prazo de guarda, sem o nome'])},
  gpsSalvar(){if(!S.gpsR)return;S.gpsMin=S.gpsR;S.gpsR=null;log('Mudou o intervalo do GPS para '+S.gpsMin+' min');recibo('Intervalo do GPS salvo',['A cada '+S.gpsMin+' min durante a viagem','Vale para todos os externos na próxima viagem'])},
@@ -1090,16 +1090,22 @@ document.addEventListener('keydown',e=>{if(e.key!=='Escape'||!me())return;if(S.s
 /* abertura "portal na letra": as letras de RONI entram uma a uma (stagger) como janelas para a estrada;
    depois a câmera acelera para dentro do O (slow in) e a tela de entrada aparece. Um toque pula (interrompível).
    Roda uma vez por sessão e não roda para quem pede menos movimento. */
-/* ---------- servidor (Firebase): todos os aparelhos veem os mesmos dados ao vivo ----------
+/* ---------- servidor (Firebase): login por usuário e dados compartilhados entre aparelhos ----------
+   Login: Firebase Authentication com e-mail e senha. O e-mail é montado a partir do usuário:
+   externo = código de representante, demais = login (ex.: ext12@viagens-externos.app). Senha só no Firebase.
+   perfis/<uid do Firebase> = {usuario, perfil, ativo}: liga a conta ao usuário do app e permite bloquear.
    estado/<chave>  = cada parte dos dados (usuários, clientes, agenda, aparelhos...) em JSON
-   viagens/<id>    = uma viagem por documento (vários externos gravam ao mesmo tempo)
-   auditoria/<id>  = um registro por documento (só cresce)
+   viagens/<id>    = uma viagem por documento   ·   auditoria/<id> = um registro por documento
    Até a primeira leitura do servidor terminar, nada é enviado: um aparelho novo não apaga o que já está lá. */
+const FBC={apiKey:'AIzaSyDotfJ42SaaBHXBp1yknY_5eE0WIDOUCBc',authDomain:'viagens-externos.firebaseapp.com',projectId:'viagens-externos',storageBucket:'viagens-externos.firebasestorage.app',messagingSenderId:'764582412759',appId:'1:764582412759:web:f573804f5b22041bc20b92'};
 const FBK=['agenda','agEnv','cli','compras','dev','fil','gpsMin','notas','ret','rotas','users','v'];
-const FB={pronto:false,db:null,base:{},falhou:false};
+const FB={pronto:false,db:null,base:{},ouve:[],ok:typeof firebase!=='undefined'};
+const DOM='@viagens-externos.app';
+const emailDe=u=>((u.perfil==='externo'&&u.rep?u.rep:u.login)+'').trim().toLowerCase()+DOM;
 const audId=a=>String(a.t)+'-'+[...(a.quem+'|'+a.txt)].reduce((h,c)=>(h*31+c.charCodeAt(0))|0,7).toString(36).replace('-','n');
+if(FB.ok){firebase.initializeApp(FBC);FB.db=firebase.firestore();firebase.auth().setPersistence(firebase.auth.Auth.Persistence.SESSION).catch(()=>{})}
 function fbAplica(){if(!me()){render();return}const a=document.activeElement;if(S.sheet||a&&/INPUT|TEXTAREA/.test(a.tagName))return;try{keepTxt();keep()}catch(e){}render()}
-function fbEnvia(){if(!FB.pronto||!FB.db)return;const db=FB.db,B=FB.base,lote=[];
+function fbEnvia(){if(!FB.pronto||!FB.db||!firebase.auth().currentUser)return;const db=FB.db,B=FB.base,lote=[];
   for(const k of FBK){if(!(k in S))continue;const j=JSON.stringify(S[k]);if(B['e/'+k]!==j){B['e/'+k]=j;lote.push(['set',db.collection('estado').doc(k),j])}}
   const vivas=new Set();for(const t of S.trips){const id=String(t.id);vivas.add(id);const j=JSON.stringify(t);if(B['t/'+id]!==j){B['t/'+id]=j;lote.push(['set',db.collection('viagens').doc(id),j])}}
   for(const p of Object.keys(B))if(p.startsWith('t/')&&!vivas.has(p.slice(2))){delete B[p];lote.push(['del',db.collection('viagens').doc(p.slice(2))])}
@@ -1107,24 +1113,45 @@ function fbEnvia(){if(!FB.pronto||!FB.db)return;const db=FB.db,B=FB.base,lote=[]
   for(const p of Object.keys(B))if(p.startsWith('a/')&&!aud.has(p.slice(2))){delete B[p];lote.push(['del',db.collection('auditoria').doc(p.slice(2))])}
   for(let i=0;i<lote.length;i+=400){const b=db.batch();for(const [op,ref,j] of lote.slice(i,i+400))op==='set'?b.set(ref,{j}):b.delete(ref);b.commit().catch(e=>{console.warn('Firebase: falha ao gravar',e);toast('Não foi possível gravar no servidor agora. Tente de novo.')})}}
 window.__fbp=fbEnvia;
-async function fbInicia(){if(typeof firebase==='undefined'){FB.falhou=true;return}
-  try{firebase.initializeApp({apiKey:'AIzaSyDotfJ42SaaBHXBp1yknY_5eE0WIDOUCBc',authDomain:'viagens-externos.firebaseapp.com',projectId:'viagens-externos',storageBucket:'viagens-externos.firebasestorage.app',messagingSenderId:'764582412759',appId:'1:764582412759:web:f573804f5b22041bc20b92'});
-    await firebase.auth().signInAnonymously();const db=FB.db=firebase.firestore();
-    const [e,v,a]=await Promise.all(['estado','viagens','auditoria'].map(c=>db.collection(c).get()));
-    if(e.empty){FB.pronto=true;fbEnvia()}
-    else{const B=FB.base;e.forEach(d=>{B['e/'+d.id]=d.data().j;S[d.id]=JSON.parse(d.data().j)});
-      S.trips=[];v.forEach(d=>{B['t/'+d.id]=d.data().j;S.trips.push(JSON.parse(d.data().j))});S.trips.sort((x,y)=>x.ini-y.ini);
-      S.audit=[];a.forEach(d=>{B['a/'+d.id]=d.data().j;S.audit.push(JSON.parse(d.data().j))});S.audit.sort((x,y)=>y.t-x.t);
-      if(S.me&&!S.users.some(x=>x.id===S.me)){S.me=null;S.tab=null;S.sub=null}
-      FB.pronto=true;try{localStorage.setItem('proto-viagens',JSON.stringify(S))}catch(x){}fbAplica()}
-    /* mudanças feitas por outros aparelhos chegam sozinhas */
-    db.collection('estado').onSnapshot(qs=>{let m=0;qs.docChanges().forEach(ch=>{if(ch.doc.metadata.hasPendingWrites||ch.type==='removed')return;const j=ch.doc.data().j;if(FB.base['e/'+ch.doc.id]===j)return;FB.base['e/'+ch.doc.id]=j;S[ch.doc.id]=JSON.parse(j);m++});if(m)fbAplica()});
-    db.collection('viagens').onSnapshot(qs=>{let m=0;qs.docChanges().forEach(ch=>{if(ch.doc.metadata.hasPendingWrites)return;const id=ch.doc.id,i=S.trips.findIndex(t=>String(t.id)===id);
-      if(ch.type==='removed'){if(i>=0){S.trips.splice(i,1);m++}delete FB.base['t/'+id];return}const j=ch.doc.data().j;if(FB.base['t/'+id]===j)return;FB.base['t/'+id]=j;const t=JSON.parse(j);if(i>=0)S.trips[i]=t;else S.trips.push(t);m++});if(m)fbAplica()});
-    db.collection('auditoria').onSnapshot(qs=>{let m=0;qs.docChanges().forEach(ch=>{if(ch.doc.metadata.hasPendingWrites)return;const id=ch.doc.id;
-      if(ch.type==='removed'){const i=S.audit.findIndex(x=>audId(x)===id);if(i>=0){S.audit.splice(i,1);m++}delete FB.base['a/'+id];return}if(FB.base['a/'+id])return;const j=ch.doc.data().j;FB.base['a/'+id]=j;S.audit.push(JSON.parse(j));m++});if(m){S.audit.sort((x,y)=>y.t-x.t);fbAplica()}});
-  }catch(err){FB.falhou=true;console.warn('Firebase indisponível',err);toast('Sem conexão com o servidor: os dados ficam só neste aparelho por enquanto.')}}
-setTimeout(fbInicia,0);
+/* lê tudo do servidor e passa a ouvir as mudanças dos outros aparelhos */
+async function fbCarrega(){const db=FB.db;const [e,v,a]=await Promise.all(['estado','viagens','auditoria'].map(c=>db.collection(c).get()));
+  const B=FB.base={};
+  if(e.empty){FB.pronto=true;fbEnvia()}
+  else{e.forEach(d=>{B['e/'+d.id]=d.data().j;S[d.id]=JSON.parse(d.data().j)});
+    S.trips=[];v.forEach(d=>{B['t/'+d.id]=d.data().j;S.trips.push(JSON.parse(d.data().j))});S.trips.sort((x,y)=>x.ini-y.ini);
+    S.audit=[];a.forEach(d=>{B['a/'+d.id]=d.data().j;S.audit.push(JSON.parse(d.data().j))});S.audit.sort((x,y)=>y.t-x.t);FB.pronto=true;if(S.users.some(u=>'senha' in u)){S.users.forEach(u=>{delete u.senha});fbEnvia()}}
+  FB.ouve.forEach(f=>f());FB.ouve=[
+  db.collection('estado').onSnapshot(qs=>{let m=0;qs.docChanges().forEach(ch=>{if(ch.doc.metadata.hasPendingWrites||ch.type==='removed')return;const j=ch.doc.data().j;if(FB.base['e/'+ch.doc.id]===j)return;FB.base['e/'+ch.doc.id]=j;S[ch.doc.id]=JSON.parse(j);m++});if(m)fbAplica()},()=>{}),
+  db.collection('viagens').onSnapshot(qs=>{let m=0;qs.docChanges().forEach(ch=>{if(ch.doc.metadata.hasPendingWrites)return;const id=ch.doc.id,i=S.trips.findIndex(t=>String(t.id)===id);
+    if(ch.type==='removed'){if(i>=0){S.trips.splice(i,1);m++}delete FB.base['t/'+id];return}const j=ch.doc.data().j;if(FB.base['t/'+id]===j)return;FB.base['t/'+id]=j;const t=JSON.parse(j);if(i>=0)S.trips[i]=t;else S.trips.push(t);m++});if(m)fbAplica()},()=>{}),
+  db.collection('auditoria').onSnapshot(qs=>{let m=0;qs.docChanges().forEach(ch=>{if(ch.doc.metadata.hasPendingWrites)return;const id=ch.doc.id;
+    if(ch.type==='removed'){const i=S.audit.findIndex(x=>audId(x)===id);if(i>=0){S.audit.splice(i,1);m++}delete FB.base['a/'+id];return}if(FB.base['a/'+id])return;const j=ch.doc.data().j;FB.base['a/'+id]=j;S.audit.push(JSON.parse(j));m++});if(m){S.audit.sort((x,y)=>y.t-x.t);fbAplica()}},()=>{})]}
+function fbPara(){FB.ouve.forEach(f=>f());FB.ouve=[];FB.pronto=false;FB.base={}}
+/* entrar: confere a senha no Firebase, vê se o acesso está ativo e só então carrega os dados */
+async function fbEntrar(q,senha){if(!FB.ok){err('le','Sem conexão com o servidor. Verifique a internet.');return}
+  const bt=document.querySelector('[data-a=entrar]');if(bt){bt.disabled=true;bt.textContent='Entrando…'}
+  const volta=m=>{if(bt){bt.disabled=false;bt.textContent='Entrar'}err('le',m)};
+  try{const email=q.includes('@')?q:q+DOM;const cr=await firebase.auth().signInWithEmailAndPassword(email,senha);
+    const p=await FB.db.collection('perfis').doc(cr.user.uid).get();
+    if(!p.exists||!p.data().ativo){await firebase.auth().signOut();return volta(p.exists?'Usuário bloqueado. Fale com o TI.':'Acesso ainda não liberado pelo TI.')}
+    await fbCarrega();const u=S.users.find(x=>x.id===p.data().usuario);
+    if(!u||!u.ativo){await firebase.auth().signOut();fbPara();return volta('Usuário bloqueado. Fale com o TI.')}
+    S.pre='';login(u);save();render()}
+  catch(e){const c=e&&e.code||'';console.warn('login',e);volta(/wrong-password|invalid-credential|user-not-found|invalid-email|invalid-login/.test(c)?'Usuário ou senha incorretos.':/too-many-requests/.test(c)?'Muitas tentativas. Espere alguns minutos e tente de novo.':/network/.test(c)?'Sem internet. Tente de novo quando a conexão voltar.':'Não foi possível entrar agora ('+c+').')}}
+/* primeiro acesso: troca a senha provisória no próprio Firebase */
+async function fbTrocar(a){const u=me();try{await firebase.auth().currentUser.updatePassword(a);u.troca=false;S.audit.unshift({t:now(),quem:u.nome,txt:'Trocou a senha no primeiro acesso'});save();render()}
+  catch(e){err('le',/requires-recent-login/.test(e.code||'')?'Por segurança, saia e entre de novo com a senha provisória.':'Não foi possível salvar a senha ('+(e.code||'erro')+').')}}
+/* TI cria o acesso no Firebase com a senha provisória, sem sair da própria conta */
+async function fbConta(u,senha){const app2=firebase.apps.find(a=>a.name==='cadastro')||firebase.initializeApp(FBC,'cadastro');
+  const cr=await app2.auth().createUserWithEmailAndPassword(emailDe(u),senha);
+  await FB.db.collection('perfis').doc(cr.user.uid).set({usuario:u.id,perfil:u.perfil,ativo:!!u.ativo});await app2.auth().signOut()}
+async function fbPerfil(u){const q=await FB.db.collection('perfis').where('usuario','==',u.id).get();const b=FB.db.batch();q.forEach(d=>b.update(d.ref,{perfil:u.perfil,ativo:!!u.ativo}));await b.commit()}
+function fbNovaSenha(u,s,novo){S.sheet=null;fbConta(u,s).then(()=>{u.troca=true;save();S.sheet={senha:s,nome:u.nome,login:emailDe(u).replace(DOM,'')};render()})
+  .catch(e=>{const c=e&&e.code||'';if(novo){S.users=S.users.filter(x=>x!==u)}save();render();
+    toast(/email-already-in-use/.test(c)?(novo?'Já existe um acesso com esse usuário ou código.':'Esse usuário já tem acesso. Para gerar senha nova, apague o acesso dele no console do Firebase (Authentication > Usuários) e toque de novo.'):/weak-password/.test(c)?'Senha provisória fraca, tente de novo.':'Não foi possível criar o acesso ('+c+').')})}
+/* aba recarregada com a sessão ainda aberta: volta a carregar os dados */
+if(FB.ok)firebase.auth().onAuthStateChanged(async us=>{if(us&&S.me&&!FB.pronto){try{await fbCarrega();if(!S.users.some(x=>x.id===S.me&&x.ativo)){S.me=null;await firebase.auth().signOut();fbPara()}fbAplica()}catch(e){console.warn(e)}}
+  else if(!us&&S.me){S.me=null;S.tab=null;S.sub=null;render()}});
 
 function portal(){const el=document.getElementById('intro');if(!el)return;let vez=null;try{vez=sessionStorage.getItem('rc-portal')}catch(e){}
   if(vez||me()||matchMedia('(prefers-reduced-motion: reduce)').matches){el.remove();return}
