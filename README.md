@@ -2,7 +2,7 @@
 
 App web para os vendedores externos registrarem as viagens de trabalho (início, km, check-in e check-out nos clientes, resultado e observações), com acompanhamento do gestor, relatórios do analista e administração pelo TI.
 
-É uma página única (`index.html`), sem servidor: os dados ficam no navegador de quem usa (localStorage).
+É uma página única (`index.html`) ligada a um banco Firebase (Cloud Firestore, servidor em São Paulo, projeto `viagens-externos`): todos os aparelhos veem os mesmos dados ao vivo. O acesso ao banco é feito com login anônimo do Firebase, e as regras só liberam as coleções `estado`, `viagens` e `auditoria`.
 
 ## Versão de demonstração
 
@@ -30,4 +30,4 @@ Todos usam a mesma senha padrão (`demo2026`), sem troca obrigatória. No primei
 
 ## Antes de usar com dados reais
 
-Esta versão é um protótipo. Para uso real ela precisa de um servidor com login seguro (senhas criptografadas), banco de dados com controle de acesso por perfil e hospedagem privada. **Não publique dados reais de clientes ou funcionários em um repositório ou site público.**
+Esta versão é um protótipo. Para uso real ela ainda precisa de login seguro (Firebase Authentication por usuário, sem senha padrão), regras do banco por perfil e hospedagem privada. **Não publique dados reais de clientes ou funcionários em um repositório ou site público.**
