@@ -96,7 +96,7 @@ label.lbl{margin-bottom:-8px}
 .kpis.f b{font-size:19px;white-space:nowrap}
 .tag{font-size:12px;font-weight:600;padding:3px 9px;border-radius:6px;white-space:nowrap}
 .tg{background:#006bac;color:#fff}.ty{background:#fff;color:var(--mar)}.tr{background:#1d1d1b;color:#fff}.tb{background:var(--b3);color:#fff}.tn{background:transparent;color:var(--mut);border:1px solid var(--b3)}
-.tl{border-left:2px solid var(--b3);margin-left:6px;padding-left:14px;display:flex;flex-direction:column;gap:10px}
+.alr{display:flex;flex-direction:column;gap:4px;padding:10px 12px;border-radius:10px;background:#fff;color:var(--mar);border-left:6px solid #1d1d1b;font-size:14px}.alr b{font-weight:900}.tl{border-left:2px solid var(--b3);margin-left:6px;padding-left:14px;display:flex;flex-direction:column;gap:10px}
 .kv{display:flex;justify-content:space-between;gap:12px;padding:9px 0;font-size:14px}.kv+.kv{box-shadow:inset 0 .5px 0 var(--b3)}
 .kv span{color:var(--mut);font-weight:600;flex:none}.kv b{font-weight:600;text-align:right;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .fat{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;align-items:end;height:150px;padding-top:6px}
@@ -368,7 +368,7 @@ const dKey=t=>{const d=new Date(t);return d.getFullYear()+'-'+(d.getMonth()+1)+'
 const at=(dias,h,m)=>{const x=new Date();x.setDate(x.getDate()-dias);x.setHours(h,m,0,0);return x.getTime()};
 const hm=t=>new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
 const dm=t=>new Date(t).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});
-const dur=ms=>{const m=Math.max(0,Math.round(ms/60000));return m<60?m+' min':Math.floor(m/60)+'h'+String(m%60).padStart(2,'0')};
+const dur=ms=>{const m=Math.max(0,Math.floor(ms/60000));return m<60?m+' min':Math.floor(m/60)+'h'+String(m%60).padStart(2,'0')};
 const RES=['Venda','Orçamento','Visita técnica','Sem contato'];
 const ICO={
 rotas:'<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h7.5a3.5 3.5 0 0 0 0-7h-7a3.5 3.5 0 0 1 0-7H16"/>',
@@ -467,7 +467,7 @@ S.sheet=null;S.retR=null;
 /* cada aba guarda o próprio login (sessionStorage); os dados continuam compartilhados no navegador */
 {let ui=null;try{ui=JSON.parse(sessionStorage.getItem('vx-ui')||'null')}catch(e){}S.me=null;S.tab=null;S.sub=null;if(ui&&S.users.some(x=>x.id===ui.me)){S.me=ui.me;S.tab=ui.tab;S.sub=ui.sub}}
 const DADOS=['agenda','agEnv','audit','cli','compras','dev','fil','gpsMin','notas','pAud','ret','rotas','trips','users','v'];
-window.addEventListener('storage',e=>{if(e.key!=='viagens-externos-v2'||!e.newValue)return;let n;try{n=JSON.parse(e.newValue)}catch(x){return}if(!n||n.v!==S.v)return;
+window.addEventListener('storage',e=>{if(window.__fbp)return;if(e.key!=='viagens-externos-v2'||!e.newValue)return;let n;try{n=JSON.parse(e.newValue)}catch(x){return}if(!n||n.v!==S.v)return;
   for(const k of DADOS){if(k in n)S[k]=n[k];else delete S[k]}if(S.me&&!S.users.some(x=>x.id===S.me)){S.me=null;S.tab=null;S.sub=null}
   const a=document.activeElement;if(S.sheet||a&&/INPUT|TEXTAREA/.test(a.tagName))return;try{keepTxt();keep()}catch(x){}render()});
 setTimeout(()=>{descarte();save()},0);
@@ -486,6 +486,11 @@ const cname=id=>{const c=S.cli.find(c=>c.id===id)||{};return c.fant||c.nome||'?'
 const ativa=uid=>S.trips.find(t=>t.uid===uid&&!t.fim);
 const aberta=t=>t&&t.visitas.find(v=>!v.sai);
 const km=t=>t.kmF!=null?t.kmF-t.kmI:null;
+/* último km final registrado pelo externo antes de um momento (para conferir o km inicial) */
+const ultKm=(uid,antes)=>S.trips.filter(x=>x.uid===uid&&x.kmF!=null&&x.fim&&(!antes||x.ini<antes)).sort((a,b)=>b.fim-a.fim).map(x=>x.kmF)[0]||null;
+/* km final fora do normal para a duração: mais de 1.000 km ou mais de 150 km/h de média */
+const kmAlto=(kmI,kmF,ms)=>{const d=kmF-kmI,h=Math.max(ms,60000)/3600e3;return d>1000||(d>50&&d/h>150)};
+let kmConf=null;/* segundo toque confirma um km fora do normal */
 const fmt=n=>Number(n).toLocaleString('pt-BR');
 const pl=(n,um,varios)=>fmt(n)+' '+(n===1?um:varios);
 let toastT;
@@ -536,7 +541,7 @@ function vViagem(u){const t=ativa(u.id);
     <div class="s" style="text-align:center">O GPS liga sozinho durante a viagem.</div>${agCard(u)}`}
   const v=aberta(t);const fin=t.visitas.filter(x=>x.sai).length;
   return `<div class="card" style="background:#002479;color:#fff"><div class="row"><span class="tag tg">Em viagem</span><span style="font-size:13px;font-weight:700">desde ${hm(t.ini)}</span></div>
-  <div style="font-size:28px;font-weight:900">${dur(now()-t.ini)}</div><div style="font-size:13px;font-weight:600;opacity:.85">km inicial ${fmt(t.kmI)} · GPS ativo a cada ${S.gpsMin} min</div></div>
+  <div style="font-size:28px;font-weight:900" data-dt="${t.ini}">${dur(now()-t.ini)}</div><div style="font-size:13px;font-weight:600;opacity:.85">km inicial ${fmt(t.kmI)} · GPS ativo a cada ${S.gpsMin} min</div></div>
   <div class="kpis"><div class="kpi"><b>${fin}</b><span>visitas</span></div><div class="kpi"><b>${v?1:0}</b><span>em aberto</span></div><div class="kpi"><b>${pend(u.id).length}</b><span>a enviar</span></div></div>
   ${v?`<button class="card tap" data-a="go" data-v="visita"><span class="tag ty" style="align-self:flex-start">Check-in aberto</span><span class="t">${esc(cname(v.cid))}</span><span class="s">Entrou às ${hm(v.ent)} · toque para fazer o check-out</span></button>
   <button class="big green" data-a="go" data-v="visita">Fazer check-out</button>`:`<button class="big" style="min-height:80px;font-size:19px" data-a="tab" data-v="clientes">Fazer check-in em cliente</button>`}${agCard(u)}
@@ -678,7 +683,7 @@ function vCliente(u){const c=S.cli.find(x=>x.id===S.sub.id);if(!c)return '';cons
   return `<div class="hero" style="--c:${corDe(c)}">${capa(c)}<div><span class="ey">Cliente${c.iqc?' · '+esc(c.iqc):''}</span><h2>${esc(c.fant)}</h2><div class="s">${esc(c.cidade)} · cód. ${esc(c.cod)}${fat?' · R$ '+mil(fat)+' em 12 meses':''}</div></div></div>${topo}
   <div class="chips" role="tablist">${[['resumo','Resumo'],['itens','Itens'],['obs','Observações']].map(([k,n])=>`<button class="chip ${ft===k?'on':''}" role="tab" aria-selected="${ft===k}" data-a="fTab" data-v="${k}">${n}</button>`).join('')}</div>${corpo}`}
 function vVisita(u){const t=ativa(u.id),v=aberta(t);if(!v)return vViagem(u);
-  return `<h2>${esc(cname(v.cid))}</h2><div class="s">Check-in às ${hm(v.ent)} · ${dur(now()-v.ent)} no cliente</div>
+  return `<h2>${esc(cname(v.cid))}</h2><div class="s">Check-in às ${hm(v.ent)} · <span data-dt="${v.ent}">${dur(now()-v.ent)}</span> no cliente</div>
   <button class="lnk" style="align-self:flex-start;text-align:left;padding:0" data-a="cliAbrir" data-v="${v.cid}">Ver ficha do cliente (compras e observações)</button>
   <div class="lbl">Resultado da visita</div><div class="two">${RES.map(r=>`<button class="chip ${S.res===r?'on':''}" style="min-height:56px;border-radius:14px" data-a="res" data-v="${r}">${r}</button>`).join('')}</div>
   <div class="caixa"><label class="lbl" for="obs">Observação <em>obrigatória: texto ou áudio</em></label><textarea id="obs" aria-required="true" placeholder="Ex.: pediu orçamento de embreagem">${esc(S.obs||'')}</textarea>
@@ -692,11 +697,11 @@ function aprBox(t){const a=t.apr;const u=me();const pode=u&&u.perfil==='gestor'&
   return (a?a.st==='ok'?`<span class="tag tg" style="align-self:flex-start">Aprovada${a.por?' por '+esc(uname(a.por).split(' ')[0])+' em '+dm(a.t):''}</span>`
     :`<span class="tag ty" style="align-self:flex-start">Ajuste pedido por ${esc(uname(a.por).split(' ')[0])}</span><span class="s" style="color:var(--fg)">“${esc(a.txt)}”</span>`
     :'<span class="tag tn" style="align-self:flex-start">Esperando aprovação do gestor</span>')
-  +(pode?`${avisosV(t).map(x=>`<span class="tag ty" style="align-self:flex-start">${esc(x)}</span>`).join('')}<div class="two"><button class="big outr sm" data-a="apAj" data-v="${t.id}">Pedir ajuste</button><button class="big green sm" data-a="apOk" data-v="${t.id}">Aprovar</button></div>`:'')}
+  +(pode?`${avisosV(t).length?`<div class="alr"><b>⚠ Confira antes de aprovar</b>${avisosV(t).map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:''}<div class="two"><button class="big outr sm" data-a="apAj" data-v="${t.id}">Pedir ajuste</button><button class="big green sm" data-a="apOk" data-v="${t.id}">Aprovar</button></div>`:'')}
 function vDet(id,ana){const t0=S.trips.find(t=>t.id===id);if(!t0)return '';const t=ana?vis(t0):t0;
   return `<h2>${ana?esc(uname(t.uid)):'Viagem de '+dm(t.ini)}</h2><div class="s">${dm(t.ini)} · ${hm(t.ini)}${t.fim?'–'+hm(t.fim):' · em andamento'}</div>
-  <div class="kpis"><div class="kpi"><b>${t.fim?fmt(km(t)):'—'}</b><span>km</span></div><div class="kpi"><b>${t.visitas.length}</b><span>visitas</span></div><div class="kpi"><b>${t.fim?dur(t.fim-t.ini):dur(now()-t.ini)}</b><span>duração</span></div></div>
-  <div class="card"><div class="s">km inicial ${fmt(t.kmI)}${t.fim?' · km final '+fmt(t.kmF):''}</div>${(t0.corr||[]).map(c=>`<span class="s" style="color:var(--fg)">${c.de===c.para?'Km final mantido em '+fmt(c.para):'Km final corrigido de '+fmt(c.de)+' para '+fmt(c.para)} em ${dm(c.t)} às ${hm(c.t)}: “${esc(c.txt)}”</span>`).join('')}${t.fim?aprBox(t0):''}${!ana&&t0.apr&&t0.apr.st==='aj'?'<button class="big sm" data-a="corr" data-v="'+t0.id+'">Responder ao ajuste</button>':''}</div>
+  <div class="kpis"><div class="kpi"><b>${t.fim?fmt(km(t)):'—'}</b><span>km</span></div><div class="kpi"><b>${t.visitas.length}</b><span>visitas</span></div><div class="kpi"><b ${t.fim?'':'data-dt="'+t.ini+'"'}>${t.fim?dur(t.fim-t.ini):dur(now()-t.ini)}</b><span>duração</span></div></div>
+  <div class="card"><div class="s">km inicial ${fmt(t.kmI)}${t.fim?' · km final '+fmt(t.kmF):''}</div>${(t0.corr||[]).map(c=>`<span class="s" style="color:var(--fg)">${c.paraI!=null&&c.deI!==c.paraI?'Km inicial corrigido de '+fmt(c.deI)+' para '+fmt(c.paraI)+'. ':''}${c.de===c.para?'Km final mantido em '+fmt(c.para):'Km final corrigido de '+fmt(c.de)+' para '+fmt(c.para)} em ${dm(c.t)} às ${hm(c.t)}: “${esc(c.txt)}”</span>`).join('')}${t.fim?aprBox(t0):''}${!ana&&t0.apr&&t0.apr.st==='aj'?'<button class="big sm" data-a="corr" data-v="'+t0.id+'">Responder ao ajuste</button>':''}</div>
   <div class="lbl">Linha do tempo</div><div class="tl">${t.visitas.map(v=>`<div class="card"><div class="row"><span class="t">${esc(cname(v.cid))}</span>${v.sai?`<span class="tag tb">${esc(v.res)}</span>`:'<span class="tag ty">No cliente</span>'}</div><span class="s">${hm(v.ent)}${v.sai?'–'+hm(v.sai)+' · '+dur(v.sai-v.ent):''}</span>${v.obs&&v.sai?`<span class="s" style="color:var(--fg)">${esc(v.obs)}</span>`:''}${v.aud&&v.sai?`<audio controls preload="metadata" style="width:100%;height:40px" src="${esc(v.aud.src)}"></audio>`:''}</div>`).join('')||'<div class="s">Nenhuma visita.</div>'}</div>`}
 
 /* analista: só enxerga o que já chegou ao servidor e das filiais dele */
@@ -728,7 +733,7 @@ function alertas(u){const out=[];const h=new Date();const util=h.getDay()>0&&h.g
 const pendAp=u=>minhas(u).filter(t=>t.fim&&(!t.apr||t.apr.st==='aj'));
 function avisosV(t){const a=[];const k=km(t),n=t.visitas.filter(v=>v.sai).length;
   if(!n)a.push('Nenhuma visita registrada');else if(k/n>120)a.push(fmt(Math.round(k/n))+' km por visita');
-  if(t.fim-t.ini>11*3600e3)a.push('Viagem de '+dur(t.fim-t.ini));return a}
+  if(t.fim-t.ini>11*3600e3)a.push('Viagem de '+dur(t.fim-t.ini));const ul=ultKm(t.uid,t.ini);if(ul!=null&&t.kmI<ul)a.push('Km inicial '+fmt(t.kmI)+' menor que o fim da viagem anterior ('+fmt(ul)+')');if(k!=null&&kmAlto(t.kmI,t.kmF,t.fim-t.ini))a.push(fmt(k)+' km em '+dur(t.fim-t.ini)+(k>1000?'':' ('+fmt(Math.round(k/Math.max(t.fim-t.ini,60000)*3600e3))+' km/h de média)'));return a}
 const metaBar=(feito,meta)=>`<span class="hbt"><i style="width:${Math.min(100,feito/meta*100)}%"></i></span>`;
 function vEquipe(u){const ss=meusExt(u).map(x=>[x,situ(x)]);const al=alertas(u);const pa=pendAp(u).length;
   const rua=ss.filter(([,s])=>s.t).length,vh=ss.reduce((a,[,s])=>a+s.vh.length,0),agT=ss.reduce((a,[,s])=>a+s.ag.length,0),agF=ss.reduce((a,[,s])=>a+s.feitos.length,0);
@@ -776,7 +781,7 @@ function vAprov(u){const p=pendAp(u).sort((a,b)=>b.ini-a.ini);const ok=p.filter(
   const feitas=minhas(u).filter(t=>t.apr&&t.apr.por===u.id).sort((a,b)=>b.apr.t-a.apr.t).slice(0,6);
   return `<h2>Aprovações</h2><div class="s">Confira o km e as visitas de cada viagem encerrada pelos seus externos antes de aprovar.</div>
   ${ok.length>1?`<button class="big" data-a="apTodas">Aprovar as ${ok.length} viagens sem alerta</button>`:''}
-  ${p.length?p.map(t=>{const a=avisosV(t);const n=t.visitas.filter(v=>v.sai).length;return `<div class="card"><button class="aph" data-a="det" data-v="${t.id}"><span class="row"><span class="t">${esc(uname(t.uid))}</span><span class="tag tn">${fmt(km(t))} km</span></span><span class="s">${dm(t.ini)} · ${hm(t.ini)}–${hm(t.fim)} · ${pl(n,'visita','visitas')} · ver detalhe</span></button>${t.apr?`<span class="tag ty" style="align-self:flex-start">Ajuste pedido: “${esc(t.apr.txt)}”</span>`:''}${t.corr&&t.corr.length&&!t.apr?`<span class="tag tb" style="align-self:flex-start">Respondeu ao ajuste: km ${fmt(t.corr[t.corr.length-1].de)} → ${fmt(t.corr[t.corr.length-1].para)}</span>`:''}${a.map(y=>`<span class="tag ty" style="align-self:flex-start">${esc(y)}</span>`).join('')}<div class="two"><button class="big outr sm" data-a="apAj" data-v="${t.id}">Pedir ajuste</button><button class="big green sm" data-a="apOk" data-v="${t.id}">Aprovar</button></div></div>`}).join(''):'<div class="empty">Nenhuma viagem esperando aprovação.</div>'}
+  ${p.length?p.map(t=>{const a=avisosV(t);const n=t.visitas.filter(v=>v.sai).length;return `<div class="card"><button class="aph" data-a="det" data-v="${t.id}"><span class="row"><span class="t">${esc(uname(t.uid))}</span><span class="tag tn">${fmt(km(t))} km</span></span><span class="s">${dm(t.ini)} · ${hm(t.ini)}–${hm(t.fim)} · ${pl(n,'visita','visitas')} · ver detalhe</span></button>${t.apr?`<span class="tag ty" style="align-self:flex-start">Ajuste pedido: “${esc(t.apr.txt)}”</span>`:''}${t.corr&&t.corr.length&&!t.apr?`<span class="tag tb" style="align-self:flex-start">Respondeu ao ajuste: km ${fmt(t.corr[t.corr.length-1].de)} → ${fmt(t.corr[t.corr.length-1].para)}</span>`:''}${a.length?`<div class="alr"><b>⚠ Confira antes de aprovar</b>${a.map(y=>`<span>${esc(y)}</span>`).join('')}</div>`:''}<div class="two"><button class="big outr sm" data-a="apAj" data-v="${t.id}">Pedir ajuste</button><button class="big green sm" data-a="apOk" data-v="${t.id}">Aprovar</button></div></div>`}).join(''):'<div class="empty">Nenhuma viagem esperando aprovação.</div>'}
   ${feitas.length?`<div class="lbl">Respondidas por você</div>${feitas.map(t=>`<button class="card tap cell" data-a="det" data-v="${t.id}"><span class="row"><span class="t">${esc(uname(t.uid))} · ${dm(t.ini)}</span><span class="tag ${t.apr.st==='ok'?'tg':'ty'}">${t.apr.st==='ok'?'Aprovada':'Ajuste pedido'}</span></span>${t.apr.txt?`<span class="s">“${esc(t.apr.txt)}”</span>`:''}</button>`).join('')}`:''}`}
 
 /* ---------- relatórios do analista: período e filial no topo, números do período, gráficos e listas para agir ---------- */const pct=x=>Math.round(x*100)+'%';
@@ -831,7 +836,7 @@ function vUsuEd(){const novo=S.sub.id==='novo';const f=S.form;const x=S.users.fi
   <div class="lbl">${MULTI(f.perfil)?'Filiais que acompanha (uma ou mais)':'Filial'}</div><div class="chips">${S.fil.map(n=>`<button class="chip ${f.filiais.includes(n)?'on':''}" data-a="ff" data-v="${esc(n)}">${esc(n)}</button>`).join('')}</div>
   ${f.perfil==='externo'?`<label class="lbl" for="fr">Código de representante (FOCCO)</label><input id="fr" value="${esc(f.rep)}" inputmode="numeric">`:''}
   <div class="err" id="fe"></div><button class="big" data-a="usuSalvar">${novo?'Criar usuário':'Salvar alterações'}</button>
-  ${novo?'':`<div class="two"><button class="big out" style="min-height:52px;font-size:15px" data-a="usuSenha" ${x.id===S.me?'disabled':''}>Redefinir senha</button>${x.ativo?`<button class="big red" style="min-height:52px;font-size:15px" data-a="usuBloq" ${x.id===S.me?'disabled':''}>Bloquear</button>`:'<button class="big green" style="min-height:52px;font-size:15px" data-a="usuBloq">Reativar</button>'}</div>
+  ${novo?'':`<div class="two"><button class="big out" style="min-height:52px;font-size:15px" data-a="usuSenha" ${x.id===S.me?'disabled':''}>Redefinir senha</button>${x.ativo?`<button class="big outr" style="min-height:52px;font-size:15px" data-a="usuBloq" ${x.id===S.me?'disabled':''}>Bloquear</button>`:'<button class="big green" style="min-height:52px;font-size:15px" data-a="usuBloq">Reativar</button>'}</div>
   <div class="lbl">Dados pessoais (LGPD)</div><div class="card"><span class="s">${x.aceite?'Aceitou o termo (versão '+esc(x.aceite.v)+') em '+dm(x.aceite.t)+' às '+hm(x.aceite.t)+'.':'Ainda não aceitou o termo de uso.'}</span>
   <div class="two"><button class="big out sm" data-a="usuDados">Cópia dos dados</button><button class="big outr sm" data-a="usuApagar" ${x.ativo||x.apagado?'disabled':''}>Apagar dados</button></div>
   <span class="s">${x.apagado?'Dados pessoais apagados em '+dm(x.apagado)+'.':x.ativo?'Para apagar os dados, bloqueie o usuário antes.':'Apaga nome, código, áudios e aparelhos. Viagens e km ficam até o fim do prazo de guarda.'}</span></div>`}
@@ -869,6 +874,7 @@ function vAud(){return `<h2>Auditoria</h2><div class="s">${pl(S.audit.length,'re
 function vApa(){return `<h2>Aparelhos conectados</h2><div class="s">Desconectar encerra a sessão. O usuário precisa entrar de novo.</div>${S.dev.slice().sort((a,b)=>b.ult-a.ult).map((d,i)=>`<div class="card"><div class="row"><span class="t">${esc(uname(d.uid))}</span><span class="tag ${d.ativo?'tg':'tn'}">${d.ativo?'Ativo':'Desconectado'}</span></div><span class="s">${esc(d.modelo)}</span><span class="s">Último acesso: ${dm(d.ult)}, ${hm(d.ult)}</span>${d.ativo&&d.uid!==S.me?`<button class="big outr" style="min-height:48px;font-size:15px" data-a="desc" data-v="${esc(d.uid)}">Desconectar</button>`:''}</div>`).join('')}`}
 
 function vSheet(){const s=S.sheet;if(!s)return '';const u=me();
+  if(s.apConf){const t=S.trips.find(x=>x.id===s.apConf);return `<div class="ov" data-a="fechar"><div class="sheet" data-stop role="alertdialog" aria-labelledby="acT"><h2 id="acT">Aprovar mesmo com alerta?</h2><div class="s">Viagem de ${esc(uname(t.uid))} em ${dm(t.ini)} · km ${fmt(t.kmI)} → ${fmt(t.kmF)} (${fmt(km(t))} km).</div><div class="alr">${avisosV(t).map(y=>`<span>${esc(y)}</span>`).join('')}</div><button class="big outr" data-a="apAj" data-v="${t.id}">Pedir ajuste</button><button class="big green" data-a="apOk" data-v="${t.id}">Aprovar mesmo assim</button><button class="big out" data-a="fechar">Cancelar</button></div></div>`}
   if(s==='ini')return `<div class="ov" data-a="fechar"><div class="sheet" data-stop><h2>Iniciar viagem</h2><label class="lbl" for="km">Km do painel do carro agora</label><input id="km" inputmode="numeric" placeholder="ex.: 48392" value="${(S.trips.filter(t=>t.uid===u.id&&t.kmF).sort((a,b)=>b.fim-a.fim)[0]||{}).kmF||''}"><div class="err" id="ke"></div><button class="big" data-a="iniciar">Iniciar</button><button class="big out" data-a="fechar">Cancelar</button></div></div>`;
   if(s==='fim'){const t=ativa(u.id);return `<div class="ov" data-a="fechar"><div class="sheet" data-stop><h2>Encerrar viagem</h2><div class="s">km inicial ${fmt(t.kmI)}</div><label class="lbl" for="km">Km do painel agora</label><input id="km" inputmode="numeric"><div class="err" id="ke"></div><button class="big red" data-a="encerrar">Salvar e encerrar viagem</button><button class="big out" data-a="fechar">Cancelar</button></div></div>`}
   if(s==='fila'){const p=pend(u.id);return `<div class="ov" data-a="fechar"><div class="sheet" data-stop><h2>Envio para o servidor</h2>
@@ -878,7 +884,8 @@ function vSheet(){const s=S.sheet;if(!s)return '';const u=me();
   if(s.aj){const t=S.trips.find(x=>x.id===s.aj);return `<div class="ov" data-a="fechar"><div class="sheet" data-stop><h2>Pedir ajuste</h2><div class="s">Viagem de ${esc(uname(t.uid))} em ${dm(t.ini)} · ${fmt(km(t))} km. A mensagem aparece no histórico do externo.</div><label class="lbl" for="ajm">O que precisa ajustar</label><textarea id="ajm" rows="3" placeholder="ex.: km final parece alto, confira o painel"></textarea><div class="err" id="aje"></div><button class="big" data-a="apAjOk">Enviar pedido</button><button class="big out" data-a="fechar">Cancelar</button></div></div>`}
   if(s.ok)return `<div class="ov" data-a="fechar"><div class="sheet rc" data-stop role="alertdialog" aria-labelledby="rcT" aria-describedby="rcS"><span class="rci ${s.env?'':'off'}" aria-hidden="true">${s.env?'✓':'↑'}</span><h2 id="rcT">${esc(s.titulo)}</h2><span class="tag ${s.env?'tok':'ty'}" style="align-self:center">${s.env?'Enviado ao servidor':'Aguardando internet'}</span><div class="s" id="rcS" style="text-align:center">${s.env?'Recebido pelo servidor às '+hm(s.t)+'.'+(s.nota?' '+s.nota:''):'Guardado neste celular às '+hm(s.t)+'. Vai sozinho para o servidor quando a internet voltar.'}</div>${s.linhas.length?`<div class="card" style="gap:4px">${s.linhas.map(l=>`<span class="s" style="color:var(--fg)">${esc(l)}</span>`).join('')}</div>`:''}<button class="big" data-a="fechar">OK</button></div></div>`;
   if(s.corr){const t=S.trips.find(x=>x.id===s.corr);return `<div class="ov" data-a="fechar"><div class="sheet" data-stop><h2>Responder ao ajuste</h2><div class="s">O gestor pediu: “${esc(t.apr.txt)}”. O valor de agora fica registrado junto com a correção.</div>
-    <div class="s">km inicial ${fmt(t.kmI)} · km final registrado ${fmt(t.kmF)}</div>
+    <div class="s">km inicial registrado ${fmt(t.kmI)} · km final registrado ${fmt(t.kmF)}</div>
+    <label class="lbl" for="kci">Km inicial correto</label><input id="kci" inputmode="numeric" value="${t.kmI}">
     <label class="lbl" for="kc">Km final correto</label><input id="kc" inputmode="numeric" value="${t.kmF}">
     <label class="lbl" for="kcm">Motivo</label><textarea id="kcm" placeholder="Ex.: digitei errado, o painel marcava 70.150"></textarea>
     <div class="err" id="kce"></div><button class="big" data-a="corrOk">Salvar e enviar ao gestor</button><button class="big out" data-a="fechar">Cancelar</button></div></div>`}
@@ -927,7 +934,9 @@ function render(){const a=document.getElementById('app');const u=me();
   const nb=a.querySelector('.body');if(nb&&key===lastKey)nb.scrollTop=oldTop;lastKey=key;mInit();
   document.querySelectorAll('.quick button').forEach(b=>{const on=b.dataset.v===u.login;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)})}
 
-function login(u){S.online=true;setTimeout(sincronizar,400);S.me=u.id;S.tab=null;S.sub=null;S.q='';S.flt='todas';S.rfl='todas';S.sheet=null;const d=S.dev.find(x=>x.uid===u.id);if(d){d.ativo=true;d.ult=now()}else S.dev.push({uid:u.id,modelo:'Celular de teste · navegador',ult:now(),ativo:true});S.audit.unshift({t:now(),quem:u.nome,txt:'Entrou no app'})}
+function login(u){S.online=true;setTimeout(sincronizar,400);S.me=u.id;S.tab=null;S.sub=null;S.q='';S.flt='todas';S.rfl='todas';S.sheet=null;if(!u.troca)entrou(u)}
+/* aparelho ativo e "Entrou no app" só depois que a pessoa já tem a senha dela */
+function entrou(u){const d=S.dev.find(x=>x.uid===u.id);if(d){d.ativo=true;d.ult=now()}else S.dev.push({uid:u.id,modelo:'Celular de teste · navegador',ult:now(),ativo:true});S.audit.unshift({t:now(),quem:u.nome,txt:'Entrou no app'})}
 const val=id=>{const e=document.getElementById(id);return e?e.value.trim():''};
 const err=(id,m)=>{const e=document.getElementById(id);if(e)e.textContent=m;return 1};
 /* termo de uso e aviso de privacidade: versão atual; quem não aceitou esta versão vê a tela antes de usar o app */
@@ -1001,14 +1010,14 @@ const A={
    if(l.length)S.agenda[k]=l;else delete S.agenda[k];delete S.agRasc[k];S.agEnv=S.agEnv||{};S.agEnv[k]=now();
    log('Salvou a agenda de '+x.nome+' para '+dm(d)+' ('+pl(l.length,'cliente','clientes')+')');
    recibo('Agenda enviada para '+x.nome.split(' ')[0],[new Date(d).toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'2-digit'})].concat(l.length?l.map((id,i)=>(i+1)+'. '+cname(id)):['Dia sem clientes na agenda']),true,'Já aparece no app de '+x.nome.split(' ')[0]+'.')},
- apOk(v){const t=S.trips.find(x=>x.id===v);t.apr={st:'ok',por:me().id,t:now()};log('Aprovou a viagem de '+uname(t.uid)+' de '+dm(t.ini)+' ('+fmt(km(t))+' km)');recibo('Viagem aprovada',[uname(t.uid),dm(t.ini)+' · '+fmt(km(t))+' km · '+pl(t.visitas.filter(v=>v.sai).length,'visita','visitas')])},
+ apOk(v){const t=S.trips.find(x=>x.id===v);if(avisosV(t).length&&!(S.sheet&&S.sheet.apConf===v)){S.sheet={apConf:v};return}S.sheet=null;t.apr={st:'ok',por:me().id,t:now()};log('Aprovou a viagem de '+uname(t.uid)+' de '+dm(t.ini)+' ('+fmt(km(t))+' km)');recibo('Viagem aprovada',[uname(t.uid),dm(t.ini)+' · '+fmt(km(t))+' km · '+pl(t.visitas.filter(v=>v.sai).length,'visita','visitas')])},
  apTodas(){const l=pendAp(me()).filter(t=>!t.apr&&!avisosV(t).length);for(const y of l)S.trips.find(x=>x.id===y.id).apr={st:'ok',por:me().id,t:now()};log('Aprovou '+pl(l.length,'viagem','viagens')+' sem alerta');recibo(pl(l.length,'viagem aprovada','viagens aprovadas'),l.map(y=>uname(y.uid).split(' ')[0]+' · '+dm(y.ini)+' · '+fmt(km(y))+' km'))},
  apAj(v){S.sheet={aj:v}},
  corr(v){S.sheet={corr:v}},
- corrOk(){const t=S.trips.find(x=>x.id===S.sheet.corr);const k=Number(val('kc'));const m=val('kcm');
-   if(!k)return err('kce','Digite o km do painel.');if(k<t.kmI)return err('kce','O km final não pode ser menor que o inicial ('+fmt(t.kmI)+').');if(m.length<5)return err('kce','Explique a correção para o gestor.');
-   t.corr=(t.corr||[]).concat({de:t.kmF,para:k,txt:m,t:now()});t.aprH=(t.aprH||[]).concat(t.apr);const de=t.kmF;t.kmF=k;t.apr=null;t.fimEnv=S.online;
-   log('Respondeu ao ajuste da viagem de '+dm(t.ini)+': km final '+fmt(de)+(de===k?' mantido':' → '+fmt(k)));
+ corrOk(){const t=S.trips.find(x=>x.id===S.sheet.corr);const k=Number(val('kc'));const ki=Number(val('kci'));const m=val('kcm');
+   if(!k||!ki)return err('kce','Digite o km inicial e o km final.');const ul=ultKm(t.uid,t.ini);if(ul!=null&&ki<ul)return err('kce','O km inicial não pode ser menor que o fim da viagem anterior ('+fmt(ul)+').');if(k<ki)return err('kce','O km final não pode ser menor que o inicial ('+fmt(ki)+').');if(m.length<5)return err('kce','Explique a correção para o gestor.');if(kmAlto(ki,k,t.fim-t.ini)&&kmConf!=='c'+ki+'-'+k){kmConf='c'+ki+'-'+k;return err('kce',fmt(k-ki)+' km em '+dur(t.fim-t.ini)+' parece muito. Se estiver certo, toque em Salvar de novo.')}kmConf=null;
+   t.corr=(t.corr||[]).concat({de:t.kmF,para:k,deI:t.kmI,paraI:ki,txt:m,t:now()});t.aprH=(t.aprH||[]).concat(t.apr);const de=t.kmF,deI=t.kmI;t.kmF=k;t.kmI=ki;t.apr=null;t.fimEnv=S.online;
+   log('Respondeu ao ajuste da viagem de '+dm(t.ini)+':'+(deI!==ki?' km inicial '+fmt(deI)+' → '+fmt(ki)+',':'')+' km final '+fmt(de)+(de===k?' mantido':' → '+fmt(k)));
    recibo(de===k?'Resposta enviada ao gestor':'Correção enviada ao gestor',['Viagem de '+dm(t.ini),de===k?'Km final mantido: '+fmt(k):'Km final: '+fmt(de)+' → '+fmt(k)+' (o valor original fica registrado)','Motivo: '+m,'A viagem volta para aprovação'],S.online)},
  apAjOk(){const m=val('ajm');if(m.length<5)return err('aje','Escreva o que o externo precisa ajustar.');const t=S.trips.find(x=>x.id===S.sheet.aj);t.apr={st:'aj',txt:m,por:me().id,t:now()};log('Pediu ajuste na viagem de '+uname(t.uid)+' de '+dm(t.ini));recibo('Pedido de ajuste enviado',[uname(t.uid)+' · viagem de '+dm(t.ini),'“'+m+'”'],true,'Já aparece no app de '+uname(t.uid).split(' ')[0]+'.')},
  rAgenda(){const u=me();const R=rotaDe(u);const cl=meusCli(u);const hoje=dKey(now());const feitos=new Set(S.trips.filter(t=>t.uid===u.id).flatMap(t=>t.visitas).filter(v=>v.sai&&dKey(v.ent)===hoje).map(v=>v.cid));
@@ -1018,8 +1027,8 @@ const A={
  net(){S.online=!S.online;if(S.online){S.sheet=null;setTimeout(sincronizar,50)}},
  sIni(){S.sheet='ini'},
  sFim(){S.sheet='fim'},
- iniciar(){const k=Number(val('km'));if(!k||k<1)return err('ke','Digite o km do painel.');const u=me();S.trips.push({id:'t'+now(),uid:u.id,ini:now(),fim:null,kmI:k,kmF:null,env:S.online,fimEnv:false,visitas:[]});log('Iniciou viagem (km '+fmt(k)+')');recibo('Viagem iniciada',['Início às '+hm(now()),'Km inicial: '+fmt(k),'GPS ligado a cada '+S.gpsMin+' min'],S.online)},
- encerrar(){const t=ativa(me().id);const k=Number(val('km'));if(!k)return err('ke','Digite o km do painel.');if(k<t.kmI)return err('ke','O km final não pode ser menor que o inicial ('+fmt(t.kmI)+').');t.fim=now();t.kmF=k;t.fimEnv=S.online;log('Encerrou viagem ('+fmt(k-t.kmI)+' km)');recibo('Viagem encerrada',[hm(t.ini)+' às '+hm(t.fim),'Km '+fmt(t.kmI)+' → '+fmt(k)+' ('+fmt(k-t.kmI)+' km)',pl(t.visitas.filter(v=>v.sai).length,'visita','visitas')],S.online)},
+ iniciar(){const k=Number(val('km'));if(!k||k<1)return err('ke','Digite o km do painel.');const u=me();const ul=ultKm(u.id);if(ul!=null&&k<ul){kmConf=null;return err('ke','O km inicial não pode ser menor que o último km registrado ('+fmt(ul)+'). Confira o painel.')}if(ul!=null&&k-ul>3000&&kmConf!=='i'+k){kmConf='i'+k;return err('ke','Esse km está '+fmt(k-ul)+' km acima do último registrado ('+fmt(ul)+'). Se estiver certo, toque em Iniciar de novo.')}kmConf=null;S.trips.push({id:'t'+now(),uid:u.id,ini:now(),fim:null,kmI:k,kmF:null,env:S.online,fimEnv:false,visitas:[]});log('Iniciou viagem (km '+fmt(k)+')');recibo('Viagem iniciada',['Início às '+hm(now()),'Km inicial: '+fmt(k),'GPS ligado a cada '+S.gpsMin+' min'],S.online)},
+ encerrar(){const t=ativa(me().id);const k=Number(val('km'));if(!k)return err('ke','Digite o km do painel.');if(k<t.kmI)return err('ke','O km final não pode ser menor que o inicial ('+fmt(t.kmI)+').');if(kmAlto(t.kmI,k,now()-t.ini)&&kmConf!=='f'+k){kmConf='f'+k;return err('ke',fmt(k-t.kmI)+' km em '+dur(now()-t.ini)+' parece muito. Confira o painel. Se estiver certo, toque em Encerrar de novo.')}kmConf=null;t.fim=now();t.kmF=k;t.fimEnv=S.online;log('Encerrou viagem ('+fmt(k-t.kmI)+' km)');recibo('Viagem encerrada',[hm(t.ini)+' às '+hm(t.fim),'Km '+fmt(t.kmI)+' → '+fmt(k)+' ('+fmt(k-t.kmI)+' km)',pl(t.visitas.filter(v=>v.sai).length,'visita','visitas')],S.online)},
  cli(v){const t=ativa(me().id);if(!t)return toast('Inicie a viagem primeiro.');if(aberta(t))return toast('Faça o check-out do cliente atual antes.');limpaAud();t.visitas.push({cid:v,ent:now(),sai:null,res:'',obs:'',env:S.online,saiEnv:false});log('Check-in em '+cname(v));S.tab='viagem';S.sub={k:'visita'};S.res='';S.obs='';toast('Check-in feito.')},
  res(v){S.obs=val('obs');S.res=v},
  checkout(){if(!S.res)return err('ve','Escolha o resultado da visita.');if(REC)return err('ve','Pare a gravação antes de finalizar.');if(val('obs').length<3&&!DA){S.obs=val('obs');return err('ve','Escreva uma observação ou grave um áudio antes de finalizar.')}const t=ativa(me().id),v=aberta(t);v.sai=now();v.res=S.res;v.obs=val('obs');v.aud=DA;DA=null;v.saiEnv=S.online;log('Check-out em '+cname(v.cid)+' ('+v.res+')'+(v.aud?' com áudio':''));S.sub=null;S.tab='viagem';recibo('Visita salva',[cname(v.cid),'Check-in '+hm(v.ent)+' · check-out '+hm(v.sai),'Resultado: '+v.res,v.obs?'Observação: '+v.obs.slice(0,90)+(v.obs.length>90?'…':''):'',v.aud?'Áudio'+(v.aud.dur?' de '+mmss(v.aud.dur):''):''],S.online)},
@@ -1086,7 +1095,7 @@ document.addEventListener('keydown',e=>{if(e.key!=='Escape'||!me())return;if(S.s
    const a=document.getElementById('app').getBoundingClientRect(),r=el.getBoundingClientRect(),w=t.offsetWidth;
    t.style.left=Math.min(Math.max(8,r.left-a.left+r.width/2-w/2),a.width-w-8)+'px';t.style.top=Math.max(8,r.top-a.top-t.offsetHeight-8)+'px'});
  document.addEventListener('pointerout',e=>{const el=e.target.closest&&e.target.closest('#app [data-tip]');if(el&&!el.contains(e.relatedTarget))esconde()});
- document.addEventListener('scroll',esconde,true);}setInterval(()=>{const a=document.activeElement;if(S.sheet||!me()||a&&/INPUT|TEXTAREA/.test(a.tagName)||PZ.size||[...document.querySelectorAll('#app audio')].some(x=>!x.paused))return;keepTxt();keep();render()},30000);
+ document.addEventListener('scroll',esconde,true);}setInterval(()=>document.querySelectorAll('[data-dt]').forEach(e=>{e.textContent=dur(now()-Number(e.dataset.dt))}),10000);setInterval(()=>{const a=document.activeElement;if(S.sheet||!me()||a&&/INPUT|TEXTAREA/.test(a.tagName)||PZ.size||[...document.querySelectorAll('#app audio')].some(x=>!x.paused))return;keepTxt();keep();render()},30000);
 /* abertura "portal na letra": as letras de RONI entram uma a uma (stagger) como janelas para a estrada;
    depois a câmera acelera para dentro do O (slow in) e a tela de entrada aparece. Um toque pula (interrompível).
    Roda uma vez por sessão e não roda para quem pede menos movimento. */
@@ -1125,7 +1134,7 @@ async function fbCarrega(){const db=FB.db;const [e,v,a]=await Promise.all(['esta
   db.collection('viagens').onSnapshot(qs=>{let m=0;qs.docChanges().forEach(ch=>{if(ch.doc.metadata.hasPendingWrites)return;const id=ch.doc.id,i=S.trips.findIndex(t=>String(t.id)===id);
     if(ch.type==='removed'){if(i>=0){S.trips.splice(i,1);m++}delete FB.base['t/'+id];return}const j=ch.doc.data().j;if(FB.base['t/'+id]===j)return;FB.base['t/'+id]=j;const t=JSON.parse(j);if(i>=0)S.trips[i]=t;else S.trips.push(t);m++});if(m)fbAplica()},()=>{}),
   db.collection('auditoria').onSnapshot(qs=>{let m=0;qs.docChanges().forEach(ch=>{if(ch.doc.metadata.hasPendingWrites)return;const id=ch.doc.id;
-    if(ch.type==='removed'){const i=S.audit.findIndex(x=>audId(x)===id);if(i>=0){S.audit.splice(i,1);m++}delete FB.base['a/'+id];return}if(FB.base['a/'+id])return;const j=ch.doc.data().j;FB.base['a/'+id]=j;S.audit.push(JSON.parse(j));m++});if(m){S.audit.sort((x,y)=>y.t-x.t);fbAplica()}},()=>{})]}
+    if(ch.type==='removed'){const i=S.audit.findIndex(x=>audId(x)===id);if(i>=0){S.audit.splice(i,1);m++}delete FB.base['a/'+id];return}if(FB.base['a/'+id])return;const j=ch.doc.data().j;FB.base['a/'+id]=j;if(S.audit.some(x=>audId(x)===id))return;FB.base['a/'+id]=j;S.audit.push(JSON.parse(j));m++});if(m){S.audit.sort((x,y)=>y.t-x.t);fbAplica()}},()=>{})]}
 function fbPara(){FB.ouve.forEach(f=>f());FB.ouve=[];FB.pronto=false;FB.base={}}
 /* entrar: confere a senha no Firebase, vê se o acesso está ativo e só então carrega os dados */
 async function fbEntrar(q,senha){if(!FB.ok){err('le','Sem conexão com o servidor. Verifique a internet.');return}
@@ -1139,7 +1148,7 @@ async function fbEntrar(q,senha){if(!FB.ok){err('le','Sem conexão com o servido
     S.pre='';login(u);save();render()}
   catch(e){const c=e&&e.code||'';console.warn('login',e);volta(/wrong-password|invalid-credential|user-not-found|invalid-email|invalid-login/.test(c)?'Usuário ou senha incorretos.':/too-many-requests/.test(c)?'Muitas tentativas. Espere alguns minutos e tente de novo.':/network/.test(c)?'Sem internet. Tente de novo quando a conexão voltar.':'Não foi possível entrar agora ('+c+').')}}
 /* primeiro acesso: troca a senha provisória no próprio Firebase */
-async function fbTrocar(a){const u=me();try{await firebase.auth().currentUser.updatePassword(a);u.troca=false;S.audit.unshift({t:now(),quem:u.nome,txt:'Trocou a senha no primeiro acesso'});save();render()}
+async function fbTrocar(a){const u=me();try{await firebase.auth().currentUser.updatePassword(a);u.troca=false;S.audit.unshift({t:now(),quem:u.nome,txt:'Trocou a senha no primeiro acesso'});entrou(u);save();render()}
   catch(e){err('le',/requires-recent-login/.test(e.code||'')?'Por segurança, saia e entre de novo com a senha provisória.':'Não foi possível salvar a senha ('+(e.code||'erro')+').')}}
 /* TI cria o acesso no Firebase com a senha provisória, sem sair da própria conta */
 async function fbConta(u,senha){const app2=firebase.apps.find(a=>a.name==='cadastro')||firebase.initializeApp(FBC,'cadastro');
