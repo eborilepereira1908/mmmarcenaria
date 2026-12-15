@@ -855,8 +855,9 @@ function descarte(simula){const r=ret(),agora=now(),M=30.44*864e5;const lim={via
   return n}
 /* tudo o que o app guarda sobre uma pessoa (pedido do titular, LGPD art. 18) */
 function dadosDe(x){const ts=S.trips.filter(t=>t.uid===x.id);return {usuario:{login:x.login,nome:x.nome,perfil:PERFIL[x.perfil],filiais:x.filiais,rep:x.rep||'',ativo:x.ativo,aceite:x.aceite||null},
-  viagens:ts.map(t=>({inicio:new Date(t.ini).toISOString(),fim:t.fim?new Date(t.fim).toISOString():null,kmInicial:t.kmI,kmFinal:t.kmF,correcoes:t.corr||[],visitas:t.visitas.map(v=>({cliente:cname(v.cid),entrada:new Date(v.ent).toISOString(),saida:v.sai?new Date(v.sai).toISOString():null,resultado:v.res,observacao:v.obs,audio:!!v.aud}))})),
-  observacoes:S.notas.filter(n=>n.uid===x.id).map(n=>({cliente:cname(n.cid),data:new Date(n.t).toISOString(),texto:n.txt,audio:!!n.aud})),
+  geradoEm:new Date().toISOString(),totais:{viagens:ts.length,visitas:ts.reduce((a,t)=>a+t.visitas.length,0),observacoes:S.notas.filter(n=>n.uid===x.id).length,audios:ts.reduce((a,t)=>a+t.visitas.filter(v=>v.aud).length,0)+S.notas.filter(n=>n.uid===x.id&&n.aud).length},
+  viagens:ts.map(t=>({inicio:new Date(t.ini).toISOString(),fim:t.fim?new Date(t.fim).toISOString():null,kmInicial:t.kmI,kmFinal:t.kmF,correcoes:t.corr||[],visitas:t.visitas.map(v=>({cliente:cname(v.cid),entrada:new Date(v.ent).toISOString(),saida:v.sai?new Date(v.sai).toISOString():null,resultado:v.res,observacao:v.obs,audio:v.aud&&v.aud.src?{duracaoSeg:Math.round((v.aud.dur||0)/1000),arquivo:v.aud.src}:null}))})),
+  observacoes:S.notas.filter(n=>n.uid===x.id).map(n=>({cliente:cname(n.cid),data:new Date(n.t).toISOString(),texto:n.txt,audio:n.aud&&n.aud.src?{duracaoSeg:Math.round((n.aud.dur||0)/1000),arquivo:n.aud.src}:null})),
   aparelhos:S.dev.filter(d=>d.uid===x.id).map(d=>({modelo:d.modelo,ultimoAcesso:new Date(d.ult).toISOString()})),
   auditoria:S.audit.filter(a=>a.quem===x.nome).map(a=>({data:new Date(a.t).toISOString(),acao:a.txt}))}}
 function vGps(){const r=S.retR||ret();const mud=!!S.retR;const prev=descarte(true);
@@ -891,7 +892,7 @@ function vSheet(){const s=S.sheet;if(!s)return '';const u=me();
     <div class="err" id="kce"></div><button class="big" data-a="corrOk">Salvar e enviar ao gestor</button><button class="big out" data-a="fechar">Cancelar</button></div></div>`}
   if(s.dados){const x=S.users.find(y=>y.id===s.dados);const d=dadosDe(x);return `<div class="ov" data-a="fechar"><div class="sheet" data-stop><h2>Cópia dos dados</h2><div class="s">Tudo o que o app guarda sobre ${esc(x.nome)}, para entregar quando a pessoa pedir (LGPD, art. 18).</div>
     <div class="card" style="gap:4px">${[['Viagens',d.viagens.length],['Visitas',d.viagens.reduce((a,v)=>a+v.visitas.length,0)],['Observações',d.observacoes.length],['Áudios',d.viagens.reduce((a,v)=>a+v.visitas.filter(y=>y.audio).length,0)+d.observacoes.filter(y=>y.audio).length],['Aparelhos',d.aparelhos.length],['Registros de auditoria',d.auditoria.length]].map(([k,n])=>`<div class="row"><span class="s" style="color:var(--fg)">${k}</span><b>${n}</b></div>`).join('')}</div>
-    <button class="big" data-a="usuCopiar">Copiar os dados (arquivo de texto)</button><button class="big out" data-a="fechar">Fechar</button></div></div>`}
+    <button class="big" data-a="usuCopiar">Baixar os dados (arquivo .json)</button><button class="big out" data-a="fechar">Fechar</button></div></div>`}
   if(s.apagar){const x=S.users.find(y=>y.id===s.apagar);return `<div class="ov" data-a="fechar"><div class="sheet" data-stop role="alertdialog" aria-labelledby="apT"><h2 id="apT">Apagar dados de ${esc(x.nome.split(' ')[0])}?</h2>
     <div class="card" style="gap:4px"><span class="s" style="color:var(--fg)">Apaga: nome, código de representante, áudios e aparelhos.</span><span class="s" style="color:var(--fg)">Fica guardado sem o nome: viagens, km e visitas, até o fim do prazo de guarda.</span><span class="s" style="color:var(--fg)">Não dá para desfazer.</span></div>
     <button class="big red" data-a="usuApagarOk">Apagar dados pessoais</button><button class="big out" data-a="fechar">Cancelar</button></div></div>`}
@@ -968,6 +969,9 @@ ${termoHtml(u)}
 <label class="ck2"><input type="checkbox" id="tck"> Li e entendi o termo de uso e o aviso de privacidade.</label>
 <div class="err" id="te"></div><button class="big" data-a="aceitar">Aceitar e continuar</button><button class="lnk" style="align-self:center" data-a="sair">Sair</button></div>`}
 let gestConf=null;
+function baixa(blob,nome){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
+/* SheetJS só carrega quando alguém exporta */
+function xlsxLib(){if(window.XLSX)return Promise.resolve(window.XLSX);return new Promise((ok,er)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=()=>window.XLSX?ok(window.XLSX):er(new Error('xlsx'));s.onerror=er;document.head.appendChild(s)})}
 const tmp=()=>{const c='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<6;i++)s+=c[Math.floor(Math.random()*c.length)];return s};
 
 const A={
@@ -1042,8 +1046,9 @@ const A={
    for(const t of l){const us=S.users.find(y=>y.id===t.uid)||{};const sit=!t.fim?'em andamento':t.apr&&t.apr.st==='ok'?'aprovada':t.apr&&t.apr.st==='aj'?'ajuste pedido':'esperando aprovação';const vs=t.visitas.filter(v=>v.sai);
      if(!vs.length)L.push([dt(t.ini),us.nome,(us.filiais||[])[0],'(sem visita)','',hm(t.ini),t.fim?hm(t.fim):'','','','',t.fim?km(t):'',sit]);
      vs.forEach((v,i)=>{const c=S.cli.find(x=>x.id===v.cid)||{};L.push([dt(v.ent),us.nome,(us.filiais||[])[0],cname(v.cid),c.cidade,hm(v.ent),hm(v.sai),Math.round((v.sai-v.ent)/60000),v.res,v.obs||(v.aud?'(áudio)':''),i===0&&t.fim?km(t):'',sit])})}
-   const csv='\ufeff'+L.map(r=>r.map(q).join(';')).join('\r\n');const nome='visitas-'+(fl==='todas'?'todas-filiais':fl.toLowerCase().replace(/[^a-z0-9]+/g,'-'))+'-'+dias+'-dias.csv';
-   try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);log('Exportou o relatório de '+dias+' dias ('+(fl==='todas'?'todas as filiais':fl)+') para Excel');toast('Planilha baixada: '+nome+' ('+pl(L.length-1,'linha','linhas')+').')}catch(e){toast('Não foi possível baixar a planilha neste aparelho.')}},
+   const base='visitas-'+(fl==='todas'?'todas-filiais':fl.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-'))+'-'+dias+'-dias';const fim=(nome)=>{log('Exportou o relatório de '+dias+' dias ('+(fl==='todas'?'todas as filiais':fl)+') para Excel');save();render();toast('Planilha baixada: '+nome+' ('+pl(L.length-1,'linha','linhas')+').')};
+   toast('Gerando a planilha…');xlsxLib().then(X=>{const ws=X.utils.aoa_to_sheet(L);ws['!cols']=[10,22,14,30,16,9,9,10,12,50,10,18].map(w=>({wch:w}));ws['!autofilter']={ref:'A1:L'+L.length};const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,'Visitas');X.writeFile(wb,base+'.xlsx');fim(base+'.xlsx')}).catch(()=>{const csv='\ufeff'+L.map(r=>r.map(q).join(';')).join('\r\n');baixa(new Blob([csv],{type:'text/csv;charset=utf-8'}),base+'.csv');fim(base+'.csv')});return 1;
+   },
  usuEd(v){const x=S.users.find(u=>u.id===v);S.form=x?{login:x.login,nome:x.nome,perfil:x.perfil,filiais:x.filiais.slice(),rep:x.rep}:{login:'',nome:'',perfil:'externo',filiais:[],rep:''};S.sub={k:'usuEd',id:v}},
  fp(v){keep();S.form.perfil=v;if(!MULTI(v))S.form.filiais=S.form.filiais.slice(0,1)},
  ff(v){keep();const f=S.form;if(MULTI(f.perfil))f.filiais=f.filiais.includes(v)?f.filiais.filter(x=>x!==v):f.filiais.concat(v);else f.filiais=[v]},
@@ -1063,8 +1068,8 @@ const A={
  retDesf(){S.retR=null},
  retSalvar(){const r=S.retR;if(!r)return;S.ret=r;S.retR=null;log('Mudou os prazos de guarda: viagens '+meses(r.viag)+', áudios '+meses(r.aud)+', observações '+meses(r.obs)+', auditoria '+meses(r.aud2));const n=descarte();recibo('Prazos de guarda salvos',['Viagens, km e visitas: '+meses(r.viag),'Áudios: '+meses(r.aud),'Observações: '+meses(r.obs),'Auditoria: '+meses(r.aud2),n.viag+n.aud+n.obs+n.aud2?'Descarte feito agora do que já venceu':'Nada vencido para apagar'])},
  usuDados(){const x=S.users.find(u=>u.id===S.sub.id);log('Gerou a cópia dos dados de '+x.login+' (pedido do titular)');S.sheet={dados:x.id}},
- usuCopiar(){const x=S.users.find(u=>u.id===S.sheet.dados);const txt=JSON.stringify(dadosDe(x),null,2);
-   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(()=>toast('Cópia dos dados no transferidor. Cole num arquivo para entregar.'),()=>toast('Não deu para copiar aqui. No app instalado sai um arquivo.'));else toast('Não deu para copiar aqui. No app instalado sai um arquivo.');return 1},
+ usuCopiar(){const x=S.users.find(u=>u.id===S.sheet.dados);const d=dadosDe(x);const nome='dados-'+(x.login||'usuario')+'-'+dKey(now())+'.json';
+   try{baixa(new Blob([JSON.stringify(d,null,2)],{type:'application/json'}),nome);log('Gerou a cópia dos dados de '+x.nome+' (LGPD)');S.sheet=null;recibo('Cópia dos dados baixada',[nome,pl(d.totais.viagens,'viagem','viagens')+' · '+pl(d.totais.visitas,'visita','visitas'),pl(d.totais.observacoes,'observação','observações')+' · '+pl(d.totais.audios,'áudio','áudios'),'Entregue o arquivo à pessoa que pediu.'],false,'O arquivo foi para a pasta de downloads deste aparelho.')}catch(e){toast('Não foi possível baixar o arquivo neste aparelho.')}},
  usuApagar(){S.sheet={apagar:S.sub.id}},
  usuApagarOk(){const x=S.users.find(u=>u.id===S.sheet.apagar);if(!x||x.ativo||x.id===S.me)return;const nome=x.nome;
    for(const t of S.trips.filter(t=>t.uid===x.id))for(const v of t.visitas)v.aud=null;for(const n of S.notas)if(n.uid===x.id)n.aud=null;
@@ -1079,11 +1084,11 @@ let REC=null,DA=null,DAV=null,audTok=0;
 function keepTxt(){const o=document.getElementById('obs'),n=document.getElementById('nt');if(o)S.obs=o.value;if(n)S.nt=n.value}
 function limpaAud(){audTok++;if(REC){REC.descarta=true;if(REC.mr.state==='recording')REC.mr.stop()}DA=null}
 function semMic(){toast('Aqui o navegador não liberou o microfone. Use "Enviar áudio" com um áudio gravado no celular. No app instalado, o botão grava direto.')}
-function lerAudio(b,dur){if(b.size>2*1024*1024){toast('Áudio grande demais (máximo 2 MB).');save();render();return}
+function lerAudio(b,dur){if(b.size>600*1024){toast('Áudio grande demais (máximo 600 KB, cerca de 1 minuto). Grave um áudio mais curto.');save();render();return}
   const tk=audTok;const fr=new FileReader();fr.onload=()=>{if(tk!==audTok)return;DA={src:fr.result,dur};if(!dur){const a=new Audio();a.onloadedmetadata=()=>{if(DA&&DA.src===fr.result&&isFinite(a.duration))DA.dur=Math.round(a.duration*1000)};a.src=fr.result}save();render()};fr.readAsDataURL(b)}
 async function gravar(){if(REC)return;if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder)return semMic();
   const tk=audTok;let st;try{st=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){return semMic()}if(tk!==audTok||REC){st.getTracks().forEach(x=>x.stop());return}
-  const mr=new MediaRecorder(st),ch=[];const r={mr,ini:now()};
+  let mr;try{mr=new MediaRecorder(st,{audioBitsPerSecond:32000})}catch(e){mr=new MediaRecorder(st)}const ch=[];const r={mr,ini:now()};
   mr.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};
   mr.onstop=()=>{st.getTracks().forEach(t=>t.stop());clearInterval(r.tm);if(REC===r)REC=null;if(r.descarta)return;lerAudio(new Blob(ch,{type:mr.mimeType||'audio/webm'}),now()-r.ini)};
   r.tm=setInterval(()=>{const d=now()-r.ini;const e=document.getElementById('recT');if(e)e.textContent='Gravando '+mmss(d);if(d>=60000&&mr.state==='recording')mr.stop()},500);
@@ -1105,7 +1110,7 @@ document.addEventListener('keydown',e=>{if(e.key!=='Escape'||!me())return;if(S.s
    const a=document.getElementById('app').getBoundingClientRect(),r=el.getBoundingClientRect(),w=t.offsetWidth;
    t.style.left=Math.min(Math.max(8,r.left-a.left+r.width/2-w/2),a.width-w-8)+'px';t.style.top=Math.max(8,r.top-a.top-t.offsetHeight-8)+'px'});
  document.addEventListener('pointerout',e=>{const el=e.target.closest&&e.target.closest('#app [data-tip]');if(el&&!el.contains(e.relatedTarget))esconde()});
- document.addEventListener('scroll',esconde,true);}setInterval(()=>document.querySelectorAll('[data-dt]').forEach(e=>{e.textContent=dur(now()-Number(e.dataset.dt))}),10000);setInterval(()=>{const a=document.activeElement;if(S.sheet||!me()||a&&/INPUT|TEXTAREA/.test(a.tagName)||PZ.size||[...document.querySelectorAll('#app audio')].some(x=>!x.paused))return;keepTxt();keep();render()},30000);
+ document.addEventListener('scroll',esconde,true);}setInterval(()=>document.querySelectorAll('[data-dt]').forEach(e=>{e.textContent=dur(now()-Number(e.dataset.dt))}),2000);setInterval(()=>{const a=document.activeElement;if(S.sheet||!me()||a&&/INPUT|TEXTAREA/.test(a.tagName)||PZ.size||[...document.querySelectorAll('#app audio')].some(x=>!x.paused))return;keepTxt();keep();render()},30000);
 /* abertura "portal na letra": as letras de RONI entram uma a uma (stagger) como janelas para a estrada;
    depois a câmera acelera para dentro do O (slow in) e a tela de entrada aparece. Um toque pula (interrompível).
    Roda uma vez por sessão e não roda para quem pede menos movimento. */
