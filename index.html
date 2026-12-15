@@ -292,6 +292,7 @@ body{background:#121212}
 #app .top.nav{padding-top:env(safe-area-inset-top,0px)}
 #app .body{padding-left:var(--px);padding-right:var(--px)}
 #app .hero,#app .shelf,#app .barsalva,#app .rbar{margin-left:calc(-1 * var(--px));margin-right:calc(-1 * var(--px));padding-left:var(--px);padding-right:var(--px)}
+#app .shelf{scroll-padding-inline:var(--px)}
 #app nav{height:auto;min-height:64px;padding-bottom:max(10px,env(safe-area-inset-bottom,0px))}
 #app .login{padding-top:max(24px,env(safe-area-inset-top,0px));padding-bottom:max(26px,env(safe-area-inset-bottom,0px))}
 #app .login>*:not(.faixa){width:100%;max-width:460px;align-self:center}
@@ -405,15 +406,15 @@ const nrm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCa
 {const nomes={};for(const k in MAPA.c){const n=k.split('|')[0];nomes[nrm(n)]=n}PFR.c.forEach(p=>{p.cidade=nomes[nrm(p.cidade)]||p.cidade})}
 function seed(){
   const users=[
-    {id:'u1',login:'marcos',nome:'Marcos Teixeira',perfil:'externo',filiais:['Caxias do Sul'],rep:'1012',ativo:true,senha:'1234',troca:false},
-    {id:'u2',login:'paulo',nome:'Paulo Antunes',perfil:'externo',filiais:['Canoas'],rep:'3306',ativo:true,senha:'1234',troca:false},
-    {id:'u3',login:'diego',nome:'Diego Ramos',perfil:'externo',filiais:['Itajaí'],rep:'18004',ativo:true,senha:'1234',troca:false},
-    {id:'u4',login:'lucas',nome:'Lucas Ferreira',perfil:'externo',filiais:['Ijuí'],rep:'6028',ativo:true,senha:'1234',troca:false},
+    {id:'u1',login:'marcos',nome:'Marcos Teixeira',perfil:'externo',filiais:['Caxias do Sul'],rep:'1012',ativo:true,senha:'demo2026',troca:false},
+    {id:'u2',login:'paulo',nome:'Paulo Antunes',perfil:'externo',filiais:['Canoas'],rep:'3306',ativo:true,senha:'demo2026',troca:false},
+    {id:'u3',login:'diego',nome:'Diego Ramos',perfil:'externo',filiais:['Itajaí'],rep:'18004',ativo:true,senha:'demo2026',troca:false},
+    {id:'u4',login:'lucas',nome:'Lucas Ferreira',perfil:'externo',filiais:['Ijuí'],rep:'6028',ativo:true,senha:'demo2026',troca:false},
     /* acessos de Passo Fundo: senha inicial provisória, troca obrigatória no primeiro acesso */
-    {id:'u5',login:'juliana.rocha',nome:'Juliana Rocha',perfil:'analista',filiais:['Caxias do Sul','Canoas','Ijuí','Itajaí','Passo Fundo'],rep:'',ativo:true,senha:'demo2026',troca:true},
-    {id:'u7',login:'admin',nome:'Administrador TI',perfil:'ti',filiais:['Passo Fundo'],rep:'',ativo:true,senha:'demo2026',troca:true},
-    {id:'u8',login:'ext12',nome:'Rafael Moreira',perfil:'externo',filiais:['Passo Fundo'],rep:'EXT12',ativo:true,senha:'demo2026',troca:true,metaSem:15},
-    {id:'u9',login:'fernando.lima',nome:'Fernando Lima',perfil:'gestor',filiais:['Passo Fundo'],rep:'',ativo:true,senha:'demo2026',troca:true}];
+    {id:'u5',login:'juliana.rocha',nome:'Juliana Rocha',perfil:'analista',filiais:['Caxias do Sul','Canoas','Ijuí','Itajaí','Passo Fundo'],rep:'',ativo:true,senha:'demo2026',troca:false},
+    {id:'u7',login:'admin',nome:'Administrador TI',perfil:'ti',filiais:['Passo Fundo'],rep:'',ativo:true,senha:'demo2026',troca:false},
+    {id:'u8',login:'ext12',nome:'Rafael Moreira',perfil:'externo',filiais:['Passo Fundo'],rep:'EXT12',ativo:true,senha:'demo2026',troca:false,metaSem:15},
+    {id:'u9',login:'fernando.lima',nome:'Fernando Lima',perfil:'gestor',filiais:['Passo Fundo'],rep:'',ativo:true,senha:'demo2026',troca:false}];
   const RUA=['Rua Os Dezoito do Forte','Av. Rio Branco','Rua Pinheiro Machado','BR-116, km 142','Rua Sinimbu','Av. Getúlio Vargas','Rua Guilherme Schell','Rua Benjamin Constant','Av. Osvaldo Reis','Rua Tijucas'];
   const cli=[['Transportes Serra Alta Ltda','Caxias do Sul','Serra Alta','Rogério Bassani','54'],['Mecânica Diesel Forte Ltda','Caxias do Sul','Diesel Forte','Sandra Lazzari','54'],['Rodo Sul Logística Ltda','Farroupilha','Rodo Sul','Alexandre Pozza','54'],['Expresso Vale Verde S.A.','Bento Gonçalves','Vale Verde','Márcia Dalcin','54'],['Agro Campos Transportes Ltda','Vacaria','Agro Campos','Jair Boeira','54'],['Frota Gaúcha Transportes Ltda','Canoas','Frota Gaúcha','Cristiano Lemos','51'],['Cargas Metropolitana Ltda','Esteio','Metropolitana','Fabiana Rocha','51'],['TransNorte Cargas Ltda','Ijuí','TransNorte','Volmir Kuhn','55'],['Litoral Fretes Ltda','Itajaí','Litoral Fretes','Tiago Sardá','47'],['Porto Seguro Diesel Ltda','Navegantes','Porto Seguro Diesel','Patrícia Vieira','47']].map((c,i)=>{const r=rnd(i*31+7),d=n=>String(Math.floor(r()*10**n)).padStart(n,'0');
     return {id:'c'+i,nome:c[0],cidade:c[1],fant:c[2],comprador:c[3],fil:FILC[c[1]],cod:String(20000+Math.floor(r()*480000)),cnpj:d(2)+'.'+d(3)+'.'+d(3)+'/0001-'+d(2),end:RUA[i]+', '+(100+Math.floor(r()*2400)),tel:'('+c[4]+') 3'+d(3)+'-'+d(4)}});
@@ -455,12 +456,12 @@ function seed(){
     me:null,tab:null,sub:null,q:'',sheet:null,flt:'todas',per:'7'};
 }
 let S;
-try{S=JSON.parse(localStorage.getItem('proto-viagens')||'null')}catch(e){S=null}
+try{S=JSON.parse(localStorage.getItem('viagens-externos-v2')||'null')}catch(e){S=null}
 if(!S||S.v!==7)S=seed();
 S.sheet=null;S.retR=null;
 setTimeout(()=>{descarte();save()},0);
 let saveAvisou=false;
-const save=()=>{const grava=()=>localStorage.setItem('proto-viagens',JSON.stringify(S));try{grava()}catch(e){if(!/quota/i.test(e&&e.name||''))return;
+const save=()=>{const grava=()=>localStorage.setItem('viagens-externos-v2',JSON.stringify(S));try{grava()}catch(e){if(!/quota/i.test(e&&e.name||''))return;
   const com=S.notas.filter(n=>n.aud).map(n=>[n.t,n]).concat(S.trips.flatMap(t=>t.visitas).filter(v=>v.aud).map(v=>[v.sai||v.ent,v])).sort((a,b)=>a[0]-b[0]);
   for(const [,x] of com){x.aud=null;try{grava();if(!saveAvisou){saveAvisou=true;toast('A memória deste navegador encheu: os áudios mais antigos foram apagados.')}return}catch(e2){}}}};
 const me=()=>S.users.find(u=>u.id===S.me);
@@ -503,7 +504,7 @@ return `<div class="sb"><span>${hm(now())}</span><span>4G ▮▮▮</span></div>
 <label class="lbl" for="lp">Senha</label><input id="lp" type="password" placeholder="••••">
 <div class="err" id="le"></div>
 <button class="big navy" data-a="entrar">Entrar</button></div>
-<div class="s dica st" style="--i:4">Externo entra com o código de representante. Versão de demonstração com dados fictícios.<br>Senha trocada ou esquecida? <button class="lnk" style="font-size:13px;min-height:32px" data-a="reset">Recomeçar a demonstração</button></div></div>`}
+<div class="s dica st" style="--i:4">Externo entra com o código de representante. Senha padrão para todos: <b>demo2026</b>.<br>Dados fictícios. <button class="lnk" style="font-size:13px;min-height:32px" data-a="reset">Zerar dados de teste</button></div></div>`}
 function vTroca(){return `<div class="sb"><span>${hm(now())}</span><span>4G ▮▮▮</span></div>
 <div class="login"><div class="logo"><b>Primeiro acesso</b><span>Crie sua senha para continuar</span></div>
 <div class="card" style="gap:10px;padding:18px">
@@ -1022,7 +1023,7 @@ const A={
   if(novo&&S.users.some(u=>u.login===f.login))return err('fe','Já existe um usuário com esse login.');
   if(f.nome.length<3)return err('fe','Digite o nome completo.');if(!novo&&S.sub.id===S.me&&f.perfil!=='ti')return err('fe','Você não pode tirar o seu próprio perfil de TI.');if(!f.filiais.length)return err('fe','Escolha a filial.');
   if(f.perfil==='externo'&&!f.rep)return err('fe','Externo precisa do código de representante.');
-  if(novo){const s=tmp();S.users.push({id:'u'+now(),login:f.login,nome:f.nome,perfil:f.perfil,filiais:f.filiais,rep:f.perfil==='externo'?f.rep:'',ativo:true,senha:s,troca:true});log('Criou usuário '+f.login+' ('+PERFIL[f.perfil]+')');S.sub=null;S.sheet={senha:s,nome:f.nome,login:f.login}}
+  if(novo){const s=tmp();S.users.push({id:'u'+now(),login:f.login,nome:f.nome,perfil:f.perfil,filiais:f.filiais,rep:f.perfil==='externo'?f.rep:'',ativo:true,senha:s,troca:false});log('Criou usuário '+f.login+' ('+PERFIL[f.perfil]+')');S.sub=null;S.sheet={senha:s,nome:f.nome,login:f.login}}
   else{const x=S.users.find(u=>u.id===S.sub.id);Object.assign(x,{nome:f.nome,perfil:f.perfil,filiais:f.filiais,rep:f.perfil==='externo'?f.rep:''});log('Editou usuário '+x.login);S.sub=null;recibo('Usuário salvo',[x.nome+' ('+x.login+')',PERFIL[x.perfil]+' · '+x.filiais.join(', ')])}},
  usuSenha(){const x=S.users.find(u=>u.id===S.sub.id);if(x.id===S.me)return;const s=tmp();x.senha=s;x.troca=true;log('Redefiniu a senha de '+x.login);S.sheet={senha:s,nome:x.nome,login:x.login}},
  usuBloq(){const x=S.users.find(u=>u.id===S.sub.id);x.ativo=!x.ativo;if(!x.ativo)S.dev.filter(d=>d.uid===x.id).forEach(d=>d.ativo=false);log((x.ativo?'Reativou ':'Bloqueou ')+x.login);toast(x.ativo?'Usuário reativado.':'Usuário bloqueado e desconectado.')},

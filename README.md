@@ -8,14 +8,14 @@ App web para os vendedores externos registrarem as viagens de trabalho (início,
 
 Todos os dados desta versão são **fictícios**: clientes, CNPJ/CPF, compras e pessoas. Nenhum dado real de clientes ou funcionários está neste repositório.
 
-| Perfil | Usuário | Senha inicial |
+| Perfil | Usuário | Senha |
 |---|---|---|
 | Externo | `EXT12` | `demo2026` |
 | Gestor | `fernando.lima` | `demo2026` |
 | Analista | `juliana.rocha` | `demo2026` |
 | TI | `admin` | `demo2026` |
 
-No primeiro acesso o app pede uma senha nova (8+ caracteres, com maiúscula, minúscula, número e caractere especial) e o aceite do termo de uso e privacidade.
+Todos usam a mesma senha padrão (`demo2026`), sem troca obrigatória. No primeiro acesso o app pede o aceite do termo de uso e privacidade.
 
 ## LGPD e proteções
 
