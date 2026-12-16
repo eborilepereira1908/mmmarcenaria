@@ -1113,6 +1113,11 @@ function crmQualif(){if(!S.leads||S.users.some(x=>x.id==='u13'))return;
   S.users.push({id:'u13',login:'qualif.pf',nome:'Renata Souza',perfil:'qualificador',filiais:['Passo Fundo'],rep:'',ativo:true,troca:false});
   const b=S.users.find(x=>x.id==='u12');if(b&&b.perfil==='analista')b.perfil='qualificador';const tr=id=>id==='u5'?'u13':id;
   for(const l of S.leads){if(l.dono&&l.dono.p==='analista')l.dono={p:'qualificador',u:tr(l.dono.u)};l.sdr=tr(l.sdr);for(const h of l.hist||[]){h.uid=tr(h.uid);if(h.de==='analista')h.de='qualificador';if(h.para==='analista')h.para='qualificador'}}}
+/* 16/12: o Erick mandou apagar todos os usuários de exemplo, menos o TI. Só pega os ids que vieram de fábrica: quem o TI criar depois fica. */
+function limpaUsu(){const ids=['u1','u2','u3','u4','u5','u6','u8','u9','u10','u11','u12','u13'];
+  for(const x of S.users){if(!ids.includes(x.id)||x.perfil==='ti'||x.apagado)continue;
+    for(const t of S.trips.filter(t=>t.uid===x.id))for(const v of t.visitas)v.aud=null;for(const n of S.notas||[])if(n.uid===x.id)n.aud=null;
+    S.dev=(S.dev||[]).filter(d=>d.uid!==x.id);x.ativo=false;x.troca=false;x.nome='Ex-usuário '+x.id.replace(/\D/g,'');x.rep='';x.senha=null;x.apagado=now()}}
 function kbInit(m){const kb=document.querySelector('#app .kb');if(!kb)return;if(m&&KBX!=null){kb.scrollLeft=KBX;return}const c=kb.children[Number(kb.dataset.ini)||0];kb.scrollLeft=c?c.offsetLeft-kb.children[0].offsetLeft:0;KBX=kb.scrollLeft;mfMarca(kb)}
 document.addEventListener('scroll',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('kb')){KBX=t.scrollLeft;mfMarca(t)}},true);
 function mfMarca(kb){const x=kb.scrollLeft+kb.children[0].offsetLeft+20;let et=null;for(const c of kb.children)if(c.offsetLeft<=x)et=c.dataset.et;document.querySelectorAll('#app .mfb').forEach(b=>b.classList.toggle('on',b.dataset.v===et))}
@@ -1315,7 +1320,7 @@ const A={
  aceitar(){const c=document.getElementById('tck');if(!c||!c.checked)return err('te','Marque que leu e entendeu para continuar.');const u=me();u.aceite={v:TERMO_V,t:now()};S.audit.unshift({t:now(),quem:u.nome,txt:'Aceitou o termo de uso e privacidade (versão '+TERMO_V+')'})},
  termos(){S.sub={k:'termos'}},
  como(v){const u=S.users.find(x=>x.login===v);if(!u)return toast('Esse usuário não existe mais. Use "Recomeçar do zero".');if(me())A.sair();S.pre=v;setTimeout(()=>{const e=document.getElementById('lp');if(e)e.focus()},60)},
- reset(){limpaAud();S=seed();crmMigra();toast('Dados de teste recarregados.')},
+ reset(){limpaAud();S=seed();crmMigra();crmQualif();limpaUsu();toast('Dados de teste recarregados.')},
  entrar(){const q=val('lu').toLowerCase();if(!q||!val('lp'))return err('le','Digite o usuário e a senha.');fbEntrar(q,val('lp'));return 1},
  trocar(){const a=val('n1'),b=val('n2');const falta=[a.length<8&&'8 caracteres',!/[A-Z]/.test(a)&&'uma letra maiúscula',!/[a-z]/.test(a)&&'uma letra minúscula',!/\d/.test(a)&&'um número',!/[^A-Za-z0-9]/.test(a)&&'um caractere especial'].filter(Boolean);if(falta.length)return err('le','A senha precisa ter '+falta.join(', ')+'.');if(a!==b)return err('le','As duas senhas não são iguais.');fbTrocar(a);return 1},
  sair(){limpaAud();loginVisto=false;const u=me();if(u)S.audit.unshift({t:now(),quem:u.nome,txt:'Saiu do app'});if(FB.ok&&FB.pronto){fbEnvia();fbPara();setTimeout(()=>firebase.auth().signOut().catch(()=>{}),1500)}S.me=null},
@@ -1624,7 +1629,7 @@ function portal(){const el=document.getElementById('intro');if(!el)return;let ve
   const pronto=document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve();
   pronto.then(()=>setTimeout(voa,1500));
   setTimeout(acaba,6000)}
-crmMigra();crmQualif();{const s0=seed().users;for(const x of S.users){const o=s0.find(y=>y.id===x.id);if(o&&!o.troca&&x.troca&&x.senha===o.senha)x.troca=false}}render();portal();
+crmMigra();crmQualif();limpaUsu();{const s0=seed().users;for(const x of S.users){const o=s0.find(y=>y.id===x.id);if(o&&!o.troca&&x.troca&&x.senha===o.senha)x.troca=false}}render();portal();
 }
 </script>
 </body>
