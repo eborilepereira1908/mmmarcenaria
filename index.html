@@ -536,6 +536,8 @@ const agK=()=>S.agU+'|'+dKey(diasUteis()[Math.min(Number(S.agD)||0,4)]);
 const agKD=k=>{const [uid,d]=k.split('|');const [y,m,dd]=d.split('-').map(Number);return [uid,new Date(y,m-1,dd,12).getTime()]};
 const agSel=k=>{S.agRasc=S.agRasc||{};return S.agRasc[k]||agendaDe(...agKD(k))};
 const uname=id=>(S.users.find(u=>u.id===id)||{}).nome||'?';
+/* visita ou observação feita quando o cliente ainda era lead conta para o cliente cadastrado */
+const cidR=id=>{const l=/^L/.test(String(id))&&(S.leads||[]).find(x=>x.id===id);return l&&l.cliId||id};
 const cname=id=>{const c=S.cli.find(c=>c.id===id)||(S.leads||[]).find(l=>l.id===id)||{};return c.fant||c.nome||'?'};
 const ativa=uid=>S.trips.find(t=>t.uid===uid&&!t.fim);
 const aberta=t=>t&&t.visitas.find(v=>!v.sai);
@@ -572,7 +574,7 @@ return `<div class="sb"><span>${hm(now())}</span><span>4G ▮▮▮</span></div>
 <div class="card vidro st" style="--i:3">
 <label class="lbl" for="lu">Usuário</label><input id="lu" autocomplete="off" autocapitalize="none" placeholder="código do representante" value="${esc(((S.users.find(x=>x.login===S.pre)||{}).rep)||S.pre||'')}">
 <label class="lbl" for="lp">Senha</label><input id="lp" type="password" placeholder="••••">
-<div class="err" id="le"></div>
+<div class="err" id="le">${esc(saidaTI)}</div>
 <button class="big navy" data-a="entrar">Entrar</button></div>
 <div class="s dica st" style="--i:4">Externo entra com o código de representante. No primeiro acesso, use a senha provisória que o TI passou.<br>Dados fictícios de demonstração.</div></div>`}
 function vTroca(){return `<div class="sb"><span>${hm(now())}</span><span>4G ▮▮▮</span></div>
@@ -586,8 +588,16 @@ function vTroca(){return `<div class="sb"><span>${hm(now())}</span><span>4G ▮�
 /* agenda do dia que o gestor montou para o externo */
 function agCard(u){const ag=agendaDe(u.id,now()).filter(id=>S.cli.some(c=>c.id===id)||isLead(id));if(!ag.length)return '';const hoje=dKey(now());
   const feitos=new Set(S.trips.filter(t=>t.uid===u.id).flatMap(t=>t.visitas).filter(v=>v.sai&&dKey(v.ent)===hoje).map(v=>v.cid));const falta=ag.filter(c=>!feitos.has(c)).length;
-  return `<div class="lbl">Agenda do gestor <small class="cont">hoje · ${ag.length-falta} de ${ag.length}</small></div><div class="card" style="padding-block:4px">${ag.map((id,i)=>{const c=S.cli.find(x=>x.id===id)||leadDe(id);const f=feitos.has(id);return `<button class="trk" data-a="cliAbrir" data-v="${id}"><span class="n ${f?'ok':''}">${f?'✓':i+1}</span><span class="tx"><span class="t">${esc(c.fant)}${isLead(id)?' <span class="tag ty">LEAD</span>':''}</span><span class="s">${esc(c.cidade)}${f?' · visitado hoje':''}</span></span></button>`}).join('')}</div>
+  return `<div class="lbl">Agenda do gestor <small class="cont">hoje · ${ag.length-falta} de ${ag.length}</small></div><div class="card" style="padding-block:4px">${ag.map((id,i)=>{const c=S.cli.find(x=>x.id===id)||leadDe(id);const f=feitos.has(id);const ci=!f&&ativa(u.id)&&!aberta(ativa(u.id));return `<button class="trk" data-a="${ci?'cli':'cliAbrir'}" data-v="${id}" ${ci?`aria-label="Fazer check-in em ${esc(c.fant)}"`:''}><span class="n ${f?'ok':''}">${f?'✓':i+1}</span><span class="tx"><span class="t">${esc(c.fant)}${isLead(id)?' <span class="tag ty">LEAD</span>':''}</span><span class="s">${esc(c.cidade)}${f?' · visitado hoje':ci?' · toque para fazer check-in':''}</span></span></button>`}).join('')}</div>
   ${falta?`<button class="big out" data-a="rAgenda">Montar rota com a agenda</button>`:''}`}
+/* externo: escolher onde fazer o check-in (agenda do dia com clientes e leads, depois os outros leads) */
+function vCiEsc(u){const hoje=dKey(now());const feitos=new Set(S.trips.filter(t=>t.uid===u.id).flatMap(t=>t.visitas).filter(v=>v.sai&&dKey(v.ent)===hoje).map(v=>v.cid));
+  const ag=agendaDe(u.id,now()).filter(id=>(S.cli.some(c=>c.id===id)||isLead(id))&&!feitos.has(id));const ld=leadsDe(u).filter(l=>meuLead(l,u)&&vivo(l)&&!ag.includes(l.id));
+  const row=(id,s)=>{const c=S.cli.find(x=>x.id===id)||leadDe(id);return `<button class="trk" data-a="cli" data-v="${id}"><span class="tx"><span class="t">${esc(c.fant||c.nome)}${isLead(id)?' <span class="tag ty">LEAD</span>':''}</span><span class="s">${esc(c.cidade)}${s?' · '+s:''}</span></span><span class="val">Check-in ›</span></button>`};
+  return `<h2>Fazer check-in</h2><div class="s">Toque onde você está chegando.</div>
+  <div class="lbl">Agenda de hoje <small class="cont">${ag.length}</small></div>${ag.length?`<div class="card" style="padding-block:4px">${ag.map(id=>row(id,'')).join('')}</div>`:'<div class="empty">Nada pendente na agenda de hoje.</div>'}
+  ${ld.length?`<div class="lbl">Outros leads com você <small class="cont">${ld.length}</small></div><div class="card" style="padding-block:4px">${ld.map(l=>row(l.id,l.vis?'visita '+diaCurto(l.vis.t):'')).join('')}</div>`:''}
+  <button class="big out" data-a="tab" data-v="clientes">Procurar outro cliente</button>`}
 function vViagem(u){const t=ativa(u.id);
   if(!t){const ult=S.trips.filter(x=>x.uid===u.id&&x.fim).sort((a,b)=>b.fim-a.fim)[0];
     const h=new Date().getHours();return `<h2>${h<12?'Bom dia':h<18?'Boa tarde':'Boa noite'}, ${esc(u.nome.split(' ')[0])}</h2><div class="card"><div class="t">Nenhuma viagem em andamento</div><div class="s">${ult?'Última: '+dm(ult.ini)+' · '+fmt(km(ult))+' km · '+pl(ult.visitas.length,'visita','visitas'):'Você ainda não fez viagens.'}</div></div>
@@ -598,7 +608,7 @@ function vViagem(u){const t=ativa(u.id);
   <div style="font-size:28px;font-weight:900" data-dt="${t.ini}">${dur(now()-t.ini)}</div><div style="font-size:13px;font-weight:600;opacity:.85">km inicial ${fmt(t.kmI)} · GPS ativo a cada ${S.gpsMin} min</div></div>
   <div class="kpis"><div class="kpi"><b>${fin}</b><span>visitas</span></div><div class="kpi"><b>${v?1:0}</b><span>em aberto</span></div><div class="kpi"><b>${pend(u.id).length}</b><span>a enviar</span></div></div>
   ${v?`<button class="card tap" data-a="go" data-v="visita"><span class="tag ty" style="align-self:flex-start">Check-in aberto</span><span class="t">${esc(cname(v.cid))}</span><span class="s">Entrou às ${hm(v.ent)} · toque para fazer o check-out</span></button>
-  <button class="big green" data-a="go" data-v="visita">Fazer check-out</button>`:`<button class="big" style="min-height:80px;font-size:19px" data-a="tab" data-v="clientes">Fazer check-in em cliente</button>`}${agCard(u)}
+  <button class="big green" data-a="go" data-v="visita">Fazer check-out</button>`:`<button class="big" style="min-height:80px;font-size:19px" data-a="ciEsc">Fazer check-in</button>`}${agCard(u)}
   ${t.visitas.filter(x=>x.sai).slice().reverse().map(x=>`<div class="card cell"><div class="row"><span class="t">${esc(cname(x.cid))}</span><span class="tag tb">${esc(x.res)}</span></div><span class="s">${hm(x.ent)}–${hm(x.sai)} · ${dur(x.sai-x.ent)}${x.saiEnv?'':' · aguardando envio'}</span></div>`).join('')}
   <button class="big outr" data-a="sFim" ${v?'disabled':''}>Encerrar viagem</button>${v?'<div class="s" style="text-align:center">Faça o check-out antes de encerrar.</div>':''}`}
 const meusCli=u=>{const l=S.cli.filter(c=>u.filiais.includes(c.fil));if(u.perfil!=='externo')return l;const m=l.filter(c=>c.uid===u.id);return m.length?m:l.filter(c=>!c.uid)};
@@ -710,9 +720,13 @@ function audBox(){
   if(REC)return `<div class="aud rec" role="status"><span class="dot" aria-hidden="true"></span><b id="recT">Gravando ${mmss(now()-REC.ini)}</b><button class="mic stop" data-a="parar">Parar</button></div>`;
   if(DA)return `<div class="aud"><audio controls src="${esc(DA.src)}"></audio><button class="lnk" data-a="audDel">Remover áudio</button></div>`;
   return `<div class="aud"><button class="mic" data-a="gravar">${MIC}Gravar áudio</button><label class="mic">Enviar áudio<input type="file" accept="audio/*" id="audF" class="vh"></label></div><div class="s">Grava até 1 minuto, ou envie um áudio do celular de até 2 MB.</div><div class="avg">Grave só o seu relato. Não grave o cliente sem avisar e ter a concordância dele.</div>`}
-function obsDoCli(cid,ana){const l=[];
-  for(const n of S.notas)if(n.cid===cid&&(!ana||n.env))l.push({t:n.t,uid:n.uid,txt:n.txt,aud:n.aud,tipo:'Observação'});
-  for(const t of S.trips)for(const v of t.visitas)if(v.cid===cid&&v.sai&&(!ana||v.saiEnv)&&(v.obs||v.aud))l.push({t:v.sai,uid:t.uid,txt:v.obs,aud:v.aud,tipo:'Visita · '+v.res});
+function obsDoCli(cid,ana){const l=[];const ld=(S.leads||[]).find(x=>x.cliId===cid);const ids=ld?[cid,ld.id]:[cid];const fl=id=>ld&&id===ld.id?' · da fase de lead':'';
+  for(const n of S.notas)if(ids.includes(n.cid)&&(!ana||n.env))l.push({t:n.t,uid:n.uid,txt:n.txt,aud:n.aud,tipo:'Observação'+fl(n.cid)});
+  for(const t of S.trips)for(const v of t.visitas)if(ids.includes(v.cid)&&v.sai&&(!ana||v.saiEnv)&&(v.obs||v.aud||fl(v.cid)))l.push({t:v.sai,uid:t.uid,txt:v.obs,aud:v.aud,tipo:'Visita · '+v.res+fl(v.cid)});
+  if(ld){const HN={contato:h=>'Contato'+(h.canal?' · '+h.canal:''),etapa:()=>'Etapa',passa:h=>h.dev?'Devolução':'Passagem',criou:()=>'Lead criado',perg:()=>'Perguntas para a venda',venda:()=>'Venda',perd:()=>'Perdido'};
+    const ext=me()&&me().perfil==='externo';for(const h of ld.hist||[])if(HN[h.tipo]&&!(ext&&['venda','perd','passa','etapa'].includes(h.tipo)))l.push({t:h.t,uid:h.uid,txt:h.txt,tipo:HN[h.tipo](h)+' · da fase de lead'});
+    const t0=ld.tCad||ld.at||ld.cri;const r=QLF.filter(([k])=>((ld.qz||{})[k]||'').trim()).map(([k,q])=>q+': '+ld.qz[k]);
+    if(r.length)l.push({t:t0-1,uid:ld.sdr,txt:r.join(' · '),tipo:'Respostas do cliente · da fase de lead'});if(ld.obj)l.push({t:t0-2,uid:ld.int||ld.sdr,txt:ld.obj,tipo:'Objeção · da fase de lead'})}
   return l.sort((a,b)=>b.t-a.t)}
 /* CPF de cliente pessoa física fica mascarado para o externo (só o que precisa para o atendimento) */
 const docTipo=d=>/^\d{3}\.\d{3}\.\d{3}-\d{2}$/.test(String(d||''))?'CPF':'CNPJ';
@@ -802,8 +816,8 @@ function vEquipe(u){const ss=meusExt(u).map(x=>[x,situ(x)]);const al=alertas(u);
     <span class="mt"><span>Meta da semana</span><span>${sem} de ${meta}</span></span>${metaBar(sem,meta)}</button>`}).join('')||'<div class="empty">Nenhum externo nas suas filiais.</div>'}`}
 function vExt(u){const x=S.users.find(y=>y.id===S.sub.id);if(!x)return '';const s=situ(x);const n=x.nome.split(' ')[0];const lim=now()-30*864e5;
   const ts=s.ts.filter(t=>t.ini>=lim);const vs=ts.flatMap(t=>t.visitas.filter(v=>v.sai));const vd=vs.filter(v=>v.res==='Venda').length;const kmT=ts.filter(t=>t.fim).reduce((a,t)=>a+km(t),0);
-  const cart=meusCli(x);const vist=new Set(vs.map(v=>v.cid));const cob=cart.filter(c=>vist.has(c.id)).length;
-  const ult={};for(const t of s.ts)for(const v of t.visitas)ult[v.cid]=Math.max(ult[v.cid]||0,v.ent);
+  const cart=meusCli(x);const vist=new Set(vs.map(v=>cidR(v.cid)));const cob=cart.filter(c=>vist.has(c.id)).length;
+  const ult={};for(const t of s.ts)for(const v of t.visitas)ult[cidR(v.cid)]=Math.max(ult[cidR(v.cid)]||0,v.ent);
   const falta=cart.filter(c=>!vist.has(c.id)).map(c=>({c,f:fat12(c.id),ul:ult[c.id]||0})).sort((a,b)=>b.f-a.f);
   const meta=x.metaSem||15,mr=S.metaR&&S.metaR.id===x.id?S.metaR.m:meta,sem=visEntre(x.id,iniSem(),now()+864e5),semP=visEntre(x.id,iniSem(1),iniSem());
   return `<h2>${esc(x.nome)}</h2><div class="s">Externo ${esc(x.filiais[0])} · representante ${esc(x.rep)}</div>
@@ -821,7 +835,7 @@ function vExt(u){const x=S.users.find(y=>y.id===S.sub.id);if(!x)return '';const 
 const diasUteis=()=>{const out=[];const d=new Date();d.setHours(12,0,0,0);while(out.length<5){if(d.getDay()>0&&d.getDay()<6)out.push(d.getTime());d.setDate(d.getDate()+1)}return out};
 function vAgenda(u){const ex=meusExt(u);if(!ex.length)return '<h2>Agenda</h2><div class="empty">Nenhum externo nas suas filiais.</div>';
   if(!ex.some(x=>x.id===S.agU))S.agU=ex[0].id;const x=ex.find(y=>y.id===S.agU);const ds=diasUteis();const di=Math.min(Number(S.agD)||0,4);const dia=ds[di];
-  const kA=x.id+'|'+dKey(dia);const sel=agSel(kA);const mud=!!(S.agRasc&&S.agRasc[kA]);const env=(S.agEnv||{})[kA];const ult={};for(const t of S.trips)if(t.uid===x.id)for(const v of t.visitas)ult[v.cid]=Math.max(ult[v.cid]||0,v.ent);
+  const kA=x.id+'|'+dKey(dia);const sel=agSel(kA);const mud=!!(S.agRasc&&S.agRasc[kA]);const env=(S.agEnv||{})[kA];const ult={};for(const t of S.trips)if(t.uid===x.id)for(const v of t.visitas)ult[cidR(v.cid)]=Math.max(ult[cidR(v.cid)]||0,v.ent);
   const cart=meusCli(x).map(c=>({c,f:fat12(c.id),ul:ult[c.id]||0})).sort((a,b)=>{const ia=sel.indexOf(a.c.id),ib=sel.indexOf(b.c.id);if(ia>=0||ib>=0)return (ia<0?1e9:ia)-(ib<0?1e9:ib);return a.ul-b.ul||b.f-a.f});
   const wd=t=>new Date(t).toLocaleDateString('pt-BR',{weekday:'short'}).replace('.','');
   return `<h2>Agenda</h2><div class="s">Escolha os clientes que cada externo deve visitar. Ele vê a agenda no app e monta a rota com um toque.</div>
@@ -861,7 +875,7 @@ const chp=(on,a,v,n)=>`<button class="chip ${on?'on':''}" data-a="${a}" data-v="
 const diaLongo=t=>new Date(t).toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'2-digit'});
 const diaCurto=t=>new Date(t).toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'}).replace('.','');
 function lh(l,tipo,txt,x){l.hist=l.hist||[];l.hist.push({t:now(),uid:me().id,tipo,txt,...(x||{})});l.atu=now()}
-function setEt(l,i,motivo){if(l.et===i)return;if(i<6&&l.venda){lh(l,'venda','Venda desfeita: '+brl(l.venda.valor));l.venda=null;l.tF=null}lh(l,'etapa',ET[l.et]+' → '+ET[i]+(motivo?': '+motivo:''));l.et=i;l.etMax=Math.max(l.etMax||0,i);l.at=now()}
+function setEt(l,i,motivo){if(l.et===i)return;if(i<6&&vendeu(l)){lh(l,'venda','Venda desfeita: '+brl(l.venda.valor));l.venda=null;l.tF=null}lh(l,'etapa',ET[l.et]+' → '+ET[i]+(motivo?': '+motivo:''));l.et=i;l.etMax=Math.max(l.etMax||0,i);l.at=now()}
 function passa(l,p,uid,txt,dev){const de=l.dono?l.dono.p:'';l.dono={p,u:uid};l.novo=true;
   lh(l,'passa',(dev?'Devolveu para ':'Passou para ')+PAPEL[p].toLowerCase()+' '+uname(uid)+(txt?': '+txt:''),{de,para:p,dev:!!dev});
   if(p==='interno'){l.int=uid;l.tI=now()}if(p==='externo')l.ext=uid;if(p==='qualificador')l.sdr=uid;
@@ -955,7 +969,7 @@ function vLead(u){const l=leadDe(S.sub.id);if(!l)return '<div class="empty">Lead
   if(ac==='cad')form=`<div class="caixa"><div class="t">Validar e cadastrar cliente</div><span class="s">Confira os dados com o cliente e informe o código que ele recebeu no FOCCO. O cadastro no FOCCO continua sendo feito lá; aqui o lead passa a ser cliente da carteira.</span>
     <label class="lbl" for="lcod">Código do cliente no FOCCO</label><input id="lcod" inputmode="numeric" value="${lfv('lcod')}">
     <label class="lbl" for="lcnpj">CNPJ</label><input id="lcnpj" inputmode="numeric" value="${f.lcnpj!=null?lfv('lcnpj'):esc(l.cnpj||'')}">${sv('lCad','Cadastrar cliente')}</div>`;
-  if(ac==='etapa'){const e=f.et!=null?Number(f.et):null;form=`<div class="caixa"><div class="t">Mudar etapa</div>${l.venda?'<span class="s"><b class="vel">Atenção:</b> este lead tem venda registrada. Mudar a etapa desfaz a venda.</span>':''}<div class="chips">${[3,4,5].map(i=>chp(e===i,'lf','et|'+i,ET[i])).join('')}</div>
+  if(ac==='etapa'){const e=f.et!=null?Number(f.et):null;form=`<div class="caixa"><div class="t">Mudar etapa</div>${vendeu(l)?'<span class="s"><b class="vel">Atenção:</b> este lead tem venda registrada. Mudar a etapa desfaz a venda.</span>':''}<div class="chips">${[3,4,5].map(i=>chp(e===i,'lf','et|'+i,ET[i])).join('')}</div>
     ${e===5?`<label class="lbl" for="lobj">Qual é a objeção</label><textarea id="lobj" placeholder="Ex.: acha o kit caro perto do fornecedor atual">${f.lobj!=null?lfv('lobj'):esc(l.obj||'')}</textarea>`:''}
     <span class="s">Para fechar, use "Concluir venda".</span>${sv('lEtapa','Salvar etapa')}</div>`}
   if(ac==='dev')form=p==='interno'?`<div class="caixa"><div class="t">Devolver ao externo</div><span class="s">${esc(l.ext?uname(l.ext):'O externo')} recebe o lead de volta, com uma nova visita na agenda.</span>
@@ -1072,7 +1086,7 @@ function vListaL(u){return '<label class="lbl" for="ql">Buscar</label><input id=
 function vFech(u){const k=S.fMes||mesK(now());const L=leadsDe(u).filter(l=>!l.per&&l.venda&&l.venda.mes===k);const ok=L.filter(vendeu);
   return '<div class="row"><button class="chip" data-a="fMes" data-v="-1" aria-label="Mês anterior">‹</button><b class="t">'+esc(mesN(k))+'</b><button class="chip" data-a="fMes" data-v="1" aria-label="Próximo mês">›</button></div>'
   +'<div class="kpis k4">'+[[ok.length,ok.length===1?'venda registrada':'vendas registradas'],[brl(ok.reduce((s,l)=>s+(l.venda.valor||0),0)),'em valores'],[L.length-ok.length,L.length-ok.length===1?'cancelada':'canceladas'],[ok.filter(l=>l.venda.pos!=='Feito').length,'pós-venda pendente']].map(([n,r])=>'<div class="kpi"><b'+(r==='em valores'?' style="font-size:18px"':'')+'>'+n+'</b><span>'+r+'</span></div>').join('')+'</div>'
-  +(L.length?'<div class="card"><div class="tbl crmt"><table><thead><tr><th>Empresa</th><th>Interno</th><th>Pedido</th><th>Situação</th><th>Pagamento</th><th>Pós-venda</th><th>Valor</th><th>Compra no BI</th></tr></thead><tbody>'+L.map(l=>'<tr><td><button data-a="leadAbrir" data-v="'+l.id+'">'+esc(l.nome)+'</button></td><td>'+esc(uname(l.venda.uid))+'</td><td>'+esc(l.venda.ped||'—')+'</td><td>'+esc(l.venda.st)+'</td><td>'+esc(l.venda.pag||'—')+'</td><td>'+esc(l.venda.pos)+'</td><td>'+brl(l.venda.valor)+'</td><td>'+(fechConf(l)?dm(compraLead(l)):'Aguardando')+'</td></tr>').join('')+'</tbody></table></div></div>':'<div class="empty">Nenhuma venda registrada neste mês. O vendedor interno registra em "Concluir venda", na ficha do lead.</div>')
+  +(L.length?'<div class="card"><div class="tbl crmt"><table><thead><tr><th>Empresa</th><th>Interno</th><th>Pedido</th><th>Situação</th><th>Pagamento</th><th>Pós-venda</th><th>Valor</th><th>Compra no BI</th></tr></thead><tbody>'+L.map(l=>'<tr><td><button data-a="leadAbrir" data-v="'+l.id+'">'+esc(l.nome)+'</button></td><td>'+esc(uname(l.venda.uid))+'</td><td>'+esc(l.venda.ped||'—')+'</td><td>'+esc(l.venda.st)+'</td><td>'+esc(l.venda.pag||'—')+'</td><td>'+esc(l.venda.pos)+'</td><td>'+brl(l.venda.valor)+'</td><td>'+(l.venda.st==='Cancelado'?'—':fechConf(l)?dm(compraLead(l)):'Aguardando')+'</td></tr>').join('')+'</tbody></table></div></div>':'<div class="empty">Nenhuma venda registrada neste mês. O vendedor interno registra em "Concluir venda", na ficha do lead.</div>')
   +'<div class="s">A venda registrada é informada pelo vendedor interno. No painel, "fechado" continua contando só com a 1ª compra no BI.</div>'}
 function formVenda(l,f,sv){if(!l.cliId)return '<div class="caixa"><div class="t">Concluir venda</div><span class="s">Antes, cadastre o cliente com o código do FOCCO.</span><button class="big sm" data-a="lAc" data-v="cad">Cadastrar cliente</button></div>';
   const w=l.venda||{};const g=(k,d)=>f[k]!=null?lfv(k):esc(d);const c=(k,d,O)=>'<div class="chips">'+O.map(o=>chp((f[k]||d)===o,'lf',k+'|'+o,o)).join('')+'</div>';
@@ -1114,6 +1128,23 @@ function crmQualif(){if(!S.leads||S.users.some(x=>x.id==='u13'))return;
   const b=S.users.find(x=>x.id==='u12');if(b&&b.perfil==='analista')b.perfil='qualificador';const tr=id=>id==='u5'?'u13':id;
   for(const l of S.leads){if(l.dono&&l.dono.p==='analista')l.dono={p:'qualificador',u:tr(l.dono.u)};l.sdr=tr(l.sdr);for(const h of l.hist||[]){h.uid=tr(h.uid);if(h.de==='analista')h.de='qualificador';if(h.para==='analista')h.para='qualificador'}}}
 /* 16/12: o Erick mandou apagar todos os usuários de exemplo, menos o TI. Só pega os ids que vieram de fábrica: quem o TI criar depois fica. */
+/* carteira de um usuário: clientes (externo) e leads em que ele é o responsável */
+function cartDe(x){return {cli:x.perfil==='externo'?S.cli.filter(c=>c.uid===x.id):[],leads:(S.leads||[]).filter(l=>l.dono&&l.dono.u===x.id)}}
+const herdeiros=x=>S.users.filter(y=>y.id!==x.id&&y.perfil===x.perfil&&y.ativo&&!y.apagado&&y.filiais.some(f=>x.filiais.includes(f)));
+/* quem fica com cada item: uma pessoa, ou dividido pela equipe (cada cidade inteira vai para quem tem menos) */
+function planoCart(x,her){const c=cartDe(x),H=herdeiros(x),tudo=[...c.cli,...c.leads],m=new Map();if(!her||!tudo.length)return null;
+  if(her!=='div'){const y=H.find(z=>z.id===her);if(!y)return null;for(const o of tudo)if(!o.fil||y.filiais.includes(o.fil))m.set(o,her);return m.size?m:null}
+  if(!H.length)return null;const cg=new Map(H.map(y=>{const k=cartDe(y);return [y.id,k.cli.length+k.leads.length]}));
+  const grp=[...new Set(tudo.map(o=>o.cidade||''))].map(k=>tudo.filter(o=>(o.cidade||'')===k)).sort((a,b)=>b.length-a.length);
+  for(const L of grp){const op=H.filter(y=>y.filiais.includes(L[0].fil));if(!op.length)continue;const al=op.slice().sort((a,b)=>cg.get(a.id)-cg.get(b.id))[0];for(const o of L)m.set(o,al.id);cg.set(al.id,cg.get(al.id)+L.length)}
+  return m.size?m:null}
+const planoTxt=m=>{const n={};for(const [,u] of m)n[u]=(n[u]||0)+1;return Object.entries(n).map(([u,k])=>uname(u)+': '+pl(k,'item','itens'))};
+function passaCart(x,m){const her=new Map([...m].map(([o,u])=>[o.id,u]));const uni=new Set(m.values()).size===1?[...m.values()][0]:null;
+  for(const [o,uid] of m){if(o.dono){if(vivo(o))passa(o,o.dono.p,uid,'carteira de usuário excluído passada pelo TI');else o.dono={p:o.dono.p,u:uid};for(const k of ['ext','int','sdr'])if(o[k]===x.id)o[k]=uid}
+    else{o.uid=uid;o.ext=uname(uid)}}
+  const cidU=new Map([...m].map(([o,u])=>[o.cidade,u]));for(const l of S.leads||[])for(const k of ['ext','int','sdr'])if(l[k]===x.id){const p=uni||cidU.get(l.cidade);if(p)l[k]=p}
+  for(const k of Object.keys(S.agenda||{})){const [uid,d]=agKD(k);if(uid!==x.id)continue;if(d<hoje0())continue;const ids=S.agenda[k];delete S.agenda[k];for(const id of ids){const p=her.get(id)||uni;if(p)agAdd(p,d,id)}}
+  log('Passou a carteira de '+x.login+' ('+[...m].length+' itens): '+planoTxt(m).join('; '))}
 function limpaUsu(){const ids=['u1','u2','u3','u4','u5','u6','u8','u9','u10','u11','u12','u13'];
   for(const x of S.users){if(!ids.includes(x.id)||x.perfil==='ti'||x.apagado)continue;
     for(const t of S.trips.filter(t=>t.uid===x.id))for(const v of t.visitas)v.aud=null;for(const n of S.notas||[])if(n.uid===x.id)n.aud=null;
@@ -1143,9 +1174,9 @@ function vRel(u){const dias=Number(S.rper||'30');const d0=new Date();d0.setHours
   const ex=S.users.filter(x=>x.perfil==='externo'&&x.filiais.some(f=>u.filiais.includes(f))&&daFil(x.id)).map(x=>{const ts=l.filter(t=>t.uid===x.id);const v=vs.filter(y=>y.uid===x.id);
     return {x,n:v.length,vd:v.filter(y=>y.res==='Venda').length,k:ts.filter(t=>t.fim).reduce((s,t)=>s+km(t),0),d:new Set(ts.map(t=>new Date(t.ini).toDateString())).size}}).sort((a,b)=>b.n-a.n);
   /* clientes com faturamento e sem visita há mais de 30 dias (olha todas as viagens, não só o período) */
-  const ultV={};for(const t of minhas(u))for(const v of t.visitas)ultV[v.cid]=Math.max(ultV[v.cid]||0,v.ent);
+  const ultV={};for(const t of minhas(u))for(const v of t.visitas)ultV[cidR(v.cid)]=Math.max(ultV[cidR(v.cid)]||0,v.ent);
   const parados=S.cli.filter(c=>fl==='todas'?u.filiais.includes(c.fil):c.fil===fl).map(c=>({c,f:fat12(c.id),ul:ultV[c.id]||0})).filter(o=>o.f>0&&now()-o.ul>30*864e5).sort((a,b)=>b.f-a.f);
-  const pc={};for(const v of vs)pc[v.cid]=(pc[v.cid]||0)+1;const ac=Object.entries(pc).sort((a,b)=>b[1]-a[1]).slice(0,5);const mc=Math.max(1,...ac.map(a=>a[1]));
+  const pc={};for(const v of vs)pc[cidR(v.cid)]=(pc[cidR(v.cid)]||0)+1;const ac=Object.entries(pc).sort((a,b)=>b[1]-a[1]).slice(0,5);const mc=Math.max(1,...ac.map(a=>a[1]));
   return `<h2>Relatórios</h2>
   <div class="chips">${[['7','7 dias'],['30','30 dias'],['90','90 dias']].map(p=>`<button class="chip ${String(dias)===p[0]?'on':''}" data-a="rper" data-v="${p[0]}">${p[1]}</button>`).join('')}</div>
   ${u.filiais.length>1?`<div class="chips">${['todas'].concat(u.filiais).map(f=>`<button class="chip ${fl===f?'on':''}" data-a="rfl" data-v="${esc(f)}">${f==='todas'?'Todas as filiais':esc(f)}</button>`).join('')}</div>`:''}
@@ -1165,7 +1196,7 @@ function vRel(u){const dias=Number(S.rper||'30');const d0=new Date();d0.setHours
   <button class="big" data-a="excel">Exportar para Excel</button>`}
 
 function listaUsu(){const q=S.q.toLowerCase();const ex=S.users.filter(x=>x.apagado).length;return S.users.filter(x=>(S.verEx||!x.apagado)&&(x.nome+' '+x.login).toLowerCase().includes(q)).map(x=>`<button class="card tap" data-a="usuEd" data-v="${x.id}"><span class="row"><span class="t">${esc(x.nome)}</span><span class="tag ${x.apagado?'tn':x.ativo?(x.troca?'ty':'tg'):'tr'}">${x.apagado?'Excluído':x.ativo?(x.troca?'1º acesso':'Ativo'):'Bloqueado'}</span></span><span class="s">${esc(x.login)} · ${PERFIL[x.perfil]} · ${esc(x.filiais.join(', '))}</span></button>`).join('')+(ex?`<button class="big out sm" data-a="verEx">${S.verEx?'Esconder':'Mostrar'} excluídos (${ex})</button>`:'')||'<div class="empty">Ninguém encontrado.</div>'}
-function vUsu(){return `<h2>Usuários</h2><button class="big" data-a="usuEd" data-v="novo">Novo usuário</button><input id="q" placeholder="Buscar por nome ou login" value="${esc(S.q)}"><div id="lista" style="display:flex;flex-direction:column">${listaUsu()}</div>`}
+function vUsu(){const orf=S.users.filter(x=>x.apagado).map(x=>[x,cartDe(x)]).filter(([,k])=>k.cli.length+k.leads.length);return `<h2>Usuários</h2>${orf.length?`<div class="lbl">Carteira sem responsável</div><div class="card alr">${orf.map(([x,k])=>`<button class="ali" data-a="cartPassar" data-v="${x.id}"><i aria-hidden="true">!</i><span><b>${esc(x.login)}</b> (excluído) · ${[k.cli.length&&pl(k.cli.length,'cliente','clientes'),k.leads.length&&pl(k.leads.length,'lead','leads')].filter(Boolean).join(' e ')} · toque para passar</span></button>`).join('')}</div>`:''}<button class="big" data-a="usuEd" data-v="novo">Novo usuário</button><input id="q" placeholder="Buscar por nome ou login" value="${esc(S.q)}"><div id="lista" style="display:flex;flex-direction:column">${listaUsu()}</div>`}
 function vUsuEd(){const novo=S.sub.id==='novo';const f=S.form;const x=S.users.find(u=>u.id===S.sub.id);
   return `<h2>${novo?'Novo usuário':esc(x.nome)}</h2>
   <label class="lbl" for="fl">Usuário (login)</label><input id="fl" value="${esc(f.login)}" ${novo?'':'disabled'} autocapitalize="none" placeholder="ex.: joao.silva">
@@ -1173,13 +1204,13 @@ function vUsuEd(){const novo=S.sub.id==='novo';const f=S.form;const x=S.users.fi
   <div class="lbl">Perfil</div><div class="chips">${Object.entries(PERFIL).map(([k,n])=>`<button class="chip ${f.perfil===k?'on':''}" data-a="fp" data-v="${k}">${n}</button>`).join('')}</div>
   <div class="lbl">${MULTI(f.perfil)?'Filiais que acompanha (uma ou mais)':'Filial'}</div><div class="chips">${S.fil.map(n=>`<button class="chip ${f.filiais.includes(n)?'on':''}" data-a="ff" data-v="${esc(n)}">${esc(n)}</button>`).join('')}</div>
   ${f.perfil==='externo'?`<label class="lbl" for="fr">Código de representante (FOCCO)</label><input id="fr" value="${esc(f.rep)}" inputmode="numeric">`:''}
-  <div class="err" id="fe"></div><button class="big" data-a="usuSalvar">${novo?'Criar usuário':'Salvar alterações'}</button>
-  ${novo?'':`<div class="two"><button class="big out" style="min-height:52px;font-size:15px" data-a="usuSenha" ${x.id===S.me?'disabled':''}>Redefinir senha</button>${x.ativo?`<button class="big outr" style="min-height:52px;font-size:15px" data-a="usuBloq" ${x.id===S.me?'disabled':''}>Bloquear</button>`:'<button class="big green" style="min-height:52px;font-size:15px" data-a="usuBloq">Reativar</button>'}</div>
+  <div class="err" id="fe"></div>${x&&x.apagado?'':`<button class="big" data-a="usuSalvar">${novo?'Criar usuário':'Salvar alterações'}</button>`}
+  ${novo?'':`${x.apagado?'':`<div class="two"><button class="big out" style="min-height:52px;font-size:15px" data-a="usuSenha" ${x.id===S.me?'disabled':''}>Redefinir senha</button>${x.ativo?`<button class="big outr" style="min-height:52px;font-size:15px" data-a="usuBloq" ${x.id===S.me?'disabled':''}>Bloquear</button>`:'<button class="big green" style="min-height:52px;font-size:15px" data-a="usuBloq">Reativar</button>'}</div>`}
   <div class="lbl">Dados pessoais (LGPD)</div><div class="card"><span class="s">${x.aceite?'Aceitou o termo (versão '+esc(x.aceite.v)+') em '+dm(x.aceite.t)+' às '+hm(x.aceite.t)+'.':'Ainda não aceitou o termo de uso.'}</span>
   <div class="two"><button class="big out sm" data-a="usuDados">Cópia dos dados</button></div>
-  </div>${x.apagado?`<div class="s" style="text-align:center">Usuário excluído em ${dm(x.apagado)}.</div>`:`<button class="big red" data-a="usuApagar" ${x.id===S.me||x.perfil==='ti'&&S.users.filter(y=>y.perfil==='ti'&&!y.apagado).length<2?'disabled':''}>Excluir usuário</button><div class="s" style="text-align:center">${x.id===S.me?'Você não pode excluir o próprio usuário.':'Bloqueia o acesso na hora e apaga nome, senha, código, áudios e aparelhos. Viagens e km ficam guardados sem o nome.'}</div>`}`}
+  </div>${x.apagado?`<div class="s" style="text-align:center">Usuário excluído em ${dm(x.apagado)}.</div>${(k=>k.cli.length+k.leads.length?`<div class="card alr"><span class="s"><b>Ainda com ${[k.cli.length&&pl(k.cli.length,'cliente','clientes'),k.leads.length&&pl(k.leads.length,'lead','leads')].filter(Boolean).join(' e ')}</b>, sem ninguém cuidando.</span><button class="big sm" data-a="cartPassar">Passar a carteira</button></div>`:'')(cartDe(x))}`:`<button class="big red" data-a="usuApagar" ${x.id===S.me||x.perfil==='ti'&&S.users.filter(y=>y.perfil==='ti'&&!y.apagado).length<2?'disabled':''}>Excluir usuário</button><div class="s" style="text-align:center">${x.id===S.me?'Você não pode excluir o próprio usuário.':'Bloqueia o acesso na hora e apaga nome, senha, código, áudios e aparelhos. Viagens e km ficam guardados sem o nome.'}</div>`}`}
   <div class="s" style="text-align:center">Todas as alterações ficam na auditoria.</div>`}
-function vFil(){return `<h2>Filiais</h2>${S.fil.map(f=>`<div class="card cell"><div class="row"><span class="t">${esc(f)}</span><span class="s">${pl(S.users.filter(u=>u.perfil==='externo'&&u.filiais.includes(f)).length,'externo','externos')}</span></div></div>`).join('')}
+function vFil(){return `<h2>Filiais</h2>${S.fil.map(f=>`<div class="card cell"><div class="row"><span class="t">${esc(f)}</span><span class="s">${pl(S.users.filter(u=>u.perfil==='externo'&&u.ativo&&!u.apagado&&u.filiais.includes(f)).length,'externo ativo','externos ativos')}</span></div></div>`).join('')}
   <label class="lbl" for="nf">Nova filial</label><input id="nf" placeholder="Nome da cidade"><button class="big" data-a="filAdd">Adicionar filial</button>`}
 /* descarte automático pelos prazos de guarda; roda ao abrir o app */
 function descarte(simula){const r=ret(),agora=now(),M=30.44*864e5;const lim={viag:agora-r.viag*M,aud:agora-r.aud*M,obs:agora-r.obs*M,aud2:agora-r.aud2*M};
@@ -1210,7 +1241,7 @@ function vGpsInt(){return `<div class="s">De quanto em quanto tempo o celular do
   ${S.gpsR?`<div class="two"><button class="big out sm" data-a="gpsM" data-v="${S.gpsMin}">Desfazer</button><button class="big sm" data-a="gpsSalvar">Salvar intervalo</button></div>`:`<span class="salvo">✓ Salvo: a cada ${S.gpsMin} min</span>`}
   <div class="card"><span class="s">Intervalos curtos deixam o trajeto mais preciso, mas gastam mais bateria. Fora da viagem o GPS fica desligado.</span></div>`}
 function vAud(){return `<h2>Auditoria</h2><div class="s">${pl(S.audit.length,'registro','registros')}, mais recentes primeiro. Ninguém consegue editar nem apagar registros; eles saem sozinhos depois de ${meses(ret().aud2)}.</div>${S.audit.slice().sort((a,b)=>b.t-a.t).slice(0,60).map(a=>`<div class="card cell"><div class="row"><span class="t" style="font-size:14px">${esc(a.quem)}</span><span class="s" style="white-space:nowrap">${dm(a.t)} ${hm(a.t)}</span></div><span class="s" style="color:var(--fg)">${esc(a.txt)}</span></div>`).join('')}`}
-function vApa(){return `<h2>Aparelhos conectados</h2><div class="s">Desconectar encerra a sessão. O usuário precisa entrar de novo.</div>${S.dev.slice().sort((a,b)=>b.ult-a.ult).map((d,i)=>`<div class="card"><div class="row"><span class="t">${esc(uname(d.uid))}</span><span class="tag ${d.ativo?'tg':'tn'}">${d.ativo?'Ativo':'Desconectado'}</span></div><span class="s">${esc(d.modelo)}</span><span class="s">Último acesso: ${dm(d.ult)}, ${hm(d.ult)}</span>${d.ativo&&d.uid!==S.me?`<button class="big outr" style="min-height:48px;font-size:15px" data-a="desc" data-v="${esc(d.uid)}">Desconectar</button>`:''}</div>`).join('')}`}
+function vApa(){return `<h2>Aparelhos conectados</h2><div class="s">Desconectar encerra a sessão. O usuário precisa entrar de novo.</div>${S.dev.filter(d=>{const x=S.users.find(y=>y.id===d.uid);return x&&!x.apagado}).sort((a,b)=>b.ult-a.ult).map((d,i)=>`<div class="card"><div class="row"><span class="t">${esc(uname(d.uid))}</span><span class="tag ${d.ativo?'tg':'tn'}">${d.ativo?'Ativo':'Desconectado'}</span></div><span class="s">${esc(d.modelo)}</span><span class="s">Último acesso: ${dm(d.ult)}, ${hm(d.ult)}</span>${d.ativo&&d.uid!==S.me?`<button class="big outr" style="min-height:48px;font-size:15px" data-a="desc" data-v="${esc(d.uid)}">Desconectar</button>`:''}</div>`).join('')}`}
 
 function vSheet(){const s=S.sheet;if(!s)return '';const u=me();
   if(s.apConf){const t=S.trips.find(x=>x.id===s.apConf);return `<div class="ov" data-a="fechar"><div class="sheet" data-stop role="alertdialog" aria-labelledby="acT"><h2 id="acT">Aprovar mesmo com alerta?</h2><div class="s">Viagem de ${esc(uname(t.uid))} em ${dm(t.ini)} · km ${fmt(t.kmI)} → ${fmt(t.kmF)} (${fmt(km(t))} km).</div><div class="alk">${avisosV(t).map(y=>`<span>${esc(y)}</span>`).join('')}</div><button class="big outr" data-a="apAj" data-v="${t.id}">Pedir ajuste</button><button class="big green" data-a="apOk" data-v="${t.id}">Aprovar mesmo assim</button><button class="big out" data-a="fechar">Cancelar</button></div></div>`}
@@ -1231,14 +1262,19 @@ function vSheet(){const s=S.sheet;if(!s)return '';const u=me();
   if(s.dados){const x=S.users.find(y=>y.id===s.dados);const d=dadosDe(x);return `<div class="ov" data-a="fechar"><div class="sheet" data-stop><h2>Cópia dos dados</h2><div class="s">Tudo o que o app guarda sobre ${esc(x.nome)}, para entregar quando a pessoa pedir (LGPD, art. 18).</div>
     <div class="card" style="gap:4px">${[['Viagens',d.viagens.length],['Visitas',d.viagens.reduce((a,v)=>a+v.visitas.length,0)],['Observações',d.observacoes.length],['Áudios',d.viagens.reduce((a,v)=>a+v.visitas.filter(y=>y.audio).length,0)+d.observacoes.filter(y=>y.audio).length],['Aparelhos',d.aparelhos.length],['Registros de auditoria',d.auditoria.length]].map(([k,n])=>`<div class="row"><span class="s" style="color:var(--fg)">${k}</span><b>${n}</b></div>`).join('')}</div>
     <button class="big" data-a="usuCopiar">Baixar os dados (arquivo .json)</button><button class="big out" data-a="fechar">Fechar</button></div></div>`}
-  if(s.apagar){const x=S.users.find(y=>y.id===s.apagar);return `<div class="ov" data-a="fechar"><div class="sheet" data-stop role="alertdialog" aria-labelledby="apT"><h2 id="apT">Excluir ${esc(x.nome.split(' ')[0])}?</h2>
+  if(s.apagar){const x=S.users.find(y=>y.id===s.apagar);const c=cartDe(x),H=herdeiros(x),tem=c.cli.length+c.leads.length,m=planoCart(x,s.her);
+    const cart=tem?`<div class="card" style="gap:6px"><span class="t" style="font-size:15px">Quem assume a carteira</span><span class="s">${esc(s.so?x.nome:x.nome.split(' ')[0])} tem ${[c.cli.length&&pl(c.cli.length,'cliente','clientes'),c.leads.length&&pl(c.leads.length,'lead','leads')].filter(Boolean).join(' e ')}.${H.length?' Escolha para quem vão:':''}</span>${H.length?`<div class="chips">${H.map(y=>chp(s.her===y.id,'herda',y.id,y.nome)).join('')}${H.length>1?chp(s.her==='div','herda','div','Dividir entre a equipe'):''}</div>${m?`<span class="s"><b>Fica assim:</b> ${esc(planoTxt(m).join(' · '))}</span>`:''}`:`<span class="s"><b class="vel">Ninguém mais com o perfil ${PERFIL[x.perfil]} nas filiais dele.</b> A carteira fica sem responsável até você criar outra pessoa e passar a carteira pela ficha deste usuário.</span>`}</div>`:'';
+    if(s.so)return `<div class="ov" data-a="fechar"><div class="sheet" data-stop role="alertdialog" aria-labelledby="apT"><h2 id="apT">Passar a carteira</h2>${cart}<button class="big" data-a="cartOk" ${m?'':'disabled'}>Passar a carteira</button><button class="big out" data-a="fechar">Cancelar</button></div></div>`;
+    return `<div class="ov" data-a="fechar"><div class="sheet" data-stop role="alertdialog" aria-labelledby="apT"><h2 id="apT">Excluir ${esc(x.nome.split(' ')[0])}?</h2>${cart}
     <div class="card" style="gap:4px"><span class="s" style="color:var(--fg)">Bloqueia o acesso na hora e apaga: nome, senha, código de representante, áudios e aparelhos.</span><span class="s" style="color:var(--fg)">Fica guardado sem o nome: viagens, km e visitas, até o fim do prazo de guarda.</span><span class="s" style="color:var(--fg)">Não dá para desfazer.</span></div>
-    <button class="big red" data-a="usuApagarOk">Excluir usuário</button><button class="big out" data-a="fechar">Cancelar</button></div></div>`}
+    <button class="big red" data-a="usuApagarOk" ${tem&&H.length&&!m?'disabled':''}>Excluir usuário</button><button class="big out" data-a="fechar">Cancelar</button></div></div>`}
   if(s.senha)return `<div class="ov" data-a="fechar"><div class="sheet" data-stop><h2>Senha provisória</h2><div class="s">Passe para ${esc(s.nome)}. No primeiro acesso o app pede para trocar.</div><div class="card" style="align-items:center"><span style="font-size:30px;font-weight:900;letter-spacing:3px;color:#fff">${esc(s.senha)}</span><span class="s">${s.rep?'entra com o código de representante: ':'usuário: '}${esc(s.login)}</span></div><button class="big" data-a="fechar">Entendi</button></div></div>`;
   return ''}
 
 let lastKey=null;
-function render(){const a=document.getElementById('app');const u=me();
+let saidaTI='';/* aviso na tela de entrada quando o TI encerrou o acesso */
+function render(){const a=document.getElementById('app');let u=me();if(u&&u.ativo&&!u.apagado)saidaTI='';
+  if(S.me&&(!u||!u.ativo||u.apagado)){S.me=null;S.tab=null;S.sub=null;S.sheet=null;u=null;if(window.__fbSai)window.__fbSai();saidaTI='Seu acesso foi encerrado pelo TI.'}
   if(!u)document.querySelectorAll('.quick button').forEach(b=>{b.classList.remove('on');b.setAttribute('aria-pressed',false)});
   if(!u){a.innerHTML=vLogin();return}
   if(u.troca){a.innerHTML=vTroca();return}
@@ -1249,6 +1285,7 @@ function render(){const a=document.getElementById('app');const u=me();
   if(sub&&sub.k==='det')body=vDet(sub.id,u.perfil!=='externo');
   else if(sub&&sub.k==='ext')body=vExt(u);
   else if(sub&&sub.k==='visita')body=vVisita(u);
+  else if(sub&&sub.k==='ci')body=vCiEsc(u);
   else if(sub&&sub.k==='usuEd')body=vUsuEd();
   else if(sub&&sub.k==='cliente')body=vCliente(u);
   else if(sub&&sub.k==='lead')body=vLead(u);
@@ -1348,28 +1385,28 @@ const A={
  crmCont(v){A.leadAbrir(v);S.lAc='contato'},
  crmSolta(id,i){const l=leadDe(id),u=me();if(!l||!meuLead(l,u)||!vivo(l)||(!l.per&&l.et===i))return;const p=papelDe(u),rng=p==='qualificador'?[0,1,2]:[3,4,5];
    if(i===7||(p==='qualificador'&&i===3)||(p==='interno'&&i===6)){A.leadAbrir(id);S.lAc=i===7?'perd':i===3?'qualif':'venda';return}
-   if(!rng.includes(i))return toast('Essa etapa não é do seu perfil.');if(l.venda){A.leadAbrir(id);S.lAc='etapa';return}
-   setEt(l,i);log('Moveu o lead '+l.nome+' para '+ET[i]);toast(l.nome+' → '+ET[i])},
+   if(!rng.includes(i))return toast('Essa etapa não é do seu perfil.');if(vendeu(l)){A.leadAbrir(id);S.lAc='etapa';return}
+   if(l.et===0&&i===2)setEt(l,1);setEt(l,i);log('Moveu o lead '+l.nome+' para '+ET[i]);toast(l.nome+' → '+ET[i])},
  lVenda(){lfKeep();const l=leadDe(S.sub.id),f=S.lf,w=l.venda||{};if(!meuLead(l,me())||l.per)return toast('Esse lead está com outra pessoa.');if(!l.cliId)return err('lfe','Cadastre o cliente antes de concluir a venda.');const valor=valN(f.lvv);if(!valor)return err('lfe','Digite o valor da venda.');if(!/^\d{4}-\d\d$/.test(f.lvm||''))return err('lfe','Escolha o mês do fechamento.');
-   l.venda={valor,ped:(f.lvp||'').trim(),mes:f.lvm,st:f.vst||w.st||VST[0],pag:f.vpag||w.pag||'',pos:f.vpos||w.pos||VPOS[0],uid:w.uid||me().id,t:w.t||now()};if(l.et!==6)setEt(l,6);l.tF=l.tF||now();l.prox=null;
-   lh(l,'venda',l.venda.st+': '+brl(valor)+(l.venda.ped?' · pedido '+l.venda.ped:''));log('Registrou a venda do lead '+l.nome+' ('+l.venda.st+')');S.lAc=null;S.lf={};recibo('Venda registrada',[l.nome,brl(valor)+' · '+mesN(l.venda.mes),l.venda.st,fechConf(l)?'Compra já confirmada no BI':'Fechado no painel quando a compra aparecer no BI'])},
+   l.venda={valor,ped:(f.lvp||'').trim(),mes:f.lvm,st:f.vst||w.st||VST[0],pag:f.vpag||w.pag||'',pos:f.vpos||w.pos||VPOS[0],uid:w.uid||me().id,t:w.t||now()};const canc=l.venda.st==='Cancelado';if(canc){if(l.et===6){lh(l,'etapa',ET[6]+' → '+ET[3]+': venda cancelada');l.et=3;l.at=now()}l.tF=null}else{if(l.et!==6)setEt(l,6);l.tF=l.tF||now();l.prox=null}
+   lh(l,'venda',l.venda.st+': '+brl(valor)+(l.venda.ped?' · pedido '+l.venda.ped:''));log((canc?'Cancelou':'Registrou')+' a venda do lead '+l.nome+' ('+l.venda.st+')');S.lAc=null;S.lf={};recibo(canc?'Venda cancelada':'Venda registrada',canc?[l.nome,brl(valor)+' · '+mesN(l.venda.mes),'O lead voltou para '+ET[l.et]+' e continua com você']:[l.nome,brl(valor)+' · '+mesN(l.venda.mes),l.venda.st,fechConf(l)?'Compra já confirmada no BI':'Fechado no painel quando a compra aparecer no BI'])},
  kbF(v){S.kbF=v;KBX=null;lastKey=null},
  gfP(v){S.gfP=v},gfF(v){S.gfF=v},gfEt(v){S.gfEt=String(S.gfEt)===v?null:v},
  lMv(v){const [id,d]=v.split('|');const l=leadDe(id);const u=me();const p=papelDe(u);const rng=p==='qualificador'?[0,1,2]:p==='interno'?[3,4,5]:[];const ni=l.et+Number(d);
    if(!meuLead(l,u)||!vivo(l))return toast('Esse lead está com outra pessoa.');if(!rng.includes(ni))return toast(p==='qualificador'?'Para passar de Interesse, abra o lead e envie ao externo.':'Para o fechamento, abra o lead e cadastre o cliente.');
-   if(l.venda){A.leadAbrir(id);S.lAc='etapa';return toast('Este lead tem venda registrada. Mudar a etapa desfaz a venda.')}
+   if(vendeu(l)){A.leadAbrir(id);S.lAc='etapa';return toast('Este lead tem venda registrada. Mudar a etapa desfaz a venda.')}
     setEt(l,ni);log('Moveu o lead '+l.nome+' para '+ET[ni]);toast(l.nome+' → '+ET[ni])},
  leadSalvar(){lfKeep();const f=S.lf;const nome=(f.ln_nome||'').trim(),cid=(f.ln_cid||'').trim();if(nome.length<3)return err('lfe','Digite o nome da empresa.');if(cid.length<2)return err('lfe','Digite a cidade.');if(!f.fil)return err('lfe','Escolha a filial.');const tl=foneL(f.ln_tel);if((f.ln_tel||'').trim()&&(tl.length<10||tl.length>11))return err('lfe','Digite o telefone com DDD.');
     const ass=[nome,cid,tl].map(semAc).join('|');if(f.dupA!==ass){const r=repetido(nome,cid,f.ln_tel);f.dup=r;f.dupA=ass;if(r)return}
    const u=me();const l={id:'L'+now(),fict:false,nome,fant:nome,cidade:cid,fil:f.fil,contato:(f.ln_con||'').trim(),tel:(f.ln_tel||'').trim(),seg:(f.ln_seg||'').trim(),origem:f.origem||'Outro',pot:Number(String(f.ln_pot||'').replace(/\D/g,''))||0,et:0,etMax:0,per:null,obj:'',novo:false,prox:null,sdr:u.id,dono:{p:'qualificador',u:u.id},cri:now(),at:now(),hist:[]};
    lh(l,'criou','Lead criado ('+l.origem+')');S.leads=S.leads||[];S.leads.push(l);log('Criou o lead '+nome);S.sub={k:'lead',id:l.id};S.lAc=null;S.lf={};toast('Lead criado em Prospecção.')},
  lContato(){lfKeep();const l=leadDe(S.sub.id);const f=S.lf;const txt=(f.lct||'').trim(),px=(f.lpx||'').trim(),pd=f.lpd||'';if(!f.canal)return err('lfe','Escolha o canal do contato.');if(txt.length<3)return err('lfe','Escreva o que foi conversado.');if(px&&!pd)return err('lfe','Escolha a data da próxima ação.');if(pd&&!px)return err('lfe','Escreva qual é a próxima ação.');if(pd&&pd<dISO(0))return err('lfe','A próxima ação precisa ser de hoje em diante.');
-   lh(l,'contato',txt,{canal:f.canal});if(px){const [y,m,d]=pd.split('-').map(Number);l.prox={txt:px,d:new Date(y,m-1,d,12).getTime()}}else l.prox=null;if(f.et!=null)setEt(l,Number(f.et));else if(l.et===0)setEt(l,1);
+   lh(l,'contato',txt,{canal:f.canal});if(px){const [y,m,d]=pd.split('-').map(Number);l.prox={txt:px,d:new Date(y,m-1,d,12).getTime()}}else l.prox=null;if(l.et===0)setEt(l,1);if(f.et!=null)setEt(l,Number(f.et));
    log('Registrou contato com o lead '+l.nome+' ('+f.canal+')');S.lAc=null;S.lf={};recibo('Contato registrado',[l.nome,f.canal+': '+txt.slice(0,90),'Etapa: '+ET[l.et],l.prox?'Próxima ação: '+l.prox.txt+' em '+dm(l.prox.d):'Sem próxima ação marcada'])},
  lPerg(){lfKeep();const l=leadDe(S.sub.id);if(!meuLead(l,me())||!vivo(l))return toast('Esse lead está com outra pessoa.');const q={...(l.qz||{})};let n=0;for(const [k] of QLF){const t=(S.lf['q_'+k]||'').trim();if(t!==(q[k]||'')){q[k]=t;n++}}if(!n)return err('lfe','Nenhuma resposta foi alterada.');
    l.qz=q;const r=qFalta(l).length;lh(l,'perg',(QLF.length-r)+' de '+QLF.length+' perguntas respondidas');log('Atualizou as respostas do lead '+l.nome);S.lAc=null;S.lf={};toast(r?'Respostas salvas. '+(r===1?'Falta 1.':'Faltam '+r+'.'):'Todas respondidas.')},
  lQualif(){lfKeep();const l=leadDe(S.sub.id);if(qFalta(l).length)return err('lfe','Responda todas as perguntas para a venda antes de enviar.');const f=S.lf;const nota=(f.lnota||'').trim();if(!f.ext)return err('lfe','Escolha o externo que vai visitar.');if(f.dia==null)return err('lfe','Escolha o dia da visita.');if(nota.length<5)return err('lfe','Conte ao externo o que você já sabe do lead.');
-   const d=diasUteis()[Number(f.dia)];if(l.et<2)setEt(l,2);l.tQ=l.tQ||now();l.vis={t:d};agAdd(f.ext,d,l.id);passa(l,'externo',f.ext,nota);l.prox={txt:'Visita do externo',d};const ex=uname(f.ext);
+   const d=diasUteis()[Number(f.dia)];if(l.et===0)setEt(l,1);if(l.et<2)setEt(l,2);l.tQ=l.tQ||now();l.vis={t:d};agAdd(f.ext,d,l.id);passa(l,'externo',f.ext,nota);l.prox={txt:'Visita do externo',d};const ex=uname(f.ext);
    S.lAc=null;S.lf={};recibo('Lead enviado ao externo',[l.nome,'Externo: '+ex,'Visita: '+diaLongo(d),'Já aparece na agenda dele com a etiqueta LEAD'])},
  lCad(){lfKeep();const l=leadDe(S.sub.id);const cod=(S.lf.lcod||'').trim(),cnpj=(S.lf.lcnpj!=null?S.lf.lcnpj:l.cnpj||'').trim();const nd=cnpj.replace(/\D/g,'').length;
    if(!/^\d{3,8}$/.test(cod))return err('lfe','Digite o código do cliente no FOCCO (só números).');if(S.cli.some(c=>c.cod===cod))return err('lfe','Esse código já é de outro cliente da carteira.');if(nd!==14&&nd!==11)return err('lfe','Confira o CNPJ (14 números) ou o CPF (11).');
@@ -1434,6 +1471,7 @@ const A={
  sFim(){S.sheet='fim'},
  iniciar(){const k=Number(val('km'));if(!k||k<1)return err('ke','Digite o km do painel.');const u=me();const ul=ultKm(u.id);if(ul!=null&&k<ul){kmConf=null;return err('ke','O km inicial não pode ser menor que o último km registrado ('+fmt(ul)+'). Confira o painel.')}if(ul!=null&&k-ul>3000&&kmConf!=='i'+k){kmConf='i'+k;return err('ke','Esse km está '+fmt(k-ul)+' km acima do último registrado ('+fmt(ul)+'). Se estiver certo, toque em Iniciar de novo.')}kmConf=null;S.trips.push({id:'t'+now(),uid:u.id,ini:now(),fim:null,kmI:k,kmF:null,env:S.online,fimEnv:false,visitas:[]});log('Iniciou viagem (km '+fmt(k)+')');recibo('Viagem iniciada',['Início às '+hm(now()),'Km inicial: '+fmt(k),'GPS ligado a cada '+S.gpsMin+' min'],S.online)},
  encerrar(){const t=ativa(me().id);const k=Number(val('km'));if(!k)return err('ke','Digite o km do painel.');if(k<t.kmI)return err('ke','O km final não pode ser menor que o inicial ('+fmt(t.kmI)+').');if(kmAlto(t.kmI,k,now()-t.ini)&&kmConf!=='f'+k){kmConf='f'+k;return err('ke',fmt(k-t.kmI)+' km em '+dur(now()-t.ini)+' parece muito. Confira o painel. Se estiver certo, toque em Encerrar de novo.')}kmConf=null;t.fim=now();t.kmF=k;t.fimEnv=S.online;log('Encerrou viagem ('+fmt(k-t.kmI)+' km)');recibo('Viagem encerrada',[hm(t.ini)+' às '+hm(t.fim),'Km '+fmt(t.kmI)+' → '+fmt(k)+' ('+fmt(k-t.kmI)+' km)',pl(t.visitas.filter(v=>v.sai).length,'visita','visitas')],S.online)},
+ ciEsc(){S.sub={k:'ci'}},
  cli(v){const t=ativa(me().id);if(!t)return toast('Inicie a viagem primeiro.');if(aberta(t))return toast('Faça o check-out do cliente atual antes.');limpaAud();t.visitas.push({cid:v,ent:now(),sai:null,res:'',obs:'',env:S.online,saiEnv:false});log('Check-in em '+cname(v));S.lr={};S.tab='viagem';S.sub={k:'visita'};S.res='';S.obs='';toast('Check-in feito.')},
  res(v){S.obs=val('obs');S.res=v},
  checkout(){if(!S.res)return err('ve','Escolha o resultado da visita.');{const e=leadChk();if(e)return err('ve',e)}if(REC)return err('ve','Pare a gravação antes de finalizar.');if(val('obs').length<3&&!DA){S.obs=val('obs');return err('ve','Escreva uma observação ou grave um áudio antes de finalizar.')}const t=ativa(me().id),v=aberta(t);v.sai=now();v.res=S.res;v.obs=val('obs');v.aud=DA;DA=null;v.saiEnv=S.online;log('Check-out em '+cname(v.cid)+' ('+v.res+')'+(v.aud?' com áudio':''));leadPos(v);S.sub=null;S.tab='viagem';recibo('Visita salva',[cname(v.cid),'Check-in '+hm(v.ent)+' · check-out '+hm(v.sai),'Resultado: '+v.res,v.obs?'Observação: '+v.obs.slice(0,90)+(v.obs.length>90?'…':''):'',v.aud?'Áudio'+(v.aud.dur?' de '+mmss(v.aud.dur):''):''],S.online)},
@@ -1460,8 +1498,8 @@ const A={
   if(f.perfil==='gestor'){const ja=S.users.filter(y=>y.id!==S.sub.id&&y.ativo&&y.perfil==='gestor'&&y.filiais.some(z=>f.filiais.includes(z)));const ck=f.filiais.join(',');if(ja.length&&gestConf!==ck){gestConf=ck;return err('fe',ja.map(y=>y.filiais.filter(z=>f.filiais.includes(z)).join(', ')+' já tem o gestor '+y.nome).join('; ')+'. As viagens vão aparecer para os dois. Toque em Salvar de novo para confirmar.')}}gestConf=null;
   if(novo){const s=tmp();const nu={id:'u'+now(),login:f.login,nome:f.nome,perfil:f.perfil,filiais:f.filiais,rep:f.perfil==='externo'?f.rep:'',ativo:true,troca:true};S.users.push(nu);log('Criou usuário '+f.login+' ('+PERFIL[f.perfil]+')');S.sub=null;fbNovaSenha(nu,s,true)}
   else{const x=S.users.find(u=>u.id===S.sub.id);const mud=[];if(x.nome!==f.nome)mud.push('nome '+x.nome+' → '+f.nome);if(x.perfil!==f.perfil)mud.push('perfil '+PERFIL[x.perfil]+' → '+PERFIL[f.perfil]);if(x.filiais.join(', ')!==f.filiais.join(', '))mud.push('filiais '+x.filiais.join(', ')+' → '+f.filiais.join(', '));const nr=f.perfil==='externo'?f.rep:'';if((x.rep||'')!==nr)mud.push('código de representante '+(x.rep||'vazio')+' → '+(nr||'vazio'));const em0=emailDe(x);Object.assign(x,{nome:f.nome,perfil:f.perfil,filiais:f.filiais,rep:nr});const novoLogin=emailDe(x)!==em0;log('Editou usuário '+x.login+': '+(mud.join('; ')||'sem mudanças'));S.sub=null;if(novoLogin){log('O login de '+x.nome+' mudou para '+emailDe(x).replace(DOM,'')+': gerou acesso novo com senha provisória');fbTrocaLogin(x,tmp())}else{fbPerfil(x).catch(()=>{});recibo('Usuário salvo',[x.nome+' ('+x.login+')',PERFIL[x.perfil]+' · '+x.filiais.join(', ')])}}},
- usuSenha(){const x=S.users.find(u=>u.id===S.sub.id);if(x.id===S.me)return;const s=tmp();log('Gerou senha provisória para '+x.login);fbNovaSenha(x,s,false)},
- usuBloq(){const x=S.users.find(u=>u.id===S.sub.id);x.ativo=!x.ativo;if(!x.ativo)S.dev.filter(d=>d.uid===x.id).forEach(d=>d.ativo=false);log((x.ativo?'Reativou ':'Bloqueou ')+x.login);fbPerfil(x).catch(()=>toast('Não foi possível atualizar o acesso no servidor.'));toast(x.ativo?'Usuário reativado.':'Usuário bloqueado e desconectado.')},
+ usuSenha(){if(me().perfil!=='ti')return;const x=S.users.find(u=>u.id===S.sub.id);if(x.id===S.me)return;const s=tmp();log('Gerou senha provisória para '+x.login);fbNovaSenha(x,s,false)},
+ usuBloq(){if(me().perfil!=='ti')return;const x=S.users.find(u=>u.id===S.sub.id);x.ativo=!x.ativo;if(!x.ativo)S.dev.filter(d=>d.uid===x.id).forEach(d=>d.ativo=false);log((x.ativo?'Reativou ':'Bloqueou ')+x.login);fbPerfil(x).catch(()=>toast('Não foi possível atualizar o acesso no servidor.'));toast(x.ativo?'Usuário reativado.':'Usuário bloqueado e desconectado.')},
  filAdd(){const n=val('nf');if(n.length<2)return toast('Digite o nome da filial.');if(S.fil.some(f=>f.toLowerCase()===n.toLowerCase()))return toast('Essa filial já existe.');S.fil.push(n);log('Criou filial '+n);recibo('Filial salva',[n])},
  gpsM(v){S.gpsR=Number(v)===S.gpsMin?null:Number(v)},
  retM(v){const [k,m]=v.split('|');S.retR={...(S.retR||ret()),[k]:Number(m)};if(JSON.stringify(S.retR)===JSON.stringify(ret()))S.retR=null},
@@ -1470,12 +1508,14 @@ const A={
  usuDados(){const x=S.users.find(u=>u.id===S.sub.id);log('Gerou a cópia dos dados de '+x.login+' (pedido do titular)');S.sheet={dados:x.id}},
  usuCopiar(){const x=S.users.find(u=>u.id===S.sheet.dados);const d=dadosDe(x);const nome='dados-'+(x.login||'usuario')+'-'+dKey(now())+'.json';
    try{baixa(new Blob([JSON.stringify(d,null,2)],{type:'application/json'}),nome);log('Gerou a cópia dos dados de '+x.nome+' (LGPD)');S.sheet=null;recibo('Cópia dos dados baixada',[nome,pl(d.totais.viagens,'viagem','viagens')+' · '+pl(d.totais.visitas,'visita','visitas'),pl(d.totais.observacoes,'observação','observações')+' · '+pl(d.totais.audios,'áudio','áudios'),'Entregue o arquivo à pessoa que pediu.'],false,'O arquivo foi para a pasta de downloads deste aparelho.')}catch(e){toast('Não foi possível baixar o arquivo neste aparelho.')}},
- usuApagar(){S.sheet={apagar:S.sub.id}},
- verEx(){S.verEx=!S.verEx},usuApagarOk(){const x=S.users.find(u=>u.id===S.sheet.apagar);if(!x||x.apagado||x.id===S.me)return;const nome=x.nome;if(x.ativo){x.ativo=false;log('Bloqueou '+x.login)}x.troca=false;
+ usuApagar(){if(me().perfil!=='ti')return;S.sheet={apagar:S.sub.id}},
+ verEx(){S.verEx=!S.verEx},herda(v){if(me().perfil!=='ti')return;S.sheet.her=v},cartPassar(v){if(me().perfil!=='ti')return;S.sheet={apagar:v||S.sub.id,so:1}},
+ cartOk(){if(me().perfil!=='ti')return;const x=S.users.find(u=>u.id===S.sheet.apagar);const m=x&&planoCart(x,S.sheet.her);if(!m)return toast('Escolha quem assume a carteira.');const tx=planoTxt(m);passaCart(x,m);recibo('Carteira passada',['Era de '+x.nome].concat(tx))},
+ usuApagarOk(){if(me().perfil!=='ti')return;const x=S.users.find(u=>u.id===S.sheet.apagar);if(!x||x.apagado||x.id===S.me||x.perfil==='ti'&&S.users.filter(y=>y.perfil==='ti'&&!y.apagado).length<2)return;const nome=x.nome;const k0=cartDe(x),mc=planoCart(x,S.sheet.her);if(k0.cli.length+k0.leads.length&&herdeiros(x).length&&!mc)return toast('Escolha quem assume a carteira.');const txc=mc?planoTxt(mc):[];if(mc)passaCart(x,mc);if(x.ativo){x.ativo=false;log('Bloqueou '+x.login)}x.troca=false;
    for(const t of S.trips.filter(t=>t.uid===x.id))for(const v of t.visitas)v.aud=null;for(const n of S.notas)if(n.uid===x.id)n.aud=null;
-   S.dev=S.dev.filter(d=>d.uid!==x.id);x.nome='Ex-usuário '+x.id.replace(/\D/g,'');x.rep='';x.senha=null;x.apagado=now();x.ativo=false;fbPerfil(x).catch(()=>{});
+   S.dev=S.dev.filter(d=>d.uid!==x.id);x.nome='Ex-usuário '+x.id.replace(/\D/g,'');x.rep='';x.senha=null;x.apagado=now();x.ativo=false;fbPerfil(x).catch(()=>toast('Não foi possível encerrar o acesso no servidor. Confira a internet e exclua de novo.'));
    log('Apagou os dados pessoais de '+x.login+' (nome, código, áudios e aparelhos). Viagens e km ficam guardados sem o nome até o fim do prazo.');S.sub=null;
-   recibo('Usuário excluído',[nome+' não entra mais no app e agora aparece como "'+x.nome+'"','Senha, áudios e aparelhos apagados','Viagens e km ficam guardados até o fim do prazo de guarda, sem o nome'])},
+   recibo('Usuário excluído',[nome+' não entra mais no app e agora aparece como "'+x.nome+'"','Senha, áudios e aparelhos apagados'].concat(txc.length?['Carteira: '+txc.join(' · ')]:[]).concat(['Viagens e km ficam guardados até o fim do prazo de guarda, sem o nome']))},
  gpsSalvar(){if(!S.gpsR)return;S.gpsMin=S.gpsR;S.gpsR=null;log('Mudou o intervalo do GPS para '+S.gpsMin+' min');recibo('Intervalo do GPS salvo',['A cada '+S.gpsMin+' min durante a viagem','Vale para todos os externos na próxima viagem'])},
  desc(v){const d=S.dev.find(x=>x.uid===v);d.ativo=false;log('Desconectou o aparelho de '+uname(v));toast('Aparelho desconectado.')}
 };
@@ -1534,7 +1574,13 @@ const DOM='@viagens-externos.app';
 const emailDe=u=>((u.perfil==='externo'&&u.rep?u.rep:u.login)+'').trim().toLowerCase()+DOM;
 const audId=a=>String(a.t)+'-'+[...(a.quem+'|'+a.txt)].reduce((h,c)=>(h*31+c.charCodeAt(0))|0,7).toString(36).replace('-','n');
 if(FB.ok){firebase.initializeApp(FBC);FB.db=firebase.firestore();firebase.auth().setPersistence(firebase.auth.Auth.Persistence.SESSION).catch(()=>{})}
-function fbAplica(){if(!me()){render();return}const a=document.activeElement;if(S.sheet||a&&/INPUT|TEXTAREA/.test(a.tagName))return;try{keepTxt();keep()}catch(e){}render()}
+/* aplica o que chegou do servidor na tela; com um campo em edição ou uma janela aberta, espera e aplica assim que liberar */
+function fbAplica(){const u=me();if(!u||!u.ativo||u.apagado){FB.sujo=false;render();return}const a=document.activeElement;if(S.sheet||a&&/INPUT|TEXTAREA/.test(a.tagName)){FB.sujo=true;return}FB.sujo=false;try{keepTxt();keep()}catch(e){}render()}
+setInterval(()=>{if(FB.sujo&&FB.pronto)fbAplica()},4000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&FB.pronto)fbAplica()});
+window.addEventListener('online',()=>{if(FB.pronto)fbEnvia()});
+/* acesso encerrado pelo TI (bloqueio ou exclusão): sai também do Firebase neste aparelho */
+window.__fbSai=()=>{if(!FB.ok)return;fbPara();firebase.auth().signOut().catch(()=>{})};
 /* listas que duas pessoas podem mexer ao mesmo tempo: em vez de regravar a lista inteira (e apagar o que o outro
    acabou de fazer), aplica só o que mudou neste aparelho sobre a versão atual do servidor, numa transação */
 const FBM={users:'id',cli:'id',leads:'id',notas:'id',dev:d=>d.uid+'|'+d.modelo,agenda:1,agEnv:1,rotas:1};
@@ -1562,12 +1608,16 @@ async function fbCarrega(){const db=FB.db;const [e,v,a]=await Promise.all(['esta
   else{e.forEach(d=>{B['e/'+d.id]=d.data().j;S[d.id]=JSON.parse(d.data().j)});
     S.trips=[];v.forEach(d=>{B['t/'+d.id]=d.data().j;S.trips.push(JSON.parse(d.data().j))});S.trips.sort((x,y)=>x.ini-y.ini);
     S.audit=[];a.forEach(d=>{B['a/'+d.id]=d.data().j;S.audit.push(JSON.parse(d.data().j))});S.audit.sort((x,y)=>y.t-x.t);FB.pronto=true;if(S.users.some(u=>'senha' in u)){S.users.forEach(u=>{delete u.senha});fbEnvia()}}
+  fbOuve()}
+/* escuta as mudanças dos outros aparelhos; se a escuta cair (rede, permissão), volta sozinha em 5 s, sem perder o que está neste aparelho */
+let fbReT=null;const fbCaiu=e=>{if(e&&e.code==='permission-denied'&&S.me){console.warn('Firebase: acesso negado, saindo',e);S.me=null;S.tab=null;S.sub=null;S.sheet=null;saidaTI='Seu acesso foi encerrado pelo TI.';window.__fbSai();render();return}console.warn('Firebase: escuta caiu, reconectando',e);clearTimeout(fbReT);fbReT=setTimeout(()=>{if(FB.pronto&&firebase.auth().currentUser)fbOuve()},5000)};
+function fbOuve(){const db=FB.db;
   FB.ouve.forEach(f=>f());FB.ouve=[
-  db.collection('estado').onSnapshot(qs=>{let m=0;qs.docChanges().forEach(ch=>{if(ch.doc.metadata.hasPendingWrites||ch.type==='removed')return;const j=ch.doc.data().j;if(FB.base['e/'+ch.doc.id]===j)return;FB.base['e/'+ch.doc.id]=j;S[ch.doc.id]=JSON.parse(j);m++});if(m)fbAplica()},()=>{}),
+  db.collection('estado').onSnapshot(qs=>{let m=0;qs.docChanges().forEach(ch=>{if(ch.doc.metadata.hasPendingWrites||ch.type==='removed')return;const j=ch.doc.data().j;if(FB.base['e/'+ch.doc.id]===j)return;FB.base['e/'+ch.doc.id]=j;S[ch.doc.id]=JSON.parse(j);m++});if(m)fbAplica()},fbCaiu),
   db.collection('viagens').onSnapshot(qs=>{let m=0;qs.docChanges().forEach(ch=>{if(ch.doc.metadata.hasPendingWrites)return;const id=ch.doc.id,i=S.trips.findIndex(t=>String(t.id)===id);
-    if(ch.type==='removed'){if(i>=0){S.trips.splice(i,1);m++}delete FB.base['t/'+id];return}const j=ch.doc.data().j;if(FB.base['t/'+id]===j)return;FB.base['t/'+id]=j;const t=JSON.parse(j);if(i>=0)S.trips[i]=t;else S.trips.push(t);m++});if(m)fbAplica()},()=>{}),
+    if(ch.type==='removed'){if(i>=0){S.trips.splice(i,1);m++}delete FB.base['t/'+id];return}const j=ch.doc.data().j;if(FB.base['t/'+id]===j)return;FB.base['t/'+id]=j;const t=JSON.parse(j);if(i>=0)S.trips[i]=t;else S.trips.push(t);m++});if(m)fbAplica()},fbCaiu),
   db.collection('auditoria').onSnapshot(qs=>{let m=0;qs.docChanges().forEach(ch=>{if(ch.doc.metadata.hasPendingWrites)return;const id=ch.doc.id;
-    if(ch.type==='removed'){const i=S.audit.findIndex(x=>audId(x)===id);if(i>=0){S.audit.splice(i,1);m++}delete FB.base['a/'+id];return}if(FB.base['a/'+id])return;const j=ch.doc.data().j;FB.base['a/'+id]=j;if(S.audit.some(x=>audId(x)===id))return;FB.base['a/'+id]=j;S.audit.push(JSON.parse(j));m++});if(m){S.audit.sort((x,y)=>y.t-x.t);fbAplica()}},()=>{})]}
+    if(ch.type==='removed'){const i=S.audit.findIndex(x=>audId(x)===id);if(i>=0){S.audit.splice(i,1);m++}delete FB.base['a/'+id];return}if(FB.base['a/'+id])return;const j=ch.doc.data().j;FB.base['a/'+id]=j;if(S.audit.some(x=>audId(x)===id))return;FB.base['a/'+id]=j;S.audit.push(JSON.parse(j));m++});if(m){S.audit.sort((x,y)=>y.t-x.t);fbAplica()}},fbCaiu)]}
 function fbPara(){FB.ouve.forEach(f=>f());FB.ouve=[];FB.pronto=false;FB.base={}}
 /* entrar: confere a senha no Firebase, vê se o acesso está ativo e só então carrega os dados */
 async function fbEntrar(q,senha){if(!FB.ok){err('le','Sem conexão com o servidor. Verifique a internet.');return}
