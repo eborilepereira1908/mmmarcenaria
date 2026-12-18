@@ -665,9 +665,9 @@ function listaCli(){const u=me();const q=nrm(S.q);const l=meusCli(u).filter(c=>n
 /* ---------- rotas: ordem com menos km saindo da filial; abre no Google Maps (rota inteira) ou no Waze (uma parada) ---------- */
 const GEO={'Passo Fundo':[-28.262,-52.4064],Carazinho:[-28.2839,-52.7864],Sarandi:[-27.9437,-52.9231],Panambi:[-28.2925,-53.5017],'Santa Maria':[-29.6842,-53.8069],'Caxias do Sul':[-29.1678,-51.1794],Farroupilha:[-29.225,-51.3478],'Bento Gonçalves':[-29.1714,-51.5192],Vacaria:[-28.5079,-50.9339],Canoas:[-29.9178,-51.1839],Esteio:[-29.8616,-51.1794],'Ijuí':[-28.388,-53.9147],'Itajaí':[-26.9078,-48.6619],Navegantes:[-26.8989,-48.6542]};
 const MAXP=9;
-const baseDe=u=>GEO[u.filiais[0]]||GEO['Passo Fundo'];
+const baseDe=u=>cidGeo(u.filiais[0])||GEO['Passo Fundo'];
 /* sem endereço no cadastro, o cliente fica no centro da cidade, com um pequeno deslocamento fixo para não sobrepor */
-const geo=c=>{const g=cidGeo(c.cidade)||GEO[c.fil]||GEO['Passo Fundo'];const h=[...String(c.cod)].reduce((s,ch)=>(s*31+ch.charCodeAt(0))%9973,7);return [g[0]+((h%41)-20)/2000,g[1]+((Math.floor(h/41)%41)-20)/2000]};
+const geo=c=>{const g=cidGeo(c.cidade)||cidGeo(c.fil)||GEO['Passo Fundo'];const h=[...String(c.cod)].reduce((s,ch)=>(s*31+ch.charCodeAt(0))%9973,7);return [g[0]+((h%41)-20)/2000,g[1]+((Math.floor(h/41)%41)-20)/2000]};
 /* km de estrada estimado: linha reta x 1,25 */
 const dist=(a,b)=>{const r=Math.PI/180,dl=(b[0]-a[0])*r,dg=(b[1]-a[1])*r;const x=Math.sin(dl/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dg/2)**2;return 2*6371*Math.asin(Math.sqrt(x))*1.25};
 function melhorRota(base,pts,volta){const n=pts.length;const P=i=>i<0?base:pts[i];
@@ -1079,7 +1079,7 @@ function vLead(u){const l=leadDe(S.sub.id);if(!l)return '<div class="empty">Lead
     if(mine&&p==='externo')bt.push(['dev','Devolver ao qualificador sem visitar']);
     if(p==='gestor')bt.push(['reat','Trocar o responsável']);
     if(mine||p==='gestor')bt.push(['perd','Marcar como perdido'])}else if(mine&&p==='interno'&&!l.per)bt.push(['venda',l.venda?'Editar venda':'Registrar venda']);
-  const reab=l.per&&(p==='qualificador'||p==='gestor');
+  const reab=l.per&&(p==='qualificador'||p==='gestor'||(p==='interno'&&l.dono&&l.dono.p==='interno'&&l.dono.u===me().id));
   const btns=bt.length||reab?`<div class="lacs">${bt.map(([k,n])=>`<button class="big ${ac===k?'':'out'} sm" data-a="lAc" data-v="${k}" aria-pressed="${ac===k}">${n}</button>`).join('')}${reab?'<button class="big out sm" data-a="lReab">Reabrir lead</button>':''}</div>`:'';
   const sv=(a,n)=>`<div class="err" id="lfe"></div><div class="two"><button class="big out sm" data-a="lAc" data-v="${ac}">Cancelar</button><button class="big sm" data-a="${a}">${n}</button></div>`;
   let form='';
@@ -1551,7 +1551,7 @@ const A={
  zapF(){toast('Lead fictício: o número não existe.');return 1},
  lpD(v){const e=document.getElementById('lpd');if(!e)return 1;let n=Number(v);const d=new Date();d.setDate(d.getDate()+n);while(d.getDay()===0||d.getDay()===6){d.setDate(d.getDate()+1);n++}e.value=dISO(n);return 1},
  naoAt(v){const l=leadDe(v),u=me();if(!l||!meuLead(l,u)||!vivo(l))return toast('Esse lead está com outra pessoa.');const n=naoAtN(l)+1;
-   lh(l,'contato','Ligou e não atendeu ('+n+'ª tentativa)',{canal:'Ligação',na:1});const tarde=n<3&&new Date().getHours()<15&&l.hist.filter(h=>h.na&&h.t>=hoje0()).length===1;l.prox={txt:(tarde?'Ligar de novo à tarde':'Ligar de novo')+' ('+(n+1)+'ª tentativa)',d:tarde?hoje0():proxUtil()};log('Ligou para o lead '+l.nome+' e não atendeu');
+   lh(l,'contato','Ligou e não atendeu ('+n+'ª tentativa)',{canal:'Ligação',na:1});l.novo=false;const tarde=n<3&&new Date().getHours()<15&&l.hist.filter(h=>h.na&&h.t>=hoje0()).length===1;l.prox={txt:(tarde?'Ligar de novo à tarde':'Ligar de novo')+' ('+(n+1)+'ª tentativa)',d:tarde?hoje0():proxUtil()};log('Ligou para o lead '+l.nome+' e não atendeu');
    if(n>=3){A.leadAbrir(v);S.lAc='perd';S.lf={mot:'Sem contato após 3 tentativas'};toast(n+' tentativas sem atender. Marque como perdido ou toque em Cancelar para tentar de novo.');return}
    toast(tarde?'Anotado. Tente de novo à tarde: continua na lista de hoje.':'Anotado. Volta na fila em '+dm(l.prox.d)+'.')},
  visOk(){const l=leadDe(S.sub.id),u=me();if(!l||!l.vis||!vivo(l))return;const st=visSt(l);const pode=(u.perfil==='externo'&&meuLead(l,u)&&st==='prop')||(u.perfil==='qualificador'&&l.sdr===u.id&&st==='ext');if(!pode)return toast('Esse dia já foi respondido.');
