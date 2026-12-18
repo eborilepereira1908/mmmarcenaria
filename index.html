@@ -463,6 +463,7 @@ usu:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" 
 fil:'<path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-6h6v6"/>',
 gps:'<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
 aud:'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M8 13h8"/><path d="M8 17h5"/>',
+imp:'<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>',
 apa:'<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/>',
 equipe:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.6A5 5 0 0 1 21.5 19.5"/>',
 agenda:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M8 3v4"/><path d="M16 3v4"/><path d="m9 15 2 2 4-4"/>',
@@ -470,7 +471,7 @@ aprov:'<circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16.5 9.5"/>',
 qualif:'<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
 funil:'<path d="M3 4h18l-7 8.5V19l-4 2v-8.5z"/>',
 leads:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.5-4.5"/><path d="M10.5 7.5v6M7.5 10.5h6"/>'};
-const TABS={externo:[['viagem','Viagem'],['clientes','Clientes'],['leads','Leads'],['rotas','Rotas'],['hist','Histórico']],gestor:[['equipe','Equipe'],['agenda','Agenda'],['aprov','Aprovações'],['funil','Funil'],['rel','Relatórios']],analista:[['painel','Painel'],['viagens','Viagens'],['clientes','Clientes'],['rel','Relatórios']],qualificador:[['qualif','Qualificar'],['funil','Funil'],['clientes','Clientes']],interno:[['funil','Funil'],['clientes','Clientes']],ti:[['usu','Usuários'],['fil','Filiais'],['gps','Dados'],['aud','Auditoria'],['apa','Aparelhos']]};
+const TABS={externo:[['viagem','Viagem'],['clientes','Clientes'],['leads','Leads'],['rotas','Rotas'],['hist','Histórico']],gestor:[['equipe','Equipe'],['agenda','Agenda'],['aprov','Aprovações'],['funil','Funil'],['rel','Relatórios']],analista:[['painel','Painel'],['viagens','Viagens'],['clientes','Clientes'],['rel','Relatórios']],qualificador:[['qualif','Qualificar'],['funil','Funil'],['clientes','Clientes']],interno:[['funil','Funil'],['clientes','Clientes']],ti:[['usu','Usuários'],['fil','Filiais'],['imp','Importar'],['gps','Dados'],['aud','Auditoria'],['apa','Aparelhos']]};
 const PERFIL={externo:'Externo',gestor:'Gestor',analista:'ADM Analista',qualificador:'Qualificador',interno:'Vendedor interno',ti:'ADM TI'};
 const MULTI=p=>p==='analista'||p==='gestor'||p==='interno'||p==='qualificador';
 /* dados fictícios de compras: catálogo pequeno de peças (código FOCCO, descrição, preço unitário) */
@@ -877,7 +878,12 @@ function vExt(u){const x=S.users.find(y=>y.id===S.sub.id);if(!x)return '';const 
   ${falta.length?`<div class="lbl">Sem visita nos últimos 30 dias <small class="cont">maiores primeiro</small></div><div class="card" style="padding-block:4px">${falta.slice(0,6).map((o,i)=>`<button class="trk" data-a="cliAbrir" data-v="${o.c.id}"><span class="n">${i+1}</span><span class="tx"><span class="t">${esc(o.c.fant)}</span><span class="s">${esc(o.c.cidade)} · ${o.ul?'última visita '+dm(o.ul):'nunca visitado'}</span></span><span class="val">${o.f?'R$ '+mil(o.f):''}</span></button>`).join('')}</div>`:''}
   <button class="big" data-a="agPara" data-v="${x.id}">Montar agenda de ${esc(n)}</button>
   <div class="lbl">Últimas viagens</div>${s.ts.slice(0,5).map(t=>`<button class="card tap" data-a="det" data-v="${t.id}"><span class="row"><span class="t">${dm(t.ini)}</span>${t.fim?`<span class="tag tn">${fmt(km(t))} km</span>`:'<span class="tag tg">Em andamento</span>'}</span><span class="s">${hm(t.ini)}${t.fim?'–'+hm(t.fim):''} · ${pl(t.visitas.length,'visita','visitas')}${t.fim?t.apr?t.apr.st==='ok'?' · aprovada':' · ajuste pedido':' · esperando aprovação':''}</span></button>`).join('')||'<div class="empty">Sem viagens.</div>'}`}
-const diasUteis=()=>{const out=[];const d=new Date();d.setHours(12,0,0,0);while(out.length<5){if(d.getDay()>0&&d.getDay()<6)out.push(d.getTime());d.setDate(d.getDate()+1)}return out};
+/* feriados nacionais: fixos + móveis (Carnaval, Sexta-feira Santa, Corpus Christi) */
+function ehFeriado(d){const y=d.getFullYear(),md=(d.getMonth()+1)+'-'+d.getDate();if(['1-1','4-21','5-1','9-7','10-12','11-2','11-15','11-20','12-25'].includes(md))return true;
+  const a=y%19,b=Math.floor(y/100),c=y%100,e=(19*a+b-Math.floor(b/4)-Math.floor((b-Math.floor((b+8)/25)+1)/3)+15)%30,i=(32+2*(b%4)+2*Math.floor(c/4)-e-(c%4))%7,m=Math.floor((a+11*e+22*i)/451),mes=Math.floor((e+i-7*m+114)/31),dia=((e+i-7*m+114)%31)+1;
+  const p=new Date(y,mes-1,dia,12).getTime(),x=new Date(y,d.getMonth(),d.getDate(),12).getTime(),k=Math.round((x-p)/864e5);return [-48,-47,-2,60].includes(k)}
+function ehUtil(d){return d.getDay()>0&&d.getDay()<6&&!ehFeriado(d)}
+const diasUteis=()=>{const out=[];const d=new Date();d.setHours(12,0,0,0);while(out.length<5){if(ehUtil(d))out.push(d.getTime());d.setDate(d.getDate()+1)}return out};
 function vAgenda(u){const ex=meusExt(u);if(!ex.length)return '<h2>Agenda</h2><div class="empty">Nenhum externo nas suas filiais.</div>';
   if(!ex.some(x=>x.id===S.agU))S.agU=ex[0].id;const x=ex.find(y=>y.id===S.agU);const ds=diasUteis();const di=Math.min(Number(S.agD)||0,4);const dia=ds[di];
   const kA=x.id+'|'+dKey(dia);const sel=agSel(kA);const mud=!!(S.agRasc&&S.agRasc[kA]);const env=(S.agEnv||{})[kA];const ult={};for(const t of S.trips)if(t.uid===x.id)for(const v of t.visitas)ult[cidR(v.cid)]=Math.max(ult[cidR(v.cid)]||0,v.ent);
@@ -901,7 +907,7 @@ function vAprov(u){const p=pendAp(u).sort((a,b)=>b.ini-a.ini);const ok=p.filter(
 const ET=['Prospecção','Abordagem','Interesse','Negociação','Orçamento','Objeção','Fechamento'];
 const ETD=['Empresa achada na pesquisa, ainda sem contato','Primeiro contato feito','Falou com o decisor e tem interesse: pronto para qualificar','Visita feita e o lead rendeu','Cotação enviada','Travou em preço, prazo ou fornecedor atual','Cadastrado; conta como fechado quando a 1ª compra aparece no BI'];
 const PAPEL={qualificador:'Qualificador (SDR)',externo:'Externo',interno:'Vendedor interno'};
-const ORIG=['Prospecção ativa','Indicação','Google/Maps','Inativos do BI','QR do site','Outro'];
+const ORIG=['Prospecção ativa','Indicação','Google/Maps','Inativos do BI','QR do site','Lista importada','Outro'];
 const MOTP=['Preço','Já tem fornecedor fixo','Sem demanda','Sem contato após 3 tentativas','Fora da região','Empresa fechou','Outro'];
 const CANAIS=['Ligação','WhatsApp','E-mail','Visita'];
 const leadDe=id=>(S.leads||[]).find(l=>l.id===id);
@@ -952,7 +958,7 @@ const comT=id=>nomeC(id)?'Com '+nomeC(id):'Sem responsável';
 const cortaT=(s,n)=>{s=String(s||'');return s.length>n?s.slice(0,n-1).trim()+'…':s};
 /* tentativas seguidas sem atender, desde o último contato em que falou com alguém */
 function naoAtN(l){let n=0;for(const h of [...(l.hist||[])].reverse()){if(h.tipo!=='contato')continue;if(h.na)n++;else break}return n}
-const proxUtil=()=>{const d=new Date();d.setHours(12,0,0,0);do d.setDate(d.getDate()+1);while(d.getDay()===0||d.getDay()===6);return d.getTime()};
+const proxUtil=()=>{const d=new Date();d.setHours(12,0,0,0);do d.setDate(d.getDate()+1);while(!ehUtil(d));return d.getTime()};
 /* fila de ligações do qualificador: devolvidos sem contato depois, atrasados e marcados para hoje */
 function filaLigar(u){const h0=hoje0(),am=h0+864e5;return leadsDe(u).filter(l=>meuLead(l,u)&&vivo(l)&&l.dono.p==='qualificador').map(l=>{
     const mp=motPassa(l);const uc=Math.max(0,...(l.hist||[]).filter(h=>h.tipo==='contato').map(h=>h.t));const dv=!!(mp&&mp.dev&&mp.t>uc);const px=l.prox&&l.prox.d;
@@ -1010,6 +1016,7 @@ function avisosExt(u){const it=[];
   {const t=ativa(u.id);if(t&&!aberta(t)&&(new Date().getHours()>=19||dKey(t.ini)!==dKey(now())))it.push('<button class="card tap" data-a="sFim"><span class="tag ty" style="align-self:flex-start">Viagem aberta</span><span class="t">Sua viagem ainda está aberta</span><span class="s">Começou '+(dKey(t.ini)===dKey(now())?'hoje às '+hm(t.ini):'em '+dm(t.ini))+'. Toque para encerrar agora.</span></button>')}
   for(const t of S.trips)if(t.uid===u.id&&t.apr&&t.apr.st==='aj')it.push('<button class="card tap" data-a="det" data-v="'+t.id+'"><span class="tag ty" style="align-self:flex-start">Ajuste pedido</span><span class="t">Viagem de '+dm(t.ini)+'</span><span class="s">“'+esc(cortaT(t.apr.txt,120))+'” · toque para corrigir</span></button>');
   for(const l of leadsDe(u))if(meuLead(l,u)&&vivo(l)&&!l.novo&&visSt(l)==='prop')it.push('<button class="card tap" data-a="leadAbrir" data-v="'+l.id+'"><span class="tag ty" style="align-self:flex-start">Confirme o dia</span><span class="t">'+esc(l.nome)+'</span><span class="s">Visita proposta para '+diaCurto(l.vis.t)+' · confirme ou sugira outro dia</span></button>');
+   for(const l of leadsDe(u))if(meuLead(l,u)&&vivo(l)&&!l.novo&&!l.vis&&l.prox&&/Combinar o dia/.test(l.prox.txt)&&l.prox.d<=hoje0()+864e5-1)it.push('<button class="card tap" data-a="leadAbrir" data-v="'+l.id+'"><span class="tag ty" style="align-self:flex-start">Nova visita sem data</span><span class="t">'+esc(l.nome)+'</span><span class="s">Combine o dia com o cliente e toque em Marcar dia da visita</span></button>');
   for(const l of leadsDe(u))if(meuLead(l,u)&&vivo(l)&&l.novo){const mp=motPassa(l);it.push('<button class="card tap" data-a="leadAbrir" data-v="'+l.id+'"><span class="tag '+(mp&&mp.dev?'tn':'tg')+'" style="align-self:flex-start">'+(mp&&mp.dev?'Lead devolvido':'Lead novo')+'</span><span class="t">'+esc(l.nome)+'</span><span class="s">'+(l.vis?'Visita '+diaCurto(l.vis.t)+' · ':'')+esc(cortaT(mp&&mp.m?mp.m:'Abra para ver o que já se sabe do lead.',120))+(visSt(l)==='prop'?' · confirme o dia':'')+'</span></button>')}
   return it.length?'<div class="lbl">Avisos <small class="cont">'+it.length+'</small></div>'+it.join(''):''}
 /* clientes das filiais do interno: queda de compra e recompra atrasada, pelas notas do BI */
@@ -1063,7 +1070,7 @@ function vFunil(u){const p=papelDe(u);const vz=c=>!S.kbV||c[1].length;const todo
   <div class="kb" data-ini="${ini}">${cols.map((c,i)=>[...c,i]).filter(vz).map(([n,l,d,i])=>`<section class="kc k${i}" data-et="${i}" aria-label="${n}: ${pl(l.length,'lead','leads')}"><div class="kh"><span>${n}</span><small>${l.length}</small></div><span class="s kd">${d}</span>${l.map(x=>lCard(x,u)).join('')||'<div class="s kv0">Nenhum lead.</div>'}</section>`).join('')}</div>
   <div class="s" style="text-align:center">Arraste o quadro para o lado para ver as outras etapas. Borda vermelha: ação atrasada; amarela: sem próxima ação.${p==='gestor'?'':' No computador, arraste o cartão para mudar a etapa. Os leads que estão com outra pessoa aparecem apagados.'}</div>`}
 /* externo: leads qualificados para ele visitar */
-function lRow(l,u){const m=meuLead(l,u);return `<button class="card tap" data-a="leadAbrir" data-v="${l.id}"><span class="row"><span class="t">${esc(l.nome)}</span>${l.novo&&m?'<span class="tag ty">'+(((l.hist||[]).filter(h=>h.tipo==='passa').pop()||{}).dev?'Devolvido':'Novo')+'</span>':lStatus(l)}</span><span class="s">${esc(l.cidade)}${m&&l.vis?' · visita '+diaCurto(l.vis.t):' · com '+esc(uname(l.dono.u).split(' ')[0])+' ('+l.dono.p+')'}</span></button>`}
+function lRow(l,u){const m=meuLead(l,u);return `<button class="card tap" data-a="leadAbrir" data-v="${l.id}"><span class="row"><span class="t">${esc(l.nome)}</span>${l.novo&&m?'<span class="tag ty">'+(((l.hist||[]).filter(h=>h.tipo==='passa').pop()||{}).dev?'Devolvido':'Novo')+'</span>':lStatus(l)}</span><span class="s">${esc(l.cidade)}${m&&l.vis?' · visita '+diaCurto(l.vis.t):m&&vivo(l)&&l.prox&&/Combinar o dia/.test(l.prox.txt)?' · nova visita sem data':' · com '+esc(uname(l.dono.u).split(' ')[0])+' ('+l.dono.p+')'}</span></button>`}
 function vLeadsExt(u){const L=leadsDe(u);const comigo=L.filter(l=>meuLead(l,u)&&vivo(l)).sort((a,b)=>(a.vis?a.vis.t:9e15)-(b.vis?b.vis.t:9e15));const out=L.filter(l=>!meuLead(l,u)||!vivo(l));
   return `<h2>Leads</h2><div class="s">Empresas que o qualificador preparou para você visitar. Faça o check-in como num cliente; no check-out diga como ficou: se rendeu, o lead vai para o vendedor interno.</div>
   <div class="lbl">Para visitar <small class="cont">${comigo.length}</small></div>${comigo.map(l=>lRow(l,u)).join('')||'<div class="empty">Nenhum lead para visitar agora.</div>'}
@@ -1076,7 +1083,7 @@ function vLead(u){const l=leadDe(S.sub.id);if(!l)return '<div class="empty">Lead
     if(mine)bt.push(['perg','Perguntas para a venda ('+(QLF.length-qf.length)+' de '+QLF.length+')']);
     if(mine&&p==='qualificador'){bt.push(['contato','Registrar contato']);bt.push(['qualif','Qualificar e enviar ao externo'])}
     if(mine&&p==='interno'){bt.push(['cad',l.cliId?'Corrigir cadastro (código '+(l.cod||'')+')':'Validar e cadastrar cliente']);bt.push(['venda',l.venda?'Editar venda':'Concluir venda']);bt.push(['etapa','Mudar etapa']);bt.push(['contato','Registrar contato']);if(!vendeu(l))bt.push(['dev','Devolver ao externo'])}
-    if(mine&&p==='externo')bt.push(['dev','Devolver ao qualificador sem visitar']);
+    if(mine&&p==='externo'){if(!l.vis)bt.push(['data','Marcar dia da visita']);bt.push(['dev','Devolver ao qualificador sem visitar'])}
     if(p==='gestor')bt.push(['reat','Trocar o responsável']);
     if(mine||p==='gestor')bt.push(['perd','Marcar como perdido'])}else if(mine&&p==='interno'&&!l.per)bt.push(['venda',l.venda?'Editar venda':'Registrar venda']);
   const reab=l.per&&(p==='qualificador'||p==='gestor'||(p==='interno'&&l.dono&&l.dono.p==='interno'&&l.dono.u===me().id));
@@ -1106,7 +1113,7 @@ function vLead(u){const l=leadDe(S.sub.id);if(!l)return '<div class="empty">Lead
     <span class="s">Dia da nova visita</span><div class="chips">${diasUteis().map((d,i)=>chp(String(f.dia)===String(i),'lf','dia|'+i,diaCurto(d))).join('')}</div>
     <label class="lbl" for="lnota">Por que precisa de visita</label><textarea id="lnota">${lfv('lnota')}</textarea>${sv('lDev','Devolver ao externo')}</div>`
     :`<div class="caixa"><div class="t">Devolver ao qualificador</div><span class="s">O lead sai da sua agenda e volta para ${esc(l.sdr?uname(l.sdr):'o qualificador')}.</span><label class="lbl" for="lnota">Motivo</label><textarea id="lnota" placeholder="Ex.: empresa mudou de cidade">${lfv('lnota')}</textarea>${sv('lDev','Devolver ao qualificador')}</div>`;
-  if(ac==='data'){const ds=diasUteis().filter(d=>!l.vis||dKey(d)!==dKey(l.vis.t));form=`<div class="caixa"><div class="t">${p==='externo'?'Sugerir outro dia':'Propor outro dia'}</div><span class="s">${p==='externo'?'O qualificador confirma com o cliente e aceita.':'O externo confirma ou sugere outro.'}</span><div class="chips">${ds.map((d,i)=>chp(String(f.dia)===String(i),'lf','dia|'+i,diaCurto(d))).join('')}</div><label class="lbl" for="lnd">Por quê <em>opcional</em></label><input id="lnd" value="${lfv('lnd')}" placeholder="${p==='externo'?'Ex.: estou em Erechim nesse dia':'Ex.: o cliente só atende de manhã'}">${sv('visNova','Enviar')}</div>`}
+  if(ac==='data'){const ds=diasUteis().filter(d=>!l.vis||dKey(d)!==dKey(l.vis.t));form=`<div class="caixa"><div class="t">${!l.vis?'Marcar dia da visita':p==='externo'?'Sugerir outro dia':'Propor outro dia'}</div><span class="s">${!l.vis?'Use o dia que você combinou com o cliente. A visita entra na sua agenda.':p==='externo'?'O qualificador confirma com o cliente e aceita.':'O externo confirma ou sugere outro.'}</span><div class="chips">${ds.map((d,i)=>chp(String(f.dia)===String(i),'lf','dia|'+i,diaCurto(d))).join('')}</div><label class="lbl" for="lnd">${!l.vis?'Observação':'Por quê'} <em>opcional</em></label><input id="lnd" value="${lfv('lnd')}" placeholder="${p==='externo'?'Ex.: estou em Erechim nesse dia':'Ex.: o cliente só atende de manhã'}">${sv('visNova',!l.vis?'Marcar':'Enviar')}</div>`}
   if(ac==='perd')form=`<div class="caixa"><div class="t">Marcar como perdido</div><div class="chips">${MOTP.map(m=>chp(f.mot===m,'lf','mot|'+m,m)).join('')}</div><label class="lbl" for="lnota">Detalhe <em>${f.mot==='Outro'?'obrigatório':'opcional'}</em></label><textarea id="lnota">${lfv('lnota')}</textarea>${sv('lPerd','Marcar perdido')}</div>`;
   if(ac==='reat'){const per=l.dono.p==='qualificador'?'qualificador':l.dono.p;form=`<div class="caixa"><div class="t">Trocar o responsável</div><span class="s">Hoje está com ${esc(uname(l.dono.u))} (${PAPEL[l.dono.p].toLowerCase()}). Escolha outra pessoa do mesmo papel em ${esc(l.fil)}.</span><div class="chips">${usrsDe(per,l.fil).filter(x=>x.id!==l.dono.u).map(x=>chp(f.ru===x.id,'lf','ru|'+x.id,x.nome)).join('')||'<span class="s">Ninguém mais com esse papel nesta filial. Peça ao TI para cadastrar outra pessoa.</span>'}</div>${usrsDe(per,l.fil).some(x=>x.id!==l.dono.u)?sv('lReat','Trocar'):'<button class="big out" data-a="lAc" data-v="reat">Fechar</button>'}</div>`}
   const NT={contato:h=>'Contato'+(h.canal?' · '+h.canal:''),etapa:()=>'Etapa',passa:h=>h.dev?'Devolução':'Passagem',visita:()=>'Visita',cad:()=>'Cadastro',criou:()=>'Lead criado',perd:()=>'Perdido',perg:()=>'Perguntas para a venda',venda:()=>'Venda',reat:()=>'Troca de responsável',data:()=>'Dia da visita'};
@@ -1130,12 +1137,12 @@ function vLeadNovo(u){const f=S.lf||{};return `<h2>Novo lead</h2><div class="s">
   <label class="lbl" for="ln_seg">Segmento</label><input id="ln_seg" value="${lfv('ln_seg')}" placeholder="Ex.: transportadora, oficina, frota própria">
   <label class="lbl" for="ln_pot">Potencial estimado por mês (R$)</label><input id="ln_pot" inputmode="numeric" value="${lfv('ln_pot')}">
   <div class="lbl" style="font-size:13px;color:var(--mut)">Origem</div><div class="chips">${ORIG.map(o=>chp(f.origem===o,'lf','origem|'+o,o)).join('')}</div>
-  ${f.dup?`<div class="caixa dup" role="alert"><b>Esta empresa já está no app.</b><span class="s">${esc(f.dup.n)}: ${esc(f.dup.tx)}. Para cadastrar mesmo assim, toque em "Criar mesmo assim".</span></div>`:''}<div class="err" id="lfe"></div><button class="big" data-a="leadSalvar">${f.dup?'Criar mesmo assim':'Criar lead'}</button>`}
+  ${f.dup?`<div class="caixa dup" role="alert"><b>Esta empresa já está no app.</b><span class="s">${f.dup.outra?'Ela '+esc(f.dup.tx.replace(/^esta empresa /,'')):esc(f.dup.n)+': '+esc(f.dup.tx)}. Para cadastrar mesmo assim, toque em "Criar mesmo assim".</span></div>`:''}<div class="err" id="lfe"></div><button class="big" data-a="leadSalvar">${f.dup?'Criar mesmo assim':'Criar lead'}</button>`}
 /* check-out num lead: o externo diz como ficou e o lead segue para quem precisa */
 function leadSaida(id){const l=leadDe(id);const r=S.lr||{};const ints=porCarga('interno',l.fil);
   return `<div class="caixa"><label class="lbl">Como ficou o lead <em>obrigatório</em></label><div class="two">${[['int','Rendeu: passar ao interno'],['nova','Precisa de nova visita'],['dev','Não rendeu: devolver ao qualificador'],['perd','Perdido']].map(([k,n])=>`<button class="chip ${r.o===k?'on':''}" data-a="lr" data-v="o|${k}" aria-pressed="${r.o===k}">${n}</button>`).join('')}</div>
   ${r.o==='int'?`<span class="s">Vendedor interno de ${esc(l.fil)}</span><div class="chips">${ints.map(x=>chp(r.i===x.id,'lr','i|'+x.id,x.nome)).join('')||'<span class="s">Nenhum vendedor interno nesta filial. Peça ao TI para cadastrar.</span>'}</div>`:''}
-  ${r.o==='nova'?`<span class="s">Dia da nova visita</span><div class="chips">${diasUteis().map((d,i)=>chp(String(r.d)===String(i),'lr','d|'+i,diaCurto(d))).join('')}</div>`:''}
+  ${r.o==='nova'?`<span class="s">Dia da nova visita</span><div class="chips">${diasUteis().map((d,i)=>chp(String(r.d)===String(i),'lr','d|'+i,diaCurto(d))).join('')}${chp(r.d==='x','lr','d|x','Sem data definida')}</div>${r.d==='x'?'<span class="s">O lead continua com você, sem dia na agenda. Em 5 dias úteis ele volta na sua lista como "Combinar o dia da nova visita".</span>':''}`:''}
   ${r.o==='perd'?`<span class="s">Motivo</span><div class="chips">${MOTP.map(m=>chp(r.m===m,'lr','m|'+m,m)).join('')}</div>`:''}
   <span class="s">A observação da visita vai junto para quem receber o lead.</span></div>`}
 function leadChk(){const t=ativa(me().id),v=t&&aberta(t);if(!v||!leadVis(v.cid))return '';const r=S.lr||{};
@@ -1143,7 +1150,8 @@ function leadChk(){const t=ativa(me().id),v=t&&aberta(t);if(!v||!leadVis(v.cid))
 function leadPos(v){if(!isLead(v.cid))return;const l=leadDe(v.cid);const r=S.lr||{};const txt=v.obs||(v.aud?'(áudio gravado na visita)':'');if(!leadVis(v.cid)){lh(l,'visita',hm(v.ent)+'–'+hm(v.sai)+' · '+v.res+(txt?': '+txt:'')+' (o lead continua com '+comT(l.dono.u).replace(/^Com /,'')+')');S.lr={};return}
   l.tV=l.tV||v.sai;const fora=l.vis&&l.vis.t&&dKey(l.vis.t)!==dKey(v.ent)?' (combinada para '+dm(l.vis.t)+', feita em '+dm(v.ent)+')':'';lh(l,'visita',hm(v.ent)+'–'+hm(v.sai)+' · '+v.res+(txt?': '+txt:'')+fora);agTira(l.id,hoje0()+864e5);l.novo=false;
   if(r.o==='int'){if(l.et<3)setEt(l,3);passa(l,'interno',r.i,txt);l.prox=null}
-  else if(r.o==='nova'){const d=diasUteis()[Number(r.d)];l.vis={t:d};agAdd(l.ext,d,l.id);l.prox={txt:'Nova visita',d}}
+  else if(r.o==='nova'&&r.d==='x'){const d=new Date();d.setHours(12,0,0,0);for(let k=0;k<5;){d.setDate(d.getDate()+1);if(ehUtil(d))k++}l.vis=null;l.prox={txt:'Combinar o dia da nova visita',d:d.getTime()};lh(l,'visita','Precisa de nova visita, sem data definida')}
+   else if(r.o==='nova'){const d=diasUteis()[Number(r.d)];l.vis={t:d};agAdd(l.ext,d,l.id);l.prox={txt:'Nova visita',d}}
   else if(r.o==='dev'){if(l.et>1)setEt(l,1,'devolvido pelo externo');passa(l,'qualificador',l.sdr,txt,true);l.prox=null}
   else{l.per={mot:r.m,t:now(),obs:txt};lh(l,'perd',r.m+(txt?': '+txt:''));log('Marcou o lead '+l.nome+' como perdido ('+r.m+')')}
   S.lr={}}
@@ -1236,8 +1244,8 @@ function formVenda(l,f,sv){if(!l.cliId)return '<div class="caixa"><div class="t"
   const w=l.venda||{};const g=(k,d)=>f[k]!=null?lfv(k):esc(d);const c=(k,d,O)=>'<div class="chips">'+O.map(o=>chp((f[k]||d)===o,'lf',k+'|'+o,o)).join('')+'</div>';
   return '<div class="caixa"><div class="t">'+(l.venda?'Editar venda':'Concluir venda')+'</div><label class="lbl" for="lvv">Valor da venda (R$)</label><input id="lvv" inputmode="decimal" placeholder="Ex.: 3.450,00" value="'+g('lvv',w.valor?w.valor.toLocaleString('pt-BR',{minimumFractionDigits:2}):'')+'"><label class="lbl" for="lvp">Número do pedido ou da nota <em>opcional</em></label><input id="lvp" value="'+g('lvp',w.ped||'')+'"><label class="lbl" for="lvm">Mês do fechamento</label><input id="lvm" type="month" value="'+g('lvm',w.mes||mesK(now()))+'"><span class="s">Situação</span>'+c('vst',w.st||VST[0],VST)+'<span class="s">Pagamento</span>'+c('vpag',w.pag||'',VPAG)+'<span class="s">Pós-venda</span>'+c('vpos',w.pos||VPOS[0],VPOS)+sv('lVenda','Salvar venda')+'</div>'}
 /* mesma empresa já no funil ou na carteira */
-function repetido(nome,cid,tel){const n=semAc(nome),c=semAc(cid),f=foneL(tel);const l=(S.leads||[]).find(x=>(f.length>=10&&foneL(x.tel)===f)||(semAc(x.nome)===n&&semAc(x.cidade)===c));
-  if(l)return {n:l.nome,tx:(l.per?'perdido':'em '+ET[l.et])+', com '+uname(l.dono.u)+' ('+l.fil+')'};const k=S.cli.find(x=>(semAc(x.nome)===n||semAc(x.fant)===n)&&semAc(x.cidade)===c);return k?{n:k.nome,tx:'já é cliente da carteira ('+k.fil+')'}:null}
+function repetido(nome,cid,tel,fils){const n=semAc(nome),c=semAc(cid),f=foneL(tel);const ve=x=>!fils||fils.includes(x);const l=(S.leads||[]).find(x=>(f.length>=10&&foneL(x.tel)===f)||(semAc(x.nome)===n&&semAc(x.cidade)===c));
+  if(l)return ve(l.fil)?{n:l.nome,tx:(l.per?'perdido':'em '+ET[l.et])+', com '+uname(l.dono.u)+' ('+l.fil+')'}:{n:'Outra filial',tx:'esta empresa já é atendida por outra filial',outra:1};const k=S.cli.find(x=>(semAc(x.nome)===n||semAc(x.fant)===n)&&semAc(x.cidade)===c);return k?(ve(k.fil)?{n:k.nome,tx:'já é cliente da carteira ('+k.fil+')'}:{n:'Outra filial',tx:'esta empresa já é cliente de outra filial',outra:1}):null}
 /* dados fictícios do CRM: vendedores internos, um qualificador de Caxias e leads em todas as etapas */
 function crmMigra(){if(S.leads)return;
   const U=(id,login,nome,perfil,filiais)=>{if(!S.users.some(x=>x.id===id||x.login===login))S.users.push({id,login,nome,perfil,filiais,rep:'',ativo:true,troca:false})};
@@ -1359,6 +1367,68 @@ function vUsuEd(){const novo=S.sub.id==='novo';const f=S.form;const x=S.users.fi
   <div class="two"><button class="big out sm" data-a="usuDados">Cópia dos dados</button></div>
   </div>${x.apagado?`<div class="s" style="text-align:center">Usuário excluído em ${dm(x.apagado)}.</div>${(k=>k.cli.length+k.leads.length?`<div class="card alr"><span class="s"><b>Ainda com ${[k.cli.length&&pl(k.cli.length,'cliente','clientes'),k.leads.length&&pl(k.leads.length,'lead','leads')].filter(Boolean).join(' e ')}</b>, sem ninguém cuidando.</span><button class="big sm" data-a="cartPassar">Passar a carteira</button></div>`:'')(cartDe(x))}`:`<button class="big red" data-a="usuApagar" ${x.id===S.me||x.perfil==='ti'&&S.users.filter(y=>y.perfil==='ti'&&!y.apagado).length<2?'disabled':''}>Excluir usuário</button><div class="s" style="text-align:center">${x.id===S.me?'Você não pode excluir o próprio usuário.':'Bloqueia o acesso na hora e apaga nome, senha, código, áudios e aparelhos. Viagens e km ficam guardados sem o nome.'}</div>`}`}
   <div class="s" style="text-align:center">Todas as alterações ficam na auditoria.</div>`}
+
+/* ---------- TI: importar clientes sugeridos (Excel, CSV ou linhas coladas) → leads na fila do qualificador da filial ---------- */
+/* filial de cada linha: 1) coluna Filial; 2) cidade onde a filial já tem clientes; 3) filial mais perto da cidade. O TI pode forçar uma filial só. */
+let IMP=null,IMPF='auto';
+const IMPC=[['nome','Empresa',/^(empresa|nome|razao|razao social|cliente|nome fantasia|fantasia)$/],['cidade','Cidade',/^(cidade|municipio)$/],['fil','Filial',/^(filial|unidade|loja)$/],['tel','Telefone',/^(telefone|fone|celular|whatsapp|tel)$/],['cnpj','CNPJ',/^(cnpj|cpf|cnpj\/cpf|cpf\/cnpj|documento)$/],['contato','Contato',/^(contato|comprador|responsavel|nome do contato)$/],['seg','Segmento',/^(segmento|ramo|atividade)$/],['pot','Potencial mensal (R$)',/^(potencial|potencial mensal|potencial mensal \(r\$\)|potencial \(r\$\))$/],['origem','Origem',/^(origem|fonte)$/],['obs','Observação',/^(observacao|obs|observacoes|nota)$/]];
+const IMPR={col:'coluna Filial',cid:'cidade da carteira',perto:'filial mais perto',fix:'filial escolhida'};
+function impQual(fil,cont){const qs=S.users.filter(u=>u.perfil==='qualificador'&&u.ativo&&!u.apagado&&(u.filiais||[]).includes(fil));if(!qs.length)return null;
+  const ab=u=>(S.leads||[]).filter(l=>vivo(l)&&l.dono&&l.dono.u===u.id).length+(cont[u.id]||0);return qs.sort((a,b)=>ab(a)-ab(b))[0]}
+function impMonta(linhas,arq){const L=linhas.map(r=>(r||[]).map(x=>String(x==null?'':x).trim())).filter(r=>r.some(Boolean));if(!L.length){IMP={arq,rows:[],erro:'Nenhuma linha com dados.'};return}
+  const cab=L[0].map(h=>semAc(h).replace(/\s+/g,' ').trim());let idx=IMPC.map(([,,re])=>cab.findIndex(h=>re.test(h)));let corpo=L.slice(1);
+  const semCab=idx[0]<0;if(semCab){let j=0;idx=IMPC.map(x=>x[0]==='fil'?-1:j++);corpo=L}
+  const filN={};for(const f of S.fil)filN[semAc(f)]=f;const visto={},docs={},cont={};
+  /* índices para planilhas grandes: uma passada na base em vez de uma por linha */
+  const cidFil={};for(const c of S.cli){const k=semAc(c.cidade||'');if(!k)continue;const m=cidFil[k]=cidFil[k]||{};m[c.fil]=(m[c.fil]||0)+1}
+  const filG=S.fil.map(f=>[f,cidGeo(f)]).filter(x=>x[1]);const perto={};
+  const base={tel:{},nc:{},doc:{}};const pus=(m,k,v)=>{if(k&&!m[k])m[k]=v};
+  for(const l of S.leads||[]){pus(base.tel,foneL(l.tel).length>=10?foneL(l.tel):'',l);pus(base.nc,semAc(l.nome)+'|'+semAc(l.cidade),l);pus(base.doc,String(l.cnpj||'').replace(/\D/g,''),l)}
+  for(const c of S.cli){pus(base.nc,semAc(c.nome)+'|'+semAc(c.cidade),c);if(c.fant)pus(base.nc,semAc(c.fant)+'|'+semAc(c.cidade),c);pus(base.doc,String(c.cnpj||'').replace(/\D/g,''),c)}
+  const quem=x=>x.dono?(x.per?'lead perdido':'lead em '+ET[x.et])+', com '+uname(x.dono.u):'cliente da carteira';
+  const rows=corpo.map((r,i)=>{const g=k=>{const j=idx[IMPC.findIndex(c=>c[0]===k)];return j>=0?(r[j]||''):''};
+    const o={n:(semCab?i+1:i+2),nome:g('nome'),cidade:g('cidade'),filT:g('fil'),tel:g('tel'),cnpj:g('cnpj').replace(/\D/g,''),contato:g('contato'),seg:g('seg'),pot:Number(String(g('pot')).replace(/[^\d,]/g,'').replace(',','.'))||0,origem:g('origem'),obs:g('obs'),err:[],av:[]};
+    const fT=filN[semAc(o.filT)]||'';const tl=foneL(o.tel);const ck=semAc(o.cidade);
+    if(o.nome.length<3)o.err.push('sem nome da empresa');if(o.cidade.length<2)o.err.push('sem cidade');
+    if(o.filT&&!fT)o.err.push('filial "'+o.filT+'" não existe');
+    else if(IMPF!=='auto'){if(fT&&fT!==IMPF)o.err.push('é da filial '+fT+', não de '+IMPF);else{o.fil=IMPF;o.reg='fix'}}
+    else if(fT){o.fil=fT;o.reg='col'}
+    else if(ck&&cidFil[ck]){o.fil=Object.entries(cidFil[ck]).sort((a,b)=>b[1]-a[1])[0][0];o.reg='cid'}
+    else if(ck){if(!(ck in perto)){const gc=cidGeo(o.cidade);perto[ck]=gc&&filG.length?filG.map(([f,gf])=>[f,dist(gc,gf)]).sort((a,b)=>a[1]-b[1])[0][0]:''}if(perto[ck]){o.fil=perto[ck];o.reg='perto'}else if(o.cidade.length>=2)o.err.push('cidade não encontrada: preencha a coluna Filial')}
+    if(o.tel&&(tl.length<10||tl.length>11))o.err.push('telefone sem DDD');
+    if(o.cnpj&&!docOk(o.cnpj))o.err.push('CNPJ/CPF inválido');
+    if(o.fil&&!o.err.length){const q=impQual(o.fil,cont);if(!q)o.err.push('filial '+o.fil+' sem qualificador ativo');else o.q=q.id}
+    if(!o.err.length){const k=semAc(o.nome)+'|'+ck;
+      if(visto[k])o.av.push('repetido na planilha (linha '+visto[k]+')');
+      else if(o.cnpj&&docs[o.cnpj])o.av.push('CNPJ repetido na planilha (linha '+docs[o.cnpj]+')');
+      else{const x=(o.cnpj&&base.doc[o.cnpj])||base.nc[k]||(tl.length>=10&&base.tel[tl]);
+        if(x)o.av.push(x.fil===o.fil?'já existe: '+(x.nome||x.fant)+' ('+quem(x)+')':'já é atendida pela filial '+x.fil)}
+      visto[k]=visto[k]||o.n;if(o.cnpj)docs[o.cnpj]=docs[o.cnpj]||o.n}
+    if(o.av.length)o.q=null;else if(o.q)cont[o.q]=(cont[o.q]||0)+1;
+    return o});
+  IMP={arq,rows}}
+function impArq(f){if(!f)return;if(f.size>10*1048576)return toast('Arquivo grande demais (máximo 10 MB).');toast('Lendo a planilha…');
+  const rd=new FileReader();rd.onload=()=>xlsxLib().then(X=>{const wb=X.read(new Uint8Array(rd.result),{type:'array',raw:false});const ws=wb.Sheets[wb.SheetNames[0]];impMonta(X.utils.sheet_to_json(ws,{header:1,defval:'',raw:false}),f.name);render()}).catch(()=>toast('Não consegui ler o arquivo. Salve como .xlsx ou .csv e tente de novo.'));rd.readAsArrayBuffer(f)}
+document.addEventListener('change',e=>{if(e.target.id!=='impF')return;const f=e.target.files&&e.target.files[0];e.target.value='';impArq(f)});
+function vImp(){const R=IMP?IMP.rows:[];const ok=R.filter(r=>!r.err.length&&!r.av.length),er=R.filter(r=>r.err.length),rp=R.filter(r=>!r.err.length&&r.av.length);
+  const pf={};for(const r of R){const f=r.fil||'Sem filial';const x=pf[f]=pf[f]||{ok:0,rp:0,er:0,q:{},reg:{}};if(r.err.length)x.er++;else if(r.av.length)x.rp++;else{x.ok++;x.q[r.q]=(x.q[r.q]||0)+1}if(r.reg)x.reg[r.reg]=(x.reg[r.reg]||0)+1}
+  const MAX=30;const lin=(r,cls,tx)=>'<div class="card '+cls+'" style="padding:8px 12px"><span class="row"><span class="t">Linha '+r.n+' · '+esc(r.nome||'(sem nome)')+'</span></span><span class="s">'+esc([r.cidade,r.fil||r.filT].filter(Boolean).join(' · '))+'</span><span class="s"><b>'+esc(tx)+'</b></span></div>';
+  const lista=(rs,cls,f)=>rs.slice(0,MAX).map(r=>lin(r,cls,f(r))).join('')+(rs.length>MAX?'<div class="s">e mais '+(rs.length-MAX)+'. Baixe a lista completa em Excel.</div>':'');
+  return '<h2>Importar clientes sugeridos</h2><div class="s">Cada linha vira um lead em Prospecção, na lista "Ligar hoje" do qualificador da filial. Se a filial tiver mais de um qualificador, vai para quem tem menos leads em aberto. Só as pessoas da filial veem os leads dela.</div>'
+  +'<div class="card"><div class="t">1. Filial</div><div class="chips">'+chp(IMPF==='auto','impFil','auto','Separar sozinho')+S.fil.map(f=>chp(IMPF===f,'impFil',f,'Tudo para '+f)).join('')+'</div>'
+  +(IMPF==='auto'?'<span class="s"><b>Regra de cada linha:</b> 1) se a coluna Filial estiver preenchida, vale ela; 2) senão, a filial que já tem clientes na cidade (a que tem mais); 3) senão, a filial mais perto da cidade. A conferência mostra por qual regra cada linha foi.</span>':'<span class="s">Todas as linhas vão para '+esc(IMPF)+'. Linha com outra filial na coluna Filial fica fora.</span>')+'</div>'
+  +'<div class="card"><div class="t">2. Prepare a planilha</div><span class="s">Colunas: <b>Empresa e Cidade</b> (obrigatórias), Filial (opcional), Telefone, CNPJ, Contato, Segmento, Potencial mensal (R$), Origem, Observação. A 1ª linha é o cabeçalho; a ordem das colunas não importa.</span><button class="big out sm" data-a="impModelo">Baixar o modelo em Excel</button></div>'
+  +'<div class="card"><div class="t">3. Escolha o arquivo</div><label class="big sm" style="display:flex;align-items:center;justify-content:center;cursor:pointer">Escolher planilha (.xlsx, .xls ou .csv)<input type="file" id="impF" accept=".xlsx,.xls,.csv" class="vh"></label><span class="s">Ou cole aqui as linhas copiadas do Excel, com o cabeçalho:</span><textarea id="impTx" rows="4" placeholder="Empresa	Cidade	Filial	Telefone	CNPJ"></textarea><button class="big out sm" data-a="impCola">Conferir as linhas coladas</button></div>'
+  +(IMP?'<div class="lbl">4. Confira antes de importar <small class="cont">'+esc(IMP.arq)+' · '+pl(R.length,'linha','linhas')+'</small></div>'
+    +(IMP.erro?'<div class="empty">'+esc(IMP.erro)+'</div>':
+     '<div class="kpis"><div class="kpi"><b>'+ok.length+'</b><span>prontos</span></div><div class="kpi"><b>'+rp.length+'</b><span>repetidos</span></div><div class="kpi"><b>'+er.length+'</b><span>com erro</span></div></div>'
+     +'<div class="card"><div class="tbl"><table><thead><tr><th>Filial</th><th>Prontos</th><th>Repetidos</th><th>Com erro</th><th>Como foi separada</th><th>Vão para</th></tr></thead><tbody>'
+     +Object.entries(pf).sort((a,b)=>b[1].ok-a[1].ok).map(([f,x])=>'<tr><td>'+esc(f)+'</td><td>'+x.ok+'</td><td>'+x.rp+'</td><td>'+x.er+'</td><td>'+esc(Object.entries(x.reg).map(([k,n])=>IMPR[k]+': '+n).join(', ')||'—')+'</td><td>'+esc(Object.entries(x.q).map(([u,n])=>uname(u)+' ('+n+')').join(', ')||'—')+'</td></tr>').join('')+'</tbody></table></div></div>'
+     +(er.length+rp.length?'<button class="big out sm" data-a="impFora">Baixar em Excel as '+pl(er.length+rp.length,'linha','linhas')+' que ficam fora, com o motivo</button>':'')
+     +(er.length?'<div class="lbl">Com erro: não entram <small class="cont">corrija na planilha e importe de novo</small></div>'+lista(er,'alr',r=>r.err.join('; ')):'')
+     +(rp.length?'<div class="lbl">Repetidos: não entram</div>'+lista(rp,'',r=>r.av.join('; ')):'')
+     +'<div class="two"><button class="big out" data-a="impLimpa">Cancelar</button><button class="big" data-a="impOk"'+(ok.length?'':' disabled')+'>Importar '+pl(ok.length,'lead','leads')+'</button></div>')
+   :'')}
 function vFil(){const sem=S.fil.filter(f=>!S.users.some(u=>u.perfil==='externo'&&u.ativo&&!u.apagado&&u.filiais.includes(f)));return `<h2>Filiais</h2>${sem.length?'<div class="card alr"><div class="ali"><i aria-hidden="true">!</i><span><b>'+pl(sem.length,'filial sem externo ativo','filiais sem externo ativo')+'</b>: '+esc(sem.join(', '))+'</span></div></div>':''}${S.fil.map(f=>`<div class="card cell"><div class="row"><span class="t">${esc(f)}</span><span class="s">${pl(S.users.filter(u=>u.perfil==='externo'&&u.ativo&&!u.apagado&&u.filiais.includes(f)).length,'externo ativo','externos ativos')}</span></div></div>`).join('')}
   <label class="lbl" for="nf">Nova filial</label><input id="nf" placeholder="Nome da cidade"><button class="big" data-a="filAdd">Adicionar filial</button>`}
 /* descarte automático pelos prazos de guarda; roda ao abrir o app */
@@ -1459,7 +1529,7 @@ function render(){const a=document.getElementById('app');a.className='';ULTPC=eh
   else if(sub&&sub.k==='lead')body=vLead(u);
   else if(sub&&sub.k==='leadNovo')body=vLeadNovo(u);
   else if(sub&&sub.k==='termos')body=`<h2>Termo de uso e privacidade</h2><span class="salvo">✓ Você aceitou a versão ${esc(u.aceite.v)} em ${dm(u.aceite.t)} às ${hm(u.aceite.t)}</span>${termoHtml(u)}`;
-  else body=({viagem:vViagem,clientes:vClientes,rotas:vRotas,hist:vHist,painel:vPainel,viagens:vViagens,rel:vRel,equipe:vEquipe,agenda:vAgenda,aprov:vAprov,usu:vUsu,fil:vFil,gps:vGps,aud:vAud,apa:vApa,funil:vCrm,leads:vLeadsExt,qualif:vQualif,inicio:vInicio})[S.tab](u);
+  else body=({viagem:vViagem,clientes:vClientes,rotas:vRotas,hist:vHist,painel:vPainel,viagens:vViagens,rel:vRel,equipe:vEquipe,agenda:vAgenda,aprov:vAprov,usu:vUsu,fil:vFil,imp:vImp,gps:vGps,aud:vAud,apa:vApa,funil:vCrm,leads:vLeadsExt,qualif:vQualif,inicio:vInicio})[S.tab](u);
   let sync='';if(u.perfil==='externo'){const p=pend(u.id).length;
     sync=syncing?`<button class="sync go" data-a="fila"><i></i>Enviando ${pl(p,'item','itens')}...</button>`:p?`<button class="sync pe" data-a="fila"><i></i>${p} aguardando envio${S.online?'':' · sem internet'}<em>ver</em></button>`:`<button class="sync ok" data-a="fila"><i></i>Tudo enviado${S.online?'':' · sem internet'}${window.__fbp?'<em>ver</em>':'<em>simular sem internet</em>'}</button>`}
   const key=S.tab+'|'+(sub?sub.k+(sub.id||''):'');const ob=a.querySelector('.body');const oldTop=ob?ob.scrollTop:0;
@@ -1549,15 +1619,16 @@ const A={
  cOrd(v){if(S.cOrd===v)S.cDesc=!S.cDesc;else{S.cOrd=v;S.cDesc=false}},
  fMes(v){const [y,m]=(S.fMes||mesK(now())).split('-').map(Number);S.fMes=mesK(new Date(y,m-1+Number(v),1))},
  zapF(){toast('Lead fictício: o número não existe.');return 1},
- lpD(v){const e=document.getElementById('lpd');if(!e)return 1;let n=Number(v);const d=new Date();d.setDate(d.getDate()+n);while(d.getDay()===0||d.getDay()===6){d.setDate(d.getDate()+1);n++}e.value=dISO(n);return 1},
+ lpD(v){const e=document.getElementById('lpd');if(!e)return 1;let n=Number(v);const d=new Date();d.setDate(d.getDate()+n);while(!ehUtil(d)){d.setDate(d.getDate()+1);n++}e.value=dISO(n);return 1},
  naoAt(v){const l=leadDe(v),u=me();if(!l||!meuLead(l,u)||!vivo(l))return toast('Esse lead está com outra pessoa.');const n=naoAtN(l)+1;
-   lh(l,'contato','Ligou e não atendeu ('+n+'ª tentativa)',{canal:'Ligação',na:1});l.novo=false;const tarde=n<3&&new Date().getHours()<15&&l.hist.filter(h=>h.na&&h.t>=hoje0()).length===1;l.prox={txt:(tarde?'Ligar de novo à tarde':'Ligar de novo')+' ('+(n+1)+'ª tentativa)',d:tarde?hoje0():proxUtil()};log('Ligou para o lead '+l.nome+' e não atendeu');
+   lh(l,'contato','Ligou e não atendeu ('+n+'ª tentativa)',{canal:'Ligação',na:1});l.novo=false;const tarde=n<3&&new Date().getHours()<15&&[...l.hist].reverse().filter((h,i,r)=>h.tipo==='contato'&&r.slice(0,i+1).filter(y=>y.tipo==='contato').every(y=>y.na)).filter(h=>h.t>=hoje0()).length===1;l.prox={txt:(tarde?'Ligar de novo à tarde':'Ligar de novo')+' ('+(n+1)+'ª tentativa)',d:tarde?hoje0():proxUtil()};log('Ligou para o lead '+l.nome+' e não atendeu');
    if(n>=3){A.leadAbrir(v);S.lAc='perd';S.lf={mot:'Sem contato após 3 tentativas'};toast(n+' tentativas sem atender. Marque como perdido ou toque em Cancelar para tentar de novo.');return}
    toast(tarde?'Anotado. Tente de novo à tarde: continua na lista de hoje.':'Anotado. Volta na fila em '+dm(l.prox.d)+'.')},
  visOk(){const l=leadDe(S.sub.id),u=me();if(!l||!l.vis||!vivo(l))return;const st=visSt(l);const pode=(u.perfil==='externo'&&meuLead(l,u)&&st==='prop')||(u.perfil==='qualificador'&&l.sdr===u.id&&st==='ext');if(!pode)return toast('Esse dia já foi respondido.');
    l.vis={t:l.vis.t,st:'ok',por:u.id};lh(l,'data','Combinado: '+diaLongo(l.vis.t));log('Confirmou a visita do lead '+l.nome+' para '+dm(l.vis.t));toast('Visita combinada para '+diaCurto(l.vis.t)+'.')},
- visNova(){lfKeepD();const l=leadDe(S.sub.id),u=me(),f=S.lf||{};if(!l||!l.vis||!vivo(l)||l.dono.p!=='externo')return;const ex=u.perfil==='externo'&&meuLead(l,u),qu=u.perfil==='qualificador'&&l.sdr===u.id;if(!ex&&!qu)return toast('Só o externo e o qualificador do lead combinam o dia.');
-   const ds=diasUteis().filter(d=>dKey(d)!==dKey(l.vis.t));if(f.dia==null||!ds[Number(f.dia)])return err('lfe','Escolha o dia.');const d=ds[Number(f.dia)],obs=(f.lnd||'').trim();
+ visNova(){lfKeepD();const l=leadDe(S.sub.id),u=me(),f=S.lf||{};if(!l||!vivo(l)||l.dono.p!=='externo')return;const sem=!l.vis;const ex=u.perfil==='externo'&&meuLead(l,u),qu=u.perfil==='qualificador'&&l.sdr===u.id;if(!ex&&!qu)return toast('Só o externo e o qualificador do lead combinam o dia.');
+   const ds=diasUteis().filter(d=>sem||dKey(d)!==dKey(l.vis.t));if(sem&&!ex)return toast('Só o externo marca o dia desta visita.');if(f.dia==null||!ds[Number(f.dia)])return err('lfe','Escolha o dia.');const d=ds[Number(f.dia)],obs=(f.lnd||'').trim();
+   if(sem){agAdd(l.ext,d,l.id);l.vis={t:d,st:'ok',por:u.id,obs};l.prox={txt:'Nova visita',d};lh(l,'data','Combinou com o cliente: '+diaLongo(d)+(obs?': '+obs:''));log('Marcou a nova visita do lead '+l.nome+' para '+dm(d));S.lAc=null;S.lf={};return recibo('Visita marcada',[l.nome,'Dia: '+diaLongo(d),'Já está na sua agenda'])}
    agTira(l.id);agAdd(l.ext,d,l.id);l.vis={t:d,st:ex?'ext':'prop',por:u.id,obs};l.prox={txt:'Visita do externo',d};lh(l,'data',(ex?'Sugeriu ':'Propôs ')+diaLongo(d)+(obs?': '+obs:''));log((ex?'Sugeriu':'Propôs')+' outro dia de visita para o lead '+l.nome+': '+dm(d));
    S.lAc=null;S.lf={};recibo(ex?'Outro dia sugerido':'Outro dia proposto',[l.nome,'Dia: '+diaLongo(d),ex?'O qualificador confirma com o cliente e aceita':'O externo confirma ou sugere outro'])},
  virarLead(v){const u=me();if(u.perfil!=='qualificador')return;const c=S.cli.find(x=>x.id===v);if(!c)return;if((S.leads||[]).some(l=>l.cliId===c.id&&vivo(l)))return toast('Esse cliente já é lead.');
@@ -1571,7 +1642,7 @@ const A={
    if(!rng.includes(i))return toast('Essa etapa não é do seu perfil.');if(vendeu(l)){A.leadAbrir(id);S.lAc='etapa';return}
    if(l.et===0&&i===2)setEt(l,1);setEt(l,i);log('Moveu o lead '+l.nome+' para '+ET[i]);toast(l.nome+' → '+ET[i])},
  lVenda(){lfKeep();const l=leadDe(S.sub.id),f=S.lf,w=l.venda||{};if(!meuLead(l,me())||l.per)return toast('Esse lead está com outra pessoa.');if(!l.cliId)return err('lfe','Cadastre o cliente antes de concluir a venda.');if(/-/.test(f.lvv||''))return err('lfe','O valor da venda não pode ser negativo.');const valor=valN(f.lvv);if(!valor)return err('lfe','Digite o valor da venda.');if(!/^\d{4}-\d\d$/.test(f.lvm||''))return err('lfe','Escolha o mês do fechamento.');if((f.vst||w.st)==='Faturado'&&!(f.vpag||w.pag))return err('lfe','Venda faturada: escolha a forma de pagamento.');
-   l.venda={valor,ped:(f.lvp||'').trim(),mes:f.lvm,st:f.vst||w.st||VST[0],pag:f.vpag||w.pag||'',pos:f.vpos||w.pos||VPOS[0],uid:w.uid||me().id,t:w.t||now()};const canc=l.venda.st==='Cancelado';if(!canc&&l.venda.pos!=='Feito')l.venda.posD=w.posD||now()+7*864e5;if(canc){if(l.et===6){lh(l,'etapa',ET[6]+' → '+ET[3]+': venda cancelada');l.et=3;l.at=now()}l.tF=null}else{if(l.et!==6)setEt(l,6);l.tF=l.tF||now();l.prox=null}
+   l.venda={valor,ped:(f.lvp||'').trim(),mes:f.lvm,st:f.vst||w.st||VST[0],pag:f.vpag||w.pag||'',pos:f.vpos||w.pos||VPOS[0],uid:w.uid||me().id,t:w.t||now()};const canc=l.venda.st==='Cancelado';if(!canc&&l.venda.pos!=='Feito')l.venda.posD=w.posD||(()=>{const d=new Date(now()+7*864e5);d.setHours(12,0,0,0);while(!ehUtil(d))d.setDate(d.getDate()+1);return d.getTime()})();if(canc){if(l.et===6){lh(l,'etapa',ET[6]+' → '+ET[3]+': venda cancelada');l.et=3;l.at=now()}l.tF=null}else{if(l.et!==6)setEt(l,6);l.tF=l.tF||now();l.prox=null}
    lh(l,'venda',l.venda.st+': '+brl(valor)+(l.venda.ped?' · pedido '+l.venda.ped:''));log((canc?'Cancelou':'Registrou')+' a venda do lead '+l.nome+' ('+l.venda.st+')');S.lAc=null;S.lf={};recibo(canc?'Venda cancelada':w.valor?'Venda alterada':'Venda registrada',canc?[l.nome,brl(valor)+' · '+mesN(l.venda.mes),'O lead voltou para '+ET[l.et]+' e continua com você']:[l.nome,brl(valor)+' · '+mesN(l.venda.mes),l.venda.st,fechConf(l)?'Compra já confirmada no BI':'Fechado no painel quando a compra aparecer no BI'])},
  kbF(v){S.kbF=v;KBX=null;lastKey=null},
  gfP(v){S.gfP=v},gfF(v){S.gfF=v},gfEt(v){S.gfEt=String(S.gfEt)===v?null:v},
@@ -1580,7 +1651,7 @@ const A={
    if(vendeu(l)){A.leadAbrir(id);S.lAc='etapa';return toast('Este lead tem venda registrada. Mudar a etapa desfaz a venda.')}
     setEt(l,ni);log('Moveu o lead '+l.nome+' para '+ET[ni]);toast(l.nome+' → '+ET[ni])},
  leadSalvar(){lfKeep();const f=S.lf;const nome=(f.ln_nome||'').trim(),cid=(f.ln_cid||'').trim();if(nome.length<3)return err('lfe','Digite o nome da empresa.');if(cid.length<2)return err('lfe','Digite a cidade.');if(!f.fil)return err('lfe','Escolha a filial.');const tl=foneL(f.ln_tel);if((f.ln_tel||'').trim()&&(tl.length<10||tl.length>11))return err('lfe','Digite o telefone com DDD.');
-    const ass=[nome,cid,tl].map(semAc).join('|');if(f.dupA!==ass){const r=repetido(nome,cid,f.ln_tel);f.dup=r;f.dupA=ass;if(r)return}
+    const ass=[nome,cid,tl].map(semAc).join('|');if(f.dupA!==ass){const r=repetido(nome,cid,f.ln_tel,me().filiais||[]);f.dup=r;f.dupA=ass;if(r)return}
    const u=me();const l={id:'L'+now(),fict:false,nome,fant:nome,cidade:cid,fil:f.fil,contato:(f.ln_con||'').trim(),tel:(f.ln_tel||'').trim(),seg:(f.ln_seg||'').trim(),origem:f.origem||'Outro',pot:Number(String(f.ln_pot||'').replace(/\D/g,''))||0,et:0,etMax:0,per:null,obj:'',novo:false,prox:{txt:'Primeira ligação',d:hoje0()},sdr:u.id,dono:{p:'qualificador',u:u.id},cri:now(),at:now(),hist:[]};
    lh(l,'criou','Lead criado ('+l.origem+')');S.leads=S.leads||[];S.leads.push(l);log('Criou o lead '+nome);S.sub={k:'lead',id:l.id};S.lAc=null;S.lf={};toast('Lead criado em Prospecção.')},
  lContato(){lfKeep();const l=leadDe(S.sub.id);const f=S.lf;const txt=(f.lct||'').trim(),px=(f.lpx||'').trim(),pd=f.lpd||'';if(!f.canal)return err('lfe','Escolha o canal do contato.');if(txt.length<3)return err('lfe','Escreva o que foi conversado.');if(px&&!pd)return err('lfe','Escolha a data da próxima ação.');if(pd&&!px)return err('lfe','Escreva qual é a próxima ação.');if(pd&&pd<dISO(0))return err('lfe','A próxima ação precisa ser de hoje em diante.');if(!px&&!vendeu(l)&&!(f.et!=null&&Number(f.et)===6))return err('lfe','Marque a próxima ação: o que fazer e quando. Assim o lead não fica esquecido.');
@@ -1608,6 +1679,17 @@ const A={
  lReat(){const l=leadDe(S.sub.id);const ru=S.lf.ru;if(!ru)return err('lfe','Escolha a pessoa.');const p=l.dono.p;const de=uname(l.dono.u);
    if(p==='externo'){agTira(l.id);if(l.vis&&l.vis.t>=hoje0())agAdd(ru,l.vis.t,l.id)}passa(l,p,ru,'troca feita pelo gestor (antes: '+de+')');S.lAc=null;S.lf={};recibo('Responsável trocado',[l.nome,de+' → '+uname(ru)])},
  lr(v){S.obs=val('obs');S.lr=S.lr||{};const i=v.indexOf('|');S.lr[v.slice(0,i)]=v.slice(i+1)},
+ impModelo(){xlsxLib().then(X=>{const ws=X.utils.aoa_to_sheet([IMPC.map(c=>c[1]),['Transportes Exemplo Ltda','Passo Fundo','','(54) 99999-0000','','João, compras','Transportadora','5000','Indicação','Frota de 10 caminhões']]);ws['!cols']=[30,16,14,16,18,18,16,18,16,30].map(w=>({wch:w}));const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,'Clientes sugeridos');X.writeFile(wb,'modelo-clientes-sugeridos.xlsx')}).catch(()=>toast('Sem internet para gerar a planilha.'));return 1},
+ impFora(){if(!IMP)return 1;const fora=IMP.rows.filter(r=>r.err.length||r.av.length);xlsxLib().then(X=>{const ws=X.utils.aoa_to_sheet([['Linha','Empresa','Cidade','Filial','Motivo'],...fora.map(r=>[r.n,r.nome,r.cidade,r.fil||r.filT,(r.err.length?r.err:r.av).join('; ')])]);ws['!cols']=[7,32,18,16,60].map(w=>({wch:w}));const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,'Ficaram fora');X.writeFile(wb,'importacao-linhas-fora-'+dKey(now())+'.xlsx')}).catch(()=>toast('Sem internet para gerar a planilha.'));return 1},
+ impCola(){const e=document.getElementById('impTx');const tx=(e&&e.value||'').trim();if(!tx)return toast('Cole as linhas copiadas do Excel.');const sep=tx.includes('\t')?'\t':tx.includes(';')?';':',';impMonta(tx.split(/\r?\n/).map(l=>l.split(sep)),'linhas coladas')},
+ impLimpa(){IMP=null},
+ impFil(v){if(IMPF!==v)IMP=null;IMPF=v},
+ impOk(){const u=me();if(!IMP||u.perfil!=='ti')return;const ok=IMP.rows.filter(r=>!r.err.length&&!r.av.length&&r.q);if(!ok.length)return toast('Nenhuma linha pronta para importar.');S.leads=S.leads||[];const t0=now();
+   ok.forEach((r,i)=>{const og=ORIG.find(o=>semAc(o)===semAc(r.origem))||'Lista importada';const l={id:'L'+(t0+i),nome:r.nome,fant:r.nome,cidade:r.cidade,fil:r.fil,contato:r.contato,tel:r.tel,seg:r.seg,origem:og,pot:Math.round(r.pot)||0,et:0,etMax:0,per:null,obj:'',novo:true,prox:{txt:'Primeira ligação',d:hoje0()},sdr:r.q,dono:{p:'qualificador',u:r.q},cri:t0,at:t0,hist:[]};if(r.cnpj)l.cnpj=r.cnpj;
+     lh(l,'criou','Lead importado pelo TI ('+IMP.arq+', linha '+r.n+')'+(r.obs?': '+r.obs:''));S.leads.push(l)});
+   const pf={};for(const r of ok)pf[r.fil]=(pf[r.fil]||0)+1;const fora=IMP.rows.length-ok.length;
+   log('Importou '+pl(ok.length,'lead','leads')+' de '+IMP.arq+': '+Object.entries(pf).map(([f,n])=>f+' '+n).join(', ')+(fora?' ('+fora+' linhas ficaram fora)':''));IMP=null;
+   recibo('Leads importados',[pl(ok.length,'lead criado','leads criados')+' em Prospecção',...Object.entries(pf).map(([f,n])=>f+': '+n),fora?pl(fora,'linha ficou fora','linhas ficaram fora')+' (erro ou repetida)':''])},
  lExcel(){const u=me();const L=fvDe(u)==='lista'?crmLista(u):gfLista(u).L;const d=t=>t?new Date(t).toLocaleDateString('pt-BR'):'';
    const R=[['Lead','Cidade','Filial','Origem','Potencial mensal (R$)','Etapa','Situação','Com quem está','Analista','Externo','Vendedor interno','Criado','Última atualização','Próxima ação','Data da próxima ação','Motivo da perda','Objeção','Código FOCCO','1ª compra (BI)','Valor da venda (R$)','Mês da venda','Pedido ou nota','Situação da venda']];
    for(const l of L)R.push([l.nome,l.cidade,l.fil,l.origem,l.pot||'',ET[l.et],l.per?'Perdido':fechConf(l)?'Fechado (compra no BI)':l.et===6?'Aguardando compra no BI':'Em andamento',uname(l.dono.u)+' ('+l.dono.p+')',l.sdr?uname(l.sdr):'',l.ext?uname(l.ext):'',l.int?uname(l.int):'',d(l.cri),d(l.atu),l.prox?l.prox.txt:'',l.prox?d(l.prox.d):'',l.per?l.per.mot:'',l.obj||'',l.cod||'',d(compraLead(l)),l.venda?l.venda.valor:'',l.venda?l.venda.mes:'',l.venda?l.venda.ped:'',l.venda?l.venda.st:'']);
