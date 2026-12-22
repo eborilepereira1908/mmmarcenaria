@@ -116,6 +116,9 @@ input,textarea,select{width:100%;min-height:48px;border:0;border-radius:8px;padd
 textarea{min-height:120px;padding:12px 14px;line-height:1.45;resize:none;font-size:16px}
 input::placeholder,textarea::placeholder{color:#8a8a88}
 input:disabled{background:var(--b3);color:var(--mut)}
+/* senha com botão de mostrar/ocultar (o olho do próprio Edge sai para não ficarem dois) */
+.sen{position:relative}.sen input{padding-right:56px}.sen input::-ms-reveal,.sen input::-ms-clear{display:none}
+.olho{position:absolute;top:0;right:0;width:48px;height:100%;min-height:48px;display:grid;place-items:center;padding:0;border:0;border-radius:8px;background:none;color:#c9d3ea;cursor:pointer}.olho:hover{color:#fff}.olho svg{width:22px;height:22px}
 #q{background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' fill='none' stroke='%235b5b5b' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='8' cy='8' r='6'/%3E%3Cpath d='M12.5 12.5 17 17'/%3E%3C/svg%3E") no-repeat 12px center;color:#1d1d1b;font-weight:600;padding-left:38px}
 #q::placeholder{color:#5b5b5b}
 .aud{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -416,6 +419,8 @@ equipe:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><ci
 agenda:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M8 3v4"/><path d="M16 3v4"/><path d="m9 15 2 2 4-4"/>',
 aprov:'<circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16.5 9.5"/>',
 };
+const OLHO=on=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'+(on?'<path d="M4 20L20 4"/>':'')+'</svg>';
+const senha=(id,x)=>`<div class="sen"><input id="${id}" type="password" autocapitalize="none" spellcheck="false" ${x}><button class="olho" type="button" data-a="verS" data-v="${id}" aria-label="Mostrar senha" title="Mostrar senha">${OLHO(0)}</button></div>`;
 const TABS={externo:[['viagem','Viagem'],['clientes','Clientes'],['rotas','Rotas'],['hist','Histórico']],gestor:[['equipe','Equipe'],['agenda','Agenda'],['aprov','Aprovações'],['rel','Relatórios']],analista:[['painel','Painel'],['viagens','Viagens'],['clientes','Clientes'],['rel','Relatórios']],ti:[['usu','Usuários'],['fil','Filiais'],['gps','Dados'],['aud','Auditoria'],['apa','Aparelhos']]};
 const PERFIL={externo:'Externo',gestor:'Gestor',analista:'ADM Analista',ti:'ADM TI'};
 const MULTI=p=>p==='analista'||p==='gestor';
@@ -501,7 +506,7 @@ return `<div class="sb"><span>${hm(now())}</span><span>4G ▮▮▮</span></div>
 <p class="st" style="--i:2">Viagens, visitas e clientes em poucos toques.</p>
 <div class="card vidro st" style="--i:3">
 <label class="lbl" for="lu">Usuário</label><input id="lu" autocomplete="off" autocapitalize="none" placeholder="código do representante" value="${esc(((S.users.find(x=>x.login===S.pre)||{}).rep)||S.pre||'')}">
-<label class="lbl" for="lp">Senha</label><input id="lp" type="password" placeholder="••••">
+<label class="lbl" for="lp">Senha</label>${senha('lp','autocomplete="current-password" placeholder="••••"')}
 <div class="err" id="le">${esc(saidaTI)}</div>
 <button class="big navy" data-a="entrar">Entrar</button></div>
 <div class="s dica st" style="--i:4">Externo entra com o código de representante. No primeiro acesso, use a senha provisória que o TI passou.<br>Dados fictícios de demonstração.</div></div>`}
@@ -509,8 +514,8 @@ function vTroca(){return `<div class="sb"><span>${hm(now())}</span><span>4G ▮�
 <div class="login"><div class="logo"><b>Primeiro acesso</b><span>Crie sua senha para continuar</span></div>
 <div class="card" style="gap:10px;padding:18px">
 <div class="s">Mínimo de 8 caracteres, com letra maiúscula, letra minúscula, número e caractere especial (ex.: @ # ! $ %).</div>
-<label class="lbl" for="n1">Nova senha</label><input id="n1" type="password" autocomplete="new-password">
-<label class="lbl" for="n2">Repita a nova senha</label><input id="n2" type="password">
+<label class="lbl" for="n1">Nova senha</label>${senha('n1','autocomplete="new-password"')}
+<label class="lbl" for="n2">Repita a nova senha</label>${senha('n2','autocomplete="new-password"')}
 <div class="err" id="le"></div><button class="big navy" data-a="trocar">Salvar senha</button></div><button class="lnk" style="align-self:center" data-a="sair">Voltar ao login</button></div>`}
 
 /* agenda do dia que o gestor montou para o externo */
@@ -1122,6 +1127,8 @@ function xlsxLib(){if(window.XLSX)return Promise.resolve(window.XLSX);return new
 const tmp=()=>{const c='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<6;i++)s+=c[Math.floor(Math.random()*c.length)];return s};
 
 const A={
+ /* mostra ou esconde só este campo, sem redesenhar a tela (o que foi digitado fica) */
+ verS(id){const i=document.getElementById(id),b=i&&i.parentNode.querySelector('.olho');if(!b)return 1;const on=i.type==='password',p=i.selectionStart;i.type=on?'text':'password';b.innerHTML=OLHO(on);const r=on?'Ocultar senha':'Mostrar senha';b.setAttribute('aria-label',r);b.title=r;i.focus();try{i.setSelectionRange(p,p)}catch(e){}return 1},
  aceitar(){const c=document.getElementById('tck');if(!c||!c.checked)return err('te','Marque que leu e entendeu para continuar.');const u=me();u.aceite={v:TERMO_V,t:now()};S.audit.unshift({t:now(),quem:u.nome,txt:'Aceitou o termo de uso e privacidade (versão '+TERMO_V+')'})},
  termos(){S.sub={k:'termos'}},
  como(v){const u=S.users.find(x=>x.login===v);if(!u)return toast('Esse usuário não existe mais. Use "Recomeçar do zero".');if(me())A.sair();S.pre=v;setTimeout(()=>{const e=document.getElementById('lp');if(e)e.focus()},60)},
