@@ -2,6 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'sha256-V7+O+iZqRbNZ23Gf7QMMPIxHK9gc4LZgWCwH33/FXgo=' https://www.gstatic.com/firebasejs/ https://www.gstatic.com/recaptcha/ https://www.google.com/recaptcha/ https://cdnjs.cloudflare.com/ajax/libs/xlsx/; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">
 <title>Viagens Externos</title><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><meta name="robots" content="noindex,nofollow">
@@ -403,6 +404,11 @@ const now=()=>Date.now();
 const dKey=t=>{const d=new Date(t);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 const at=(dias,h,m)=>{const x=new Date();x.setDate(x.getDate()-dias);x.setHours(h,m,0,0);return x.getTime()};
 const hm=t=>new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+const dtl=ms=>new Date(ms-new Date(ms).getTimezoneOffset()*6e4).toISOString().slice(0,16);/* valor para <input type="datetime-local"> */
+const audNovo=()=>'a'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+/* este aparelho (navegador): cada um tem o próprio registro em Aparelhos */
+let APID='';try{APID=localStorage.getItem('vx-aparelho')||'';if(!APID){APID=audNovo();localStorage.setItem('vx-aparelho',APID)}}catch(e){APID=APID||audNovo()}
+function aparNome(){const a=navigator.userAgent||'';return (/iPhone|iPad/.test(a)?'iPhone ou iPad':/Android/.test(a)?'Android':/Windows/.test(a)?'Windows':/Mac/.test(a)?'Mac':'Aparelho')+' · '+(/Edg/.test(a)?'Edge':/SamsungBrowser/.test(a)?'Samsung Internet':/OPR\//.test(a)?'Opera':/Firefox|FxiOS/.test(a)?'Firefox':/Chrome|CriOS/.test(a)?'Chrome':/Safari/.test(a)?'Safari':'navegador')}
 const dm=t=>new Date(t).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});
 const dur=ms=>{const m=Math.max(0,Math.floor(ms/60000));return m<1?'menos de 1 min':m<60?m+' min':Math.floor(m/60)+'h'+String(m%60).padStart(2,'0')};
 const RES=['Venda','Orçamento','Visita técnica','Sem contato'];
@@ -461,20 +467,43 @@ function seed(){
     me:null,tab:null,sub:null,q:'',sheet:null,flt:'todas',per:'7'};
 }
 let S;
-try{S=JSON.parse(localStorage.getItem('viagens-externos-v3')||'null')}catch(e){S=null}
+S=null;try{for(const n of [1,2,3])localStorage.removeItem('viagens-externos-v'+n)}catch(e){}
 if(!S||S.v!==9)S=seed();
-S.sheet=null;S.retR=null;
+S.sheet=null;S.retR=null;S.ct=null;S.form=null;
+/* registros antigos sem número próprio */
+for(const d of S.dev||[])if(!d.id)d.id=d.uid+'~'+d.modelo;
+for(const t of S.trips)for(const v of t.visitas)if(v.aud&&!v.aud.id)v.aud.id=audNovo();for(const n of S.notas)if(n.aud&&!n.aud.id)n.aud.id=audNovo();
 /* cada aba guarda o próprio login (sessionStorage); os dados continuam compartilhados no navegador */
-{let ui=null;try{ui=JSON.parse(sessionStorage.getItem('vx-ui')||'null')}catch(e){}S.me=null;S.tab=null;S.sub=null;if(ui&&S.users.some(x=>x.id===ui.me)){S.me=ui.me;S.tab=ui.tab;S.sub=ui.sub}}
+const voltaUi=ui=>{S.me=ui.me;S.tab=ui.tab;S.sub=ui.sub&&!['usuEd','cart','campEd','lancEd'].includes(ui.sub.k)?ui.sub:null;S.ras=ui.ras||null;if(S.sub&&S.sub.k==='visita'&&S.ras){S.res=S.ras.res;S.obs=S.ras.obs}};
+let UI0=null;try{UI0=JSON.parse(sessionStorage.getItem('vx-ui')||'null')}catch(e){}S.me=null;S.tab=null;S.sub=null;
 const DADOS=['agenda','agEnv','audit','camp','cli','compras','dev','fil','gpsMin','lanc','notas','pAud','ret','rotas','trips','users','v'];
 window.addEventListener('storage',e=>{if(window.__fbp)return;if(e.key!=='viagens-externos-v3'||!e.newValue)return;let n;try{n=JSON.parse(e.newValue)}catch(x){return}if(!n||n.v!==S.v)return;
   for(const k of DADOS){if(k in n)S[k]=n[k];else delete S[k]}if(S.me&&!S.users.some(x=>x.id===S.me)){S.me=null;S.tab=null;S.sub=null}
   const a=document.activeElement;if(S.sheet||a&&/INPUT|TEXTAREA/.test(a.tagName))return;try{keepTxt();keep()}catch(x){}render()});
-setTimeout(()=>{descarte();save()},0);
+
 let saveAvisou=false;
-const save=()=>{setTimeout(()=>window.__fbp&&window.__fbp(),0);if(S.me){const d=S.dev.find(x=>x.uid===S.me);if(d&&d.ativo)d.ult=now()}try{sessionStorage.setItem('vx-ui',JSON.stringify({me:S.me,tab:S.tab,sub:S.sub}))}catch(e){}const grava=()=>localStorage.setItem('viagens-externos-v3',JSON.stringify(S.sheet&&S.sheet.senha?Object.assign({},S,{sheet:null}):S));try{grava()}catch(e){if(!/quota/i.test(e&&e.name||''))return;
-  const com=S.notas.filter(n=>n.aud).map(n=>[n.t,n]).concat(S.trips.flatMap(t=>t.visitas).filter(v=>v.aud).map(v=>[v.sai||v.ent,v])).sort((a,b)=>a[0]-b[0]);
-  for(const [,x] of com){x.aud=null;try{grava();if(!saveAvisou){saveAvisou=true;toast('A memória deste navegador encheu: os áudios mais antigos foram apagados.')}return}catch(e2){}}}};
+const grava=()=>{};
+const save=()=>{setTimeout(()=>window.__fbp&&window.__fbp(),0);if(FB.abre)return;if(S.me){const d=meuDev();if(d&&d.ativo&&now()-d.ult>3e5)d.ult=now();rasGuarda()}try{sessionStorage.setItem('vx-ui',JSON.stringify({me:S.me,tab:S.tab,sub:S.sub,ras:S.ras||null}))}catch(e){}grava()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&S.me)save()});
+const meuDev=()=>(S.dev||[]).find(d=>d.id===S.me+'~'+APID);
+/* rascunho da visita aberta: texto, resultado e áudio voltam quando a pessoa sai da tela e entra de novo */
+const rasK=()=>{const t=S.me&&ativa(S.me),v=t&&aberta(t);return v?t.id+'|'+v.ent:''};let RASA=null;
+function rasGuarda(){if(!S.sub||S.sub.k!=='visita')return;const k=rasK();if(!k)return;const o=document.getElementById('obs');if(o)S.obs=o.value;S.ras={k,res:S.res||'',obs:S.obs||''};RASA={k,aud:DA}}
+/* áudios: o arquivo pode estar aqui (src) ou só no servidor, e aí é buscado quando alguém toca em Ouvir */
+const AUDC=new Map(),aSrc=a=>a&&(a.src||AUDC.get(a.id))||'';
+async function audSrc(a){const s=aSrc(a);if(s)return s;if(!window.__audBusca)throw Object.assign(new Error('sem áudio'),{pt:'Este áudio não está guardado neste aparelho.'});const r=await window.__audBusca(a.id);AUDC.set(a.id,r);return r}
+const audTag=(a,st)=>aSrc(a)?`<audio controls preload="metadata" data-aid="${esc(a.id)}"${st?` style="${st}"`:''} src="${esc(aSrc(a))}"></audio>`:window.__audBusca?`<button class="mic" data-a="audAbre" data-v="${esc(a.id)}">▶ Ouvir áudio${a.dur?' ('+mmss(a.dur)+')':''}</button>`:'<span class="s">O áudio não está guardado neste aparelho.</span>';
+const todosAud=()=>S.trips.flatMap(t=>t.visitas).concat(S.notas).map(x=>x.aud).filter(Boolean);
+/* localização: só do externo, com a viagem aberta e o app na tela. Guarda a última posição e a de cada check-in e check-out. */
+const GPS={st:'',ult:0};
+const gpsTxt=()=>{const t=S.me&&ativa(S.me);return GPS.st==='negado'?'Localização bloqueada: libere nas configurações do navegador':GPS.st==='sem'?'Este aparelho não informa a localização':t&&t.pos?'Posição gravada às '+hm(t.pos.t)+' · a cada '+S.gpsMin+' min com o app na tela':GPS.st==='falha'?'Não foi possível pegar a posição agora':'Procurando a sua posição…'};
+const gpsMostra=()=>document.querySelectorAll('[data-gps]').forEach(e=>{e.textContent=gpsTxt()});
+function gpsPega(fn){const u=me(),t0=u&&u.perfil==='externo'&&ativa(u.id);if(!t0)return;GPS.ult=now();if(!navigator.geolocation){GPS.st='sem';gpsMostra();return}
+  navigator.geolocation.getCurrentPosition(p=>{GPS.st='ok';const t=S.trips.find(x=>x.id===t0.id);if(!t||t.fim||!S.me)return;const q={la:+p.coords.latitude.toFixed(5),lo:+p.coords.longitude.toFixed(5),ac:Math.round(p.coords.accuracy||0),t:now()};t.pos=q;if(fn)fn(t,q);save();gpsMostra()},
+    e=>{GPS.st=e&&e.code===1?'negado':'falha';gpsMostra()},{enableHighAccuracy:true,timeout:20000,maximumAge:60000})}
+setInterval(()=>{if(!document.hidden&&S.me&&GPS.st!=='negado'&&now()-GPS.ult>=S.gpsMin*6e4-5000)gpsPega()},30000);
+const posTxt=t=>t.pos?'Última posição '+(dKey(t.pos.t)===dKey(now())?'':'em '+dm(t.pos.t)+' ')+'às '+hm(t.pos.t):'Sem posição gravada nesta viagem';
+const posLink=(p,tx)=>`<a class="lnk" style="align-self:flex-start;padding:6px 0" href="https://www.google.com/maps/search/?api=1&query=${p.la},${p.lo}" target="_blank" rel="noopener">${tx}</a>`;
 const me=()=>S.users.find(u=>u.id===S.me);
 const agendaDe=(uid,t)=>(S.agenda||{})[uid+'|'+dKey(t)]||[];
 /* rascunho da agenda do gestor: só vai para o externo quando ele toca em Salvar */
@@ -490,14 +519,20 @@ const pl=(n,um,varios)=>fmt(n)+' '+(n===1?um:varios);
 let toastT;
 function toast(msg){setTimeout(()=>showToast(msg),0)}
 /* comprovante de envio: env=true enviado ao servidor; false = guardado no celular até a internet voltar */
-function recibo(titulo,linhas,env=true,nota=''){S.sheet={ok:1,titulo,linhas:linhas.filter(Boolean),env,t:now(),nota:nota||(me()&&me().perfil==='externo'?'Já aparece para o seu gestor.':'')}}
+function recibo(titulo,linhas,env=true,nota=''){S.sheet={ok:1,n:window.__envN?window.__envN():0,titulo,linhas:linhas.filter(Boolean),env,t:now(),nota:nota||(me()&&me().perfil==='externo'?'Já aparece para o seu gestor.':'')}}
 function showToast(msg){const a=document.getElementById('app');const old=a.querySelector('.toast');if(old)old.remove();const d=document.createElement('div');d.className='toast';d.textContent=msg;a.appendChild(d);clearTimeout(toastT);toastT=setTimeout(()=>d.remove(),2600)}
-function log(txt){const e={t:now(),quem:me().nome,txt};if(S.online||me().perfil!=='externo')S.audit.unshift(e);else S.pAud.push(e)}
+/* a auditoria guarda o número do usuário, não o nome: «u1» vira nome e ‹u1› vira login só na hora de mostrar.
+   Assim, quando alguém é excluído, o nome some daqui também, sem ninguém mexer nos registros. */
+const nU=x=>'«'+(x.id||x)+'»',lU=x=>'‹'+(x.id||x)+'›';
+const audTx=s=>String(s).replace(/«([^»]*)»/g,(_,i)=>uname(i)).replace(/‹([^›]*)›/g,(_,i)=>(S.users.find(u=>u.id===i)||{}).login||'usuário removido');
+const quemDe=a=>a.quem||uname(a.uid);
+function log(txt){const e={t:now(),uid:S.me,txt};if(S.online||me().perfil!=='externo')S.audit.unshift(e);else S.pAud.push(e)}
 
 /* ---------- pendências (fila offline) ---------- */
-function pend(uid){const out=[];for(const t of S.trips.filter(t=>t.uid===uid)){if(!t.env)out.push('Início da viagem de '+dm(t.ini));for(const v of t.visitas){if(!v.env)out.push('Check-in em '+cname(v.cid));if(v.sai&&!v.saiEnv)out.push('Check-out em '+cname(v.cid))}if(t.fim&&!t.fimEnv)out.push('Encerramento da viagem')}for(const n of S.notas)if(n.uid===uid&&!n.env)out.push('Observação em '+cname(n.cid));return out}
+const rede=()=>window.__pend?navigator.onLine!==false:S.online;
+function pend(uid){if(window.__pend)return window.__pend();const out=[];for(const t of S.trips.filter(t=>t.uid===uid)){if(!t.env)out.push('Início da viagem de '+dm(t.ini));for(const v of t.visitas){if(!v.env)out.push('Check-in em '+cname(v.cid));if(v.sai&&!v.saiEnv)out.push('Check-out em '+cname(v.cid))}if(t.fim&&!t.fimEnv)out.push('Encerramento da viagem')}for(const n of S.notas)if(n.uid===uid&&!n.env)out.push('Observação em '+cname(n.cid));return out}
 let syncing=false;
-function sincronizar(){if(!S.online||syncing)return;const u=me();const lista=u?pend(u.id):[];if(!lista.length)return;syncing=true;render();
+function sincronizar(){if(window.__pend||!S.online||syncing)return;const u=me();const lista=u?pend(u.id):[];if(!lista.length)return;syncing=true;render();
   setTimeout(()=>{if(!S.online){syncing=false;render();return}for(const t of S.trips.filter(t=>t.uid===u.id)){t.env=true;if(t.fim)t.fimEnv=true;for(const v of t.visitas){v.env=true;if(v.sai)v.saiEnv=true}}for(const n of S.notas)if(n.uid===u.id)n.env=true;S.audit=S.pAud.reverse().concat(S.audit);S.pAud=[];syncing=false;if(!S.sheet)recibo('Tudo enviado',lista);else toast('Tudo enviado para o servidor.');save();render()},1400)}
 
 /* ---------- telas ---------- */
@@ -540,10 +575,10 @@ function vViagem(u){const t=ativa(u.id);
   if(!t){const ult=S.trips.filter(x=>x.uid===u.id&&x.fim).sort((a,b)=>b.fim-a.fim)[0];
     const h=new Date().getHours();return `<h2>${h<12?'Bom dia':h<18?'Boa tarde':'Boa noite'}, ${esc(u.nome.split(' ')[0])}</h2>${avisosExt(u)}<div class="card"><div class="t">Nenhuma viagem em andamento</div><div class="s">${ult?'Última: '+dm(ult.ini)+' · '+pl(ult.visitas.length,'visita','visitas'):'Você ainda não fez viagens.'}</div></div>
     <button class="big" style="min-height:96px;font-size:20px" data-a="sIni">Iniciar viagem</button>
-    <div class="s" style="text-align:center">O GPS liga sozinho durante a viagem.</div>${resCard(u)}${campCard(u)}${metaExt(u)}${agCard(u)}`}
+    <div class="s" style="text-align:center">Durante a viagem, o app grava a sua localização enquanto estiver aberto na tela.</div>${resCard(u)}${campCard(u)}${metaExt(u)}${agCard(u)}`}
   const v=aberta(t);const fin=t.visitas.filter(x=>x.sai).length;
   return `${avisosExt(u)}<div class="card" style="background:#002479;color:#fff"><div class="row"><span class="tag tg">Em viagem</span><span style="font-size:13px;font-weight:700">desde ${hm(t.ini)}</span></div>
-  <div style="font-size:28px;font-weight:900" data-dt="${t.ini}">${dur(now()-t.ini)}</div><div style="font-size:13px;font-weight:600;opacity:.85">GPS ativo a cada ${S.gpsMin} min</div></div>
+  <div style="font-size:28px;font-weight:900" data-dt="${t.ini}">${dur(now()-t.ini)}</div><div style="font-size:13px;font-weight:600;opacity:.85" data-gps>${esc(gpsTxt())}</div></div>
   <div class="kpis"><div class="kpi"><b>${fin}</b><span>visitas</span></div><div class="kpi"><b>${v?1:0}</b><span>em aberto</span></div><div class="kpi"><b>${pend(u.id).length}</b><span>a enviar</span></div></div>${metaExt(u)}
   ${v?`<button class="card tap" data-a="go" data-v="visita"><span class="tag ty" style="align-self:flex-start">Check-in aberto</span><span class="t">${esc(cname(v.cid))}</span><span class="s">Entrou às ${hm(v.ent)} · toque para fazer o check-out</span></button>
   <button class="big green" data-a="go" data-v="visita">Fazer check-out</button>`:`<button class="big" style="min-height:80px;font-size:19px" data-a="ciEsc">Fazer check-in</button>`}${agCard(u)}
@@ -662,7 +697,7 @@ function vClientes(u){const t=u.perfil==='externo'&&ativa(u.id);const aviso=u.pe
 /* ---------- ficha do cliente ---------- */
 function audBox(){
   if(REC)return `<div class="aud rec" role="status"><span class="dot" aria-hidden="true"></span><b id="recT">Gravando ${mmss(now()-REC.ini)}</b><button class="mic stop" data-a="parar">Parar</button></div>`;
-  if(DA)return `<div class="aud"><audio controls src="${esc(DA.src)}"></audio><button class="lnk" data-a="audDel">Remover áudio</button></div>${iaBox(DA,'DA')}`;
+  if(DA)return `<div class="aud">${audTag(DA)}<button class="lnk" data-a="audDel">Remover áudio</button></div>${iaBox(DA,'DA')}`;
   return `<div class="aud"><button class="mic" data-a="gravar">${MIC}Gravar áudio</button><label class="mic">Enviar áudio<input type="file" accept="audio/*" id="audF" class="vh"></label></div><div class="s">Grava até 1 minuto, ou envie um áudio do celular de até 600 KB.</div><div class="avg">Grave só o seu relato. Não grave o cliente sem avisar e ter a concordância dele.</div>`}
 /* ---------- resumo do áudio por IA: só o site tem o servidor (window.__iaAud, em firebase-sync.js) ----------
    a.ia = {tr: o que foi dito, r: resumo, c: [combinados], d: o que não ficou claro, t} fica junto do áudio e some com ele.
@@ -679,9 +714,9 @@ function iaMuda(k,fn){const a=audDe(k);if(a)fn(a)}
 const IAP=new Set('hoje amanhã segunda terça quarta quinta sexta sábado domingo semana mês janeiro fevereiro março abril maio junho julho agosto setembro outubro novembro dezembro dois duas três quatro cinco seis sete oito nove dez onze doze treze quatorze catorze quinze dezesseis dezessete dezoito dezenove vinte trinta quarenta cinquenta sessenta setenta oitenta noventa cem cento duzentos trezentos quatrocentos quinhentos seiscentos setecentos oitocentos novecentos mil milhão milhões meia dúzia reais'.split(' '));
 function iaMarca(t){t=String(t);let o='',p=0;for(const m of t.matchAll(/\[inaudível\]|(?:R\$\s*)?\d(?:[\d.,:\/]*\d)?(?:\s*(?:%|(?:mil|reais|horas?|h|dias?|semanas?|mês|meses|peças?|unidades?|caixas?|pares)(?!\p{L})))?|\p{L}+/giu)){if(/^\p{L}+$/u.test(m[0])&&!IAP.has(m[0].toLowerCase()))continue;o+=esc(t.slice(p,m.index))+'<mark>'+esc(m[0])+'</mark>';p=m.index+m[0].length}return o+esc(t.slice(p))}
 const iaNum=i=>{const f=s=>(String(s).match(/\d[\d.,:/]*/g)||[]).map(x=>x.replace(/\D/g,''));const d=new Set(f(i.tr));return [...new Set(f(i.r+' '+(i.c||[]).join(' ')))].filter(x=>!d.has(x))};
-function iaBox(a,k){if(IAC.has(a.src))return '<div class="iab" role="status"><b>Ouvindo e resumindo o áudio…</b><span class="s">Pode levar até 1 minuto.</span></div>';
+function iaBox(a,k){if(IAC.has(a.id))return '<div class="iab" role="status"><b>Ouvindo e resumindo o áudio…</b><span class="s">Pode levar até 1 minuto.</span></div>';
   const i=a.ia;if(!i)return '<div class="chips"><button class="chip" data-a="resAud" data-v="'+esc(k)+'">Resumir áudio</button></div>';
-  const dono=iaDono(k),ed=dono&&IAE.get(a.src),K=esc(k),bt=(ac,t,on)=>'<button class="chip'+(on?' on':'')+'" data-a="'+ac+'" data-v="'+K+'">'+t+'</button>';
+  const dono=iaDono(k),ed=dono&&IAE.get(a.id),K=esc(k),bt=(ac,t,on)=>'<button class="chip'+(on?' on':'')+'" data-a="'+ac+'" data-v="'+K+'">'+t+'</button>';
   const cab='<div class="iab"><span class="row"><b>Resumo do áudio</b><span class="tag '+(i.cf?'tg">Conferido':'ty">Não conferido')+'</span></span>';
   if(ed)return cab+'<label class="s" for="iaT'+K+'">O que foi dito</label><textarea id="iaT'+K+'" data-iae="tr" data-k="'+K+'">'+esc(ed.tr)+'</textarea><label class="s" for="iaR'+K+'">Resumo</label><textarea id="iaR'+K+'" data-iae="r" data-k="'+K+'">'+esc(ed.r)+'</textarea><span class="neg iaw" role="status" style="white-space:normal">'+esc(iaAv({tr:ed.tr,r:ed.r}))+'</span><div class="chips">'+bt('iaSalva','Salvar correção',1)+bt('iaCan','Cancelar')+'</div></div>';
   const nn=iaAv(i),aberto=dono&&!i.cf;
@@ -689,17 +724,17 @@ function iaBox(a,k){if(IAC.has(a.src))return '<div class="iab" role="status"><b>
     +(aberto?'<b>O que foi dito</b><span class="dito">'+iaMarca(i.tr)+'</span>':'<details><summary>Ver o que foi dito</summary><span>'+iaMarca(i.tr)+'</span></details>')
     +'<span class="s">'+(i.ed?'Feito por IA e corrigido por quem gravou. ':'Feito por IA. ')+(i.cf?'Conferido por '+esc(uname(i.cf.u))+' em '+dm(i.cf.t)+' às '+hm(i.cf.t)+'.':dono?'Ouça o áudio e compare com o texto, principalmente o que está destacado.':'Quem gravou ainda não conferiu. Ouça o áudio antes de usar.')+'</span>'
     +(dono?'<div class="chips">'+(i.cf?(k==='DA'?bt('usaRes','Usar na observação',1):''):bt('iaOk','Ouvi e está certo',1))+bt('iaEd','Corrigir')+(i.cf||i.ed?'':bt('resAud','Resumir de novo'))+'</div>':'')+'</div>'}
-document.addEventListener('input',e=>{const c=e.target.dataset&&e.target.dataset.iae;if(!c)return;const a=audDe(e.target.dataset.k),d=a&&IAE.get(a.src);if(!d)return;d[c]=e.target.value;const w=e.target.closest('.iab').querySelector('.iaw');if(w)w.textContent=iaAv(d)});
-async function resumeAud(k){const a=audDe(k);if(!a||me().perfil==='externo'&&!iaDono(k)||IAC.has(a.src)||a.ia&&(!iaDono(k)||a.ia.cf||a.ia.ed))return;if(!S.online||navigator.onLine===false)return toast('Sem internet: resuma o áudio quando a conexão voltar.');
+document.addEventListener('input',e=>{const c=e.target.dataset&&e.target.dataset.iae;if(!c)return;const a=audDe(e.target.dataset.k),d=a&&IAE.get(a.id);if(!d)return;d[c]=e.target.value;const w=e.target.closest('.iab').querySelector('.iaw');if(w)w.textContent=iaAv(d)});
+async function resumeAud(k){const a=audDe(k);if(!a||me().perfil==='externo'&&!iaDono(k)||IAC.has(a.id)||a.ia&&(!iaDono(k)||a.ia.cf||a.ia.ed))return;if(!S.online||navigator.onLine===false)return toast('Sem internet: resuma o áudio quando a conexão voltar.');
   if(!window.__iaAud)return toast('O resumo por IA funciona no site. Aqui no protótipo não há servidor.');
   const pinta=()=>{if(!me())return;const e=document.activeElement,id=e&&/INPUT|TEXTAREA/.test(e.tagName)&&e.id,p=id&&e.selectionStart;keepTxt();save();render();const n=id&&document.getElementById(id);if(n){n.focus();try{n.setSelectionRange(p,p)}catch(x){}}};
-  IAC.add(a.src);pinta();let msg='';
-  try{const x=await window.__iaAud(a.src);const z=k==='DA'?a:audDe(k);if(!x||!x.ok)msg='Não deu para entender a fala neste áudio. Ouça ou grave de novo mais perto do microfone.';else if(z&&z.src===a.src&&!(z.ia&&(z.ia.cf||z.ia.ed))){iaMuda(k,y=>{y.ia={tr:x.tr,r:x.r,c:x.c,d:x.d,t:now()}});if(me())log('Resumiu um áudio com IA')}}
+  IAC.add(a.id);pinta();let msg='';
+  try{const x=await window.__iaAud(await audSrc(a));const z=k==='DA'?a:audDe(k);if(!x||!x.ok)msg='Não deu para entender a fala neste áudio. Ouça ou grave de novo mais perto do microfone.';else if(z&&z.id===a.id&&!(z.ia&&(z.ia.cf||z.ia.ed))){iaMuda(k,y=>{y.ia={tr:x.tr,r:x.r,c:x.c,d:x.d,t:now()}});if(me())log('Resumiu um áudio com IA')}}
   catch(e){console.warn('resumo do áudio',e);msg=e&&e.pt||'Não foi possível resumir agora. O áudio continua salvo; tente de novo.'}
-  IAC.delete(a.src);pinta();if(msg)toast(msg)}
+  IAC.delete(a.id);pinta();if(msg)toast(msg)}
 function obsDoCli(cid,ana){const l=[];
   for(const n of S.notas)if(n.cid===cid&&(!ana||n.env))l.push({t:n.t,uid:n.uid,txt:n.txt,aud:n.aud,k:'n|'+n.id,tipo:'Observação'});
-  for(const t of S.trips)for(const v of t.visitas)if(v.cid===cid&&v.sai&&(!ana||v.saiEnv)&&(v.obs||v.aud))l.push({t:v.sai,uid:t.uid,txt:v.obs,aud:v.aud,k:'t|'+t.id+'|'+v.ent,tipo:'Visita · '+v.res});
+  for(const t of S.trips)if(ana||t.uid===S.me)for(const v of t.visitas)if(v.cid===cid&&v.sai&&(!ana||v.saiEnv)&&(v.obs||v.aud))l.push({t:v.sai,uid:t.uid,txt:v.obs,aud:v.aud,k:'t|'+t.id+'|'+v.ent,tipo:'Visita · '+v.res});
   return l.sort((a,b)=>b.t-a.t)}
 /* CPF de cliente pessoa física fica mascarado para o externo (só o que precisa para o atendimento) */
 const docTipo=d=>/^\d{3}\.\d{3}\.\d{3}-\d{2}$/.test(String(d||''))?'CPF':'CNPJ';
@@ -713,7 +748,7 @@ function vCliente(u){const c=S.cli.find(x=>x.id===S.sub.id);if(!c)return '';cons
     <div class="lbl">Itens que mais compra <small class="cont">12 meses</small></div>${it.length?`<div class="card" style="padding-block:4px">${it.map((a,n)=>`<div class="trk"><span class="n">${n+1}</span><span class="tx"><span class="t">${esc(a.desc||'Item sem descrição')}</span><span class="s">Cód. ${esc(a.cod)} · ${fmt(a.qtd)} un.</span></span><span class="val">${brl(a.tot)}</span></div>`).join('')}</div>`:'<div class="empty">Sem compras nos últimos 12 meses.</div>'}`}
   else{const l=obsDoCli(c.id,ana);
     corpo=`${ana?'':`<div class="caixa"><label class="lbl" for="nt">Nova observação <em>texto, áudio ou os dois</em></label><textarea id="nt" placeholder="Ex.: comprador volta de férias dia 15">${esc(S.nt||'')}</textarea>${audBox()}</div><div class="err" id="ne"></div><button class="big" data-a="notaSalvar">Salvar e enviar observação</button>`}
-    <div class="lbl">Histórico de observações</div>${l.length?l.map(n=>`<div class="card note"><div class="row"><span class="t" style="font-size:14px">${esc(uname(n.uid))}</span><span class="s" style="white-space:nowrap">${dm(n.t)} ${hm(n.t)}</span></div><span class="s">${esc(n.tipo)}${n.aud?' · áudio'+(n.aud.dur?' de '+mmss(n.aud.dur):''):''}</span>${n.txt?`<p>${esc(n.txt)}</p>`:''}${n.aud?`<audio controls preload="metadata" src="${esc(n.aud.src)}"></audio>${ana||n.uid===u.id?iaBox(n.aud,n.k):''}`:''}</div>`).join(''):'<div class="empty">Nenhuma observação ainda.</div>'}`}
+    <div class="lbl">Histórico de observações</div>${l.length?l.map(n=>`<div class="card note"><div class="row"><span class="t" style="font-size:14px">${esc(uname(n.uid))}</span><span class="s" style="white-space:nowrap">${dm(n.t)} ${hm(n.t)}</span></div><span class="s">${esc(n.tipo)}${n.aud?' · áudio'+(n.aud.dur?' de '+mmss(n.aud.dur):''):''}</span>${n.txt?`<p>${esc(n.txt)}</p>`:''}${n.aud?`${audTag(n.aud)}${ana||n.uid===u.id?iaBox(n.aud,n.k):''}`:''}</div>`).join(''):'<div class="empty">Nenhuma observação ainda.</div>'}`}
   return `<div class="hero" style="--c:${corDe(c)}">${capa(c)}<div><span class="ey">Cliente</span><h2>${esc(c.fant)}</h2><div class="s">${esc(c.cidade)} · cód. ${esc(c.cod)}</div></div></div>${topo}
   <div class="chips" role="tablist">${[['resumo','Informações'],['obs','Observações']].map(([k,n])=>`<button class="chip ${ft===k?'on':''}" role="tab" aria-selected="${ft===k}" data-a="fTab" data-v="${k}">${n}</button>`).join('')}</div>${corpo}`}
 function vVisita(u){const t=ativa(u.id),v=aberta(t);if(!v)return vViagem(u);
@@ -722,8 +757,9 @@ function vVisita(u){const t=ativa(u.id),v=aberta(t);if(!v)return vViagem(u);
   <div class="lbl">Resultado da visita</div><div class="two">${RES.map(r=>`<button class="chip ${S.res===r?'on':''}" style="min-height:56px;border-radius:14px" data-a="res" data-v="${r}">${r}</button>`).join('')}</div>
   <div class="caixa"><label class="lbl" for="obs">Observação <em>obrigatória: texto ou áudio</em></label><textarea id="obs" aria-required="true" placeholder="Ex.: pediu orçamento de embreagem">${esc(S.obs||'')}</textarea>
   ${audBox()}</div>
-  <div class="err" id="ve"></div><button class="big green" data-a="checkout">Salvar e enviar visita</button>`}
-const naFila=t=>!t.env||(t.fim&&!t.fimEnv)||t.visitas.some(v=>!v.env||(v.sai&&!v.saiEnv));
+  ${S.hsOn||now()-v.ent>12*36e5?`<div class="caixa"><label class="lbl" for="hs">Hora em que você saiu</label><input id="hs" type="datetime-local" value="${esc(S.hs||'')}" min="${dtl(v.ent)}" max="${dtl(now())}"><span class="s">O gestor vê que a hora foi informada depois.</span></div>`:'<button class="lnk" style="align-self:flex-start;padding:0" data-a="hsV">Esqueci de fazer o check-out na hora</button>'}
+  <div class="err" id="ve"></div><button class="big green" data-a="checkout">Salvar e enviar visita</button><button class="lnk" style="align-self:center" data-a="ciCanc">Cancelar este check-in</button>`}
+const naFila=t=>window.__pendT?window.__pendT(t.id):!t.env||(t.fim&&!t.fimEnv)||t.visitas.some(v=>!v.env||(v.sai&&!v.saiEnv));
 function vHist(u){const l=S.trips.filter(t=>t.uid===u.id).sort((a,b)=>b.ini-a.ini);
   return `<h2>Histórico</h2>${l.length?l.map(t=>`<button class="card tap" data-a="det" data-v="${t.id}"><span class="row"><span class="t">${dm(t.ini)}</span>${t.fim?`<span class="tag tn">${dur(t.fim-t.ini)}</span>`:'<span class="tag tg">Em andamento</span>'}</span><span class="s">${hm(t.ini)}${t.fim?'–'+hm(t.fim):''} · ${pl(t.visitas.length,'visita','visitas')}${naFila(t)?' · <b class="salvo pend" style="display:inline">aguardando envio</b>':(t.fim&&t.apr&&t.apr.st==='ok'?' · <b class="salvo" style="display:inline">✓ aprovada pelo gestor</b>':t.fim&&!t.apr?' · enviado · esperando aprovação':' · <b class="salvo" style="display:inline">✓ enviado</b>')}</span>${t.apr&&t.apr.st==='aj'?'<span class="tag ty" style="align-self:flex-start">O gestor pediu ajuste</span>':''}</button>`).join(''):'<div class="empty">Sem viagens ainda.</div>'}`}
 /* situação da aprovação do gestor numa viagem encerrada */
@@ -737,8 +773,9 @@ function aprBox(t){const a=t.apr;const u=me();const pode=u&&u.perfil==='gestor'&
 function vDet(id,ana){const t0=S.trips.find(t=>t.id===id);if(!t0)return '';const t=ana?vis(t0):t0;
   return `<h2>${ana?esc(uname(t.uid)):'Viagem de '+dm(t.ini)}</h2><div class="s">${dm(t.ini)} · ${hm(t.ini)}${t.fim?'–'+hm(t.fim):' · em andamento'}</div>
   <div class="kpis"><div class="kpi"><b>${t.visitas.length}</b><span>${t.visitas.length===1?'visita':'visitas'}</span></div><div class="kpi"><b>${dur(t.visitas.reduce((s,v)=>s+((v.sai||now())-v.ent),0))}</b><span>com clientes</span></div><div class="kpi"><b ${t.fim?'':'data-dt="'+t.ini+'"'}>${t.fim?dur(t.fim-t.ini):dur(now()-t.ini)}</b><span>duração</span></div></div>
+  ${t.pos?posLink(t.pos,posTxt(t)+' · ver no mapa'):''}${(t0.canc||[]).length?`<span class="s">${t0.canc.map(c=>'Check-in cancelado: '+esc(cname(c.cid))+', às '+hm(c.ent)).join(' · ')}</span>`:''}${t.fim&&t0.fimInf?'<span class="s">A hora do fim foi informada depois.</span>':''}
   ${t.fim||(t0.corr||[]).length?`<div class="card">${(t0.corr||[]).map(c=>`<span class="s" style="color:var(--fg)">Resposta ao ajuste em ${dm(c.t)} às ${hm(c.t)}: “${esc(c.txt)}”</span>`).join('')}${t.fim?aprBox(t0):''}${!ana&&t0.apr&&t0.apr.st==='aj'?'<button class="big sm" data-a="corr" data-v="'+t0.id+'">Responder ao ajuste</button>':''}</div>`:''}
-  <div class="lbl">Linha do tempo</div><div class="tl">${t.visitas.map(v=>`<div class="card"><div class="row"><span class="t">${esc(cname(v.cid))}</span>${v.sai?`<span class="tag tb">${esc(v.res)}</span>`:'<span class="tag ty">No cliente</span>'}</div><span class="s">${hm(v.ent)}${v.sai?'–'+hm(v.sai)+' · '+dur(v.sai-v.ent):''}</span>${v.obs&&v.sai?`<span class="s" style="color:var(--fg)">${esc(v.obs)}</span>`:''}${v.aud&&v.sai?`<audio controls preload="metadata" style="width:100%;height:40px" src="${esc(v.aud.src)}"></audio>${iaBox(v.aud,'t|'+t.id+'|'+v.ent)}`:''}</div>`).join('')||'<div class="s">Nenhuma visita.</div>'}</div>`}
+  <div class="lbl">Linha do tempo</div><div class="tl">${t.visitas.map(v=>`<div class="card"><div class="row"><span class="t">${esc(cname(v.cid))}</span>${v.sai?`<span class="tag tb">${esc(v.res)}</span>`:'<span class="tag ty">No cliente</span>'}</div><span class="s">${hm(v.ent)}${v.sai?'–'+hm(v.sai)+' · '+dur(v.sai-v.ent):''}${v.sai&&v.saiInf?' · saída informada depois':''}</span>${v.pos?posLink(v.pos,'Onde fez o check-in'):''}${v.obs&&v.sai?`<span class="s" style="color:var(--fg)">${esc(v.obs)}</span>`:''}${v.aud&&v.sai?`${audTag(v.aud,'width:100%;height:40px')}${iaBox(v.aud,'t|'+t.id+'|'+v.ent)}`:''}</div>`).join('')||'<div class="s">Nenhuma visita.</div>'}</div>`}
 
 /* analista: só enxerga o que já chegou ao servidor e das filiais dele */
 function vis(t){return {...t,fim:t.fimEnv?t.fim:null,visitas:t.visitas.filter(v=>v.env).map(v=>v.saiEnv?v:{...v,sai:null})}}
@@ -746,7 +783,7 @@ function minhas(u){const ok=S.users.filter(x=>x.perfil==='externo'&&x.filiais.so
 function vPainel(u){const l=minhas(u);const rua=l.filter(t=>!t.fim);const hoje=new Date().toDateString();const vh=l.flatMap(t=>t.visitas).filter(v=>new Date(v.ent).toDateString()===hoje).length;
   return `<h2>Painel</h2><div class="s">${u.filiais.length===S.fil.length?'Todas as filiais':esc(u.filiais.join(', '))}</div>
   <div class="kpis"><div class="kpi"><b>${rua.length}</b><span>na rua</span></div><div class="kpi"><b>${vh}</b><span>visitas hoje</span></div><div class="kpi"><b>${rua.filter(t=>aberta(t)).length}</b><span>no cliente</span></div></div>
-  ${resCard(u)}${campCard(u)}<div class="lbl">Em viagem agora</div>${rua.length?rua.map(t=>{const v=aberta(t);const us=S.users.find(x=>x.id===t.uid);return `<button class="card tap" data-a="det" data-v="${t.id}"><span class="row"><span class="t">${esc(us.nome)}</span><span class="tag ${v?'ty':'tg'}">${v?'No cliente':'Rodando'}</span></span><span class="s">${esc(us.filiais[0])} · saiu ${hm(t.ini)} · ${pl(t.visitas.length,'visita','visitas')}</span>${v?`<span class="s" style="color:var(--fg)">Em ${esc(cname(v.cid))} desde ${hm(v.ent)}</span>`:''}<span class="s">${(()=>{const m=Math.floor((now()-t.ini)/60000)%Math.max(1,S.gpsMin);return m?'Última posição GPS há '+pl(m,'minuto','minutos'):'Posição GPS atualizada agora'})()}</span></button>`}).join(''):'<div class="empty">Ninguém em viagem agora.</div>'}
+  ${resCard(u)}${campCard(u)}<div class="lbl">Em viagem agora</div>${rua.length?rua.map(t=>{const v=aberta(t);const us=S.users.find(x=>x.id===t.uid);return `<button class="card tap" data-a="det" data-v="${t.id}"><span class="row"><span class="t">${esc(us.nome)}</span><span class="tag ${v?'ty':'tg'}">${v?'No cliente':'Rodando'}</span></span><span class="s">${esc(us.filiais[0])} · saiu ${hm(t.ini)} · ${pl(t.visitas.length,'visita','visitas')}</span>${v?`<span class="s" style="color:var(--fg)">Em ${esc(cname(v.cid))} desde ${hm(v.ent)}</span>`:''}<span class="s">${posTxt(t)}</span></button>`}).join(''):'<div class="empty">Ninguém em viagem agora.</div>'}
   <button class="big out" data-a="sync2">Atualizar</button>`}
 function vViagens(u){const d0=new Date();d0.setHours(0,0,0,0);const lim=d0.getTime()-(Number(S.per)-1)*864e5;const l=minhas(u).filter(t=>t.ini>=lim&&(S.flt==='todas'||S.users.find(x=>x.id===t.uid).filiais.includes(S.flt))).sort((a,b)=>b.ini-a.ini);
   return `<h2>Viagens</h2><div class="chips">${[['1','Hoje'],['7','7 dias'],['30','30 dias']].map(p=>`<button class="chip ${S.per===p[0]?'on':''}" data-a="per" data-v="${p[0]}">${p[1]}</button>`).join('')}</div>
@@ -759,7 +796,7 @@ const visEntre=(uid,a,b)=>S.trips.filter(t=>t.uid===uid&&t.env).map(vis).flatMap
 function situ(x){const ts=S.trips.filter(t=>t.uid===x.id&&t.env).map(vis).sort((a,b)=>b.ini-a.ini);const t=ts.find(t=>!t.fim);const v=t&&aberta(t);const hoje=dKey(now());
   const vh=ts.flatMap(t=>t.visitas).filter(y=>y.sai&&dKey(y.ent)===hoje);const ag=agendaDe(x.id,now());const feitos=ag.filter(c=>vh.some(y=>y.cid===c));
   return {ts,t,v,vh,ag,feitos,ult:ts.find(y=>y.fim)}}
-function alertas(u){const out=[];const h=new Date();const util=h.getDay()>0&&h.getDay()<6;
+function alertas(u){const out=[];const h=new Date();const util=ehUtil(h);
   for(const x of meusExt(u)){const s=situ(x);const n=x.nome.split(' ')[0];const cur=s.ts.filter(t=>t.ini>=now()-7*864e5).flatMap(t=>t.visitas).filter(y=>y.sai&&y.sai-y.ent<5*60000);if(cur.length)out.push({uid:x.id,tx:n+' fez '+pl(cur.length,'visita','visitas')+' de menos de 5 min nos últimos 7 dias'+(cur.length===1?' ('+cname(cur[0].cid)+', '+dm(cur[0].ent)+')':'')});
     if(s.t&&dKey(s.t.ini)!==dKey(now()))out.push({uid:x.id,tx:n+' não encerrou a viagem de '+dm(s.t.ini)});
     if(s.v&&now()-s.v.ent>90*60000)out.push({uid:x.id,tx:n+' está em '+cname(s.v.cid)+' há '+dur(now()-s.v.ent)});
@@ -768,7 +805,7 @@ function alertas(u){const out=[];const h=new Date();const util=h.getDay()>0&&h.g
   return out}
 const pendAp=u=>minhas(u).filter(t=>t.fim&&(!t.apr||t.apr.st==='aj'));
 function avisosV(t){const a=[];if(!t.visitas.some(v=>v.sai))a.push('Nenhuma visita registrada');
-  if(t.fim-t.ini>11*3600e3)a.push('Viagem de '+dur(t.fim-t.ini));return a}
+  if(t.fim-t.ini>11*3600e3)a.push('Viagem de '+dur(t.fim-t.ini));if(t.fimInf)a.push('A hora do fim foi informada depois');for(const v of t.visitas)if(v.sai&&v.saiInf)a.push('A saída de '+cname(v.cid)+' foi informada depois');return a}
 const metaBar=(feito,meta)=>`<span class="hbt"><i style="width:${Math.min(100,feito/meta*100)}%"></i></span>`;
 function vEquipe(u){const ss=meusExt(u).map(x=>[x,situ(x)]);const al=alertas(u);const pa=pendAp(u).length;const orf=S.cli.filter(c=>u.filiais.includes(c.fil)&&c.uid&&!S.users.some(y=>y.id===c.uid&&y.ativo&&!y.apagado)).length;const semX=u.filiais.filter(f=>!S.users.some(y=>y.perfil==='externo'&&y.ativo&&!y.apagado&&y.filiais.includes(f)));
   const rua=ss.filter(([,s])=>s.t).length,vh=ss.reduce((a,[,s])=>a+s.vh.length,0),agT=ss.reduce((a,[,s])=>a+s.ag.length,0),agF=ss.reduce((a,[,s])=>a+s.feitos.length,0);
@@ -796,7 +833,7 @@ function vExt(u){const x=S.users.find(y=>y.id===S.sub.id);if(!x)return '';const 
     <label class="s" for="mtv">Nova meta de ${esc(n)}: digite quantas visitas por semana você quiser</label><div class="mtl"><input id="mtv" type="number" inputmode="numeric" min="1" max="999" step="1" value="${esc(String(mr))}"><button class="big sm" data-a="metaSalvar" data-v="${x.id}">Salvar meta</button></div><div class="err" id="mte" role="alert"></div><div class="chips">${[10,15,20,25,30].map(m=>`<button class="chip ${Number(mr)===m?'on':''}" data-a="meta" data-v="${x.id}|${m}">${m}</button>`).join('')}</div></div>
   <div class="lbl">Últimos 30 dias</div>
   <div class="kpis"><div class="kpi"><b>${vs.length}</b><span>visitas</span></div><div class="kpi"><b>${vs.length?pct(vd/vs.length):'—'}</b><span>com venda</span></div><div class="kpi"><b>${new Set(ts.map(t=>dKey(t.ini))).size}</b><span>dias na rua</span></div></div>
-  <div class="card"><div class="row"><span class="t">Carteira visitada</span><span class="s">${cob} de ${cart.length} clientes</span></div>${metaBar(cob,Math.max(1,cart.length))}</div>
+  <div class="card"><div class="row"><span class="t">${cartProp(x).length?'Carteira visitada':'Clientes da filial visitados'}</span><span class="s">${cob} de ${cart.length} clientes</span></div>${metaBar(cob,Math.max(1,cart.length))}</div>
   ${falta.length?`<div class="lbl">Sem visita nos últimos 30 dias <small class="cont">maiores primeiro</small></div><div class="card" style="padding-block:4px">${falta.slice(0,6).map((o,i)=>`<button class="trk" data-a="cliAbrir" data-v="${o.c.id}"><span class="n">${i+1}</span><span class="tx"><span class="t">${esc(o.c.fant)}</span><span class="s">${esc(o.c.cidade)} · ${o.ul?'última visita '+dm(o.ul):'nunca visitado'}</span></span><span class="val">${o.f?'R$ '+mil(o.f):''}</span></button>`).join('')}</div>`:''}
   <button class="big" data-a="agPara" data-v="${x.id}">Montar agenda de ${esc(n)}</button>
   <div class="lbl">Últimas viagens</div>${s.ts.slice(0,5).map(t=>`<button class="card tap" data-a="det" data-v="${t.id}"><span class="row"><span class="t">${dm(t.ini)}</span>${t.fim?`<span class="tag tn">${dur(t.fim-t.ini)}</span>`:'<span class="tag tg">Em andamento</span>'}</span><span class="s">${hm(t.ini)}${t.fim?'–'+hm(t.fim):''} · ${pl(t.visitas.length,'visita','visitas')}${t.fim?t.apr?t.apr.st==='ok'?' · aprovada':' · ajuste pedido':' · esperando aprovação':''}</span></button>`).join('')||'<div class="empty">Sem viagens.</div>'}`}
@@ -833,8 +870,8 @@ const cortaT=(s,n)=>{s=String(s||'');return s.length>n?s.slice(0,n-1).trim()+'�
 /* avisos no topo da tela Viagem do externo */
 /* meta de visitas da semana, vista pelo próprio externo (conta também o que ainda não foi enviado) */
 function metaExt(u){const meta=u.metaSem||15,a=iniSem(),b=a+7*864e5;const sem=S.trips.filter(t=>t.uid===u.id).flatMap(t=>t.visitas).filter(v=>v.sai&&v.ent>=a&&v.ent<b).length;
-  const dw=new Date().getDay(),du=dw>=1&&dw<=5?6-dw:0,falta=Math.max(0,meta-sem);
-  return '<div class="card"><span class="mt"><span>Meta da semana</span><span>'+sem+' de '+meta+' visitas</span></span>'+metaBar(sem,meta)+'<span class="s">'+(falta?'Faltam '+falta+(du===1?': hoje é o último dia útil da semana':du?': cerca de '+Math.ceil(falta/du)+' por dia útil até sexta':' para a próxima semana'):'Meta da semana batida.')+'</span></div>'}
+  const hj=ehUtil(new Date()),falta=Math.max(0,meta-sem);let du=0;for(let d=new Date();d.getTime()<b&&d.getTime()>=a;d.setDate(d.getDate()+1))if(ehUtil(d))du++;
+  return '<div class="card"><span class="mt"><span>Meta da semana</span><span>'+sem+' de '+meta+' visitas</span></span>'+metaBar(sem,meta)+'<span class="s">'+(falta?'Faltam '+falta+(du===1&&hj?': hoje é o último dia útil da semana':du===1?': resta 1 dia útil nesta semana':du?': cerca de '+Math.ceil(falta/du)+' por dia útil até sexta':' para a próxima semana'):'Meta da semana batida.')+'</span></div>'}
 /* resumo para o externo antes de falar com o cliente */
 function antesBox(cid){const L=[];
   {const c=S.cli.find(x=>x.id===cid);if(c){const f=cliInfo(c),it=itensTop(c.id,5).map(a=>a.desc).filter(Boolean);
@@ -871,15 +908,15 @@ function vLancEd(){const f=S.lf||{},k0=mesLib(),k=f.mes||k0;const tx=f.lc_tx!=nu
 /* resumo do mês passado, liberado todo dia 4: gestor (equipe + campanhas + lançamentos), analista (os externos dele) e externo (só o dele) */
 function resCard(u){const k=mesLib(),nv=u.resVisto!==k;return '<button class="card tap" data-a="resumo"><span class="tag '+(nv?'ty':'tn')+'" style="align-self:flex-start">'+(nv?'Novo resumo':'Resumo do mês')+'</span><span class="t">'+(u.perfil==='externo'?'Seu resumo de ':'Resumo de ')+mesT(mesS(k,-1))+(u.perfil==='externo'?'':u.perfil==='gestor'?' da sua equipe':' dos seus externos')+'</span><span class="s">'+(nv?'Chegou no dia 4. Toque para ler':'O próximo chega em '+dm(dIso(mesS(k,1)+'-04')))+'</span></button>'}
 function resDados(u,k){const a=dIso(k+'-01')-12*3600e3,b=dIso(mesS(k,1)+'-01')-12*3600e3;const T=minhas(u).filter(t=>t.ini>=a&&t.ini<b);
-  const ex=S.users.filter(x=>x.perfil==='externo'&&(u.perfil!=='externo'||x.id===u.id)&&x.filiais.some(f=>u.filiais.includes(f))).map(x=>{const ts=T.filter(t=>t.uid===x.id),vs=ts.flatMap(t=>t.visitas.filter(v=>v.sai)),ca=x.apagado?[]:meusCli(x).filter(c=>u.filiais.includes(c.fil)),vi=new Set(vs.map(v=>v.cid));
+  const ex=S.users.filter(x=>x.perfil==='externo'&&(u.perfil!=='externo'||x.id===u.id)&&x.filiais.some(f=>u.filiais.includes(f))).map(x=>{const ts=T.filter(t=>t.uid===x.id),vs=ts.flatMap(t=>t.visitas.filter(v=>v.sai)),ca=x.apagado?[]:cartProp(x).filter(c=>u.filiais.includes(c.fil)),vi=new Set(vs.map(v=>v.cid));
     return {x,v:vs.length,vd:vs.filter(v=>v.res==='Venda').length,d:new Set(ts.map(t=>dKey(t.ini))).size,ca:ca.length,cv:ca.filter(c=>vi.has(c.id)).length,f:ca.reduce((s,c)=>s+fatEntre(c.id,a,b),0),dv:ca.reduce((s,c)=>s+devEntre(c.id,a,b),0),ap:ts.filter(t=>t.fim&&!t.apr).length}}).filter(o=>(o.x.ativo&&!o.x.apagado)||o.v).sort((p,q)=>q.v-p.v);
   return {ex,v:ex.reduce((s,o)=>s+o.v,0),vd:ex.reduce((s,o)=>s+o.vd,0),d:ex.reduce((s,o)=>s+o.d,0),ap:ex.reduce((s,o)=>s+o.ap,0)}}
 function vResumo(u){const k=mesLib(),m=mesS(k,-1),R=resDados(u,m),A=resDados(u,mesS(k,-2)),g=u.perfil==='gestor',eu=u.perfil==='externo'&&(R.ex[0]||{ca:0});const dif=R.v-A.v;
   return '<h2>'+(eu?'Seu resumo de ':'Resumo de ')+mesT(m)+'</h2><div class="s">'+esc(u.filiais.join(', '))+' · chega todo dia 4</div>'
     +'<div class="kpis"><div class="kpi"><b>'+fmt(R.v)+'</b><span>'+(R.v===1?'visita':'visitas')+'</span></div><div class="kpi"><b>'+(R.v?pct(R.vd/R.v):'—')+'</b><span>com venda</span></div><div class="kpi"><b>'+R.d+'</b><span>dias na rua</span></div></div>'
     +'<span class="s">'+(A.v?(dif===0?'Mesmo número de visitas de ':pl(Math.abs(dif),'visita','visitas')+(dif>0?' a mais que em ':' a menos que em '))+mesT(mesS(k,-2))+'.':'Sem visitas em '+mesT(mesS(k,-2))+' para comparar.')+(g&&R.ap?' '+pl(R.ap,'viagem','viagens')+' de '+mesT(m)+' ainda sem a sua aprovação.':'')+(eu&&R.ap?' '+pl(R.ap,'viagem','viagens')+' de '+mesT(m)+' ainda sem a aprovação do gestor.':'')+'</span>'
-    +(eu?'<div class="lbl">Sua carteira</div>'+(eu.ca?'<div class="card" style="gap:0;padding-block:4px"><div class="kv"><span>Clientes visitados</span><b>'+eu.cv+' de '+eu.ca+'</b></div><div class="kv"><span>Compras da carteira</span><b>'+brl(eu.f)+'</b></div><div class="kv"><span>Garantia / devolução</span><b class="'+(eu.dv<0?'neg':'')+'">'+(eu.dv<0?brl(eu.dv):'nenhuma')+'</b></div></div>':'<div class="empty">Sem carteira de clientes no app.</div>'):'<div class="lbl">'+(g?'Por externo':'Seus externos')+' <small class="cont">'+R.ex.length+'</small></div>'
-    +(R.ex.map(o=>{const c='<span class="row"><span class="t">'+esc(o.x.nome)+'</span><span class="s">'+esc(o.x.filiais[0])+'</span></span><span class="rext"><span class="rx"><b>'+o.v+'</b><span>'+(o.v===1?'visita':'visitas')+'</span></span><span class="rx"><b>'+(o.v?pct(o.vd/o.v):'—')+'</b><span>com venda</span></span><span class="rx"><b>'+o.d+'</b><span>'+(o.d===1?'dia na rua':'dias na rua')+'</span></span></span>'+(o.ca?'<span class="s">Carteira visitada: '+o.cv+' de '+pl(o.ca,'cliente','clientes')+'</span><span class="s">Compras da carteira: '+brl(o.f)+'</span><span class="s">Garantia / devolução: '+(o.dv<0?'<b class="neg">'+brl(o.dv)+'</b>':'nenhuma')+'</span>':'<span class="s">Sem carteira de clientes no app.</span>');
+    +(eu?'<div class="lbl">Sua carteira</div>'+(eu.ca?'<div class="card" style="gap:0;padding-block:4px"><div class="kv"><span>Clientes visitados</span><b>'+eu.cv+' de '+eu.ca+'</b></div><div class="kv"><span>Compras da carteira</span><b>'+brl(eu.f)+'</b></div><div class="kv"><span>Garantia / devolução</span><b class="'+(eu.dv<0?'neg':'')+'">'+(eu.dv<0?brl(eu.dv):'nenhuma')+'</b></div></div>':'<div class="empty">O TI ainda não definiu a sua carteira de clientes.</div>'):'<div class="lbl">'+(g?'Por externo':'Seus externos')+' <small class="cont">'+R.ex.length+'</small></div>'
+    +(R.ex.map(o=>{const c='<span class="row"><span class="t">'+esc(o.x.nome)+'</span><span class="s">'+esc(o.x.filiais[0])+'</span></span><span class="rext"><span class="rx"><b>'+o.v+'</b><span>'+(o.v===1?'visita':'visitas')+'</span></span><span class="rx"><b>'+(o.v?pct(o.vd/o.v):'—')+'</b><span>com venda</span></span><span class="rx"><b>'+o.d+'</b><span>'+(o.d===1?'dia na rua':'dias na rua')+'</span></span></span>'+(o.ca?'<span class="s">Carteira visitada: '+o.cv+' de '+pl(o.ca,'cliente','clientes')+'</span><span class="s">Compras da carteira: '+brl(o.f)+'</span><span class="s">Garantia / devolução: '+(o.dv<0?'<b class="neg">'+brl(o.dv)+'</b>':'nenhuma')+'</span>':'<span class="s">Carteira de clientes ainda não definida pelo TI.</span>');
       return g&&o.x.ativo&&!o.x.apagado?'<button class="card tap" data-a="ext" data-v="'+o.x.id+'">'+c+'</button>':'<div class="card">'+c+'</div>'}).join('')||'<div class="empty">Nenhum externo nas suas filiais.</div>'))
     +(g?'<div class="lbl">Campanhas rodando <small class="cont">'+campRod().length+'</small></div>'+(campHtml(campRod())||'<div class="empty">Nenhuma campanha rodando hoje.</div>')+'<div class="lbl">Lançamentos de '+mesT(k)+' <small class="cont">'+lancMes(k).length+'</small></div>'+lancHtml(k):'')}
 /* rotas: clientes da carteira esquecidos, para encaixar no caminho */
@@ -902,6 +939,17 @@ function nomeOrf(id){const c=S.cli.find(x=>x.uid===id&&x.ext);if(c)return String
 function orfVirt(){const ids=new Set(S.users.map(x=>x.id)),m=new Map();const add=(id,perfil,fil)=>{if(!id||ids.has(id))return;const nm=m.has(id)?'':nomeOrf(id);const o=m.get(id)||{id,login:nm||'usuário removido',nome:nm||'Usuário removido',perfil,filiais:[],ativo:false,apagado:1,virt:1};if(fil&&!o.filiais.includes(fil))o.filiais.push(fil);m.set(id,o)};
   for(const c of S.cli)add(c.uid,'externo',c.fil);return [...m.values()]}
 const achaU=id=>S.users.find(y=>y.id===id)||orfVirt().find(y=>y.id===id);
+/* carteira do externo: o TI marca quais clientes são de quem. S.ct = {cliente: true|false} é o rascunho até salvar. */
+const cartProp=x=>S.cli.filter(c=>c.uid===x.id&&x.filiais.includes(c.fil));
+const semCart=()=>S.users.filter(x=>x.perfil==='externo'&&x.ativo&&!x.apagado&&!cartProp(x).length&&S.cli.some(c=>x.filiais.includes(c.fil)));
+const ctTem=(c,x)=>{const m=(S.ct||{})[c.id];return m===undefined?c.uid===x.id:m};
+const ctVe=x=>{const q=nrm(S.ctq||''),f=S.ctf||'todos';return S.cli.filter(c=>x.filiais.includes(c.fil)&&nrm(c.nome+' '+c.fant+' '+c.cidade+' '+c.cod).includes(q)&&(f==='todos'||(f==='livres'?!c.uid:ctTem(c,x))))};
+function ctLista(x){const l=ctVe(x);return l.length?'<div class="card" style="padding-block:4px">'+l.map(c=>{const on=ctTem(c,x);return `<button class="trk agi ${on?'on':''}" data-a="ctT" data-v="${c.id}" aria-pressed="${on}"><span class="ck" aria-hidden="true"></span><span class="tx"><span class="t">${esc(c.fant)}</span><span class="s">${esc(c.cidade)} · cód. ${esc(c.cod)} · ${c.uid===x.id?'já está nesta carteira':c.uid?'hoje com '+esc(uname(c.uid)):'sem responsável'}</span></span></button>`}).join('')+'</div>':'<div class="empty">Nenhum cliente nesta lista.</div>'}
+function vCart(){const x=S.users.find(y=>y.id===S.sub.id);if(!x)return '';const fl=S.cli.filter(c=>x.filiais.includes(c.fil)),n=fl.filter(c=>ctTem(c,x)).length,mud=Object.keys(S.ct||{}).length;
+  return `<h2>Carteira de ${esc(x.nome.split(' ')[0])}</h2><div class="s">${esc(x.filiais.join(', '))} · ${n} de ${pl(fl.length,'cliente','clientes')} da filial. Com a carteira definida, o externo vê só os clientes dele. Marcar um cliente que hoje é de outro externo passa ele para cá.</div>
+  <input id="ctq" placeholder="Buscar cliente, cidade ou código" value="${esc(S.ctq||'')}"><div class="chips">${[['todos','Todos'],['livres','Sem responsável'],['dele','Desta carteira']].map(([k,t])=>chp((S.ctf||'todos')===k,'ctF',k,t)).join('')}</div>
+  <button class="big out sm" data-a="ctTodos">Marcar os sem responsável desta lista</button><div id="ctl">${ctLista(x)}</div>
+  <div class="barsalva">${mud?`<span class="salvo pend">Alterações não salvas · ${pl(mud,'cliente','clientes')}</span><div class="two"><button class="big out sm" data-a="ctDesf">Desfazer</button><button class="big sm" data-a="ctSalvar">Salvar carteira</button></div>`:'<span class="salvo">✓ Carteira salva</span>'}</div>`}
 function cartDe(x){return {cli:x.perfil==='externo'?S.cli.filter(c=>c.uid===x.id):[]}}
 const herdeiros=x=>S.users.filter(y=>y.id!==x.id&&y.perfil===x.perfil&&y.ativo&&!y.apagado&&y.filiais.some(f=>x.filiais.includes(f)));
 /* quem fica com cada item: uma pessoa, ou dividido pela equipe (cada cidade inteira vai para quem tem menos) */
@@ -911,11 +959,11 @@ function planoCart(x,her){const c=cartDe(x),H=herdeiros(x),tudo=c.cli,m=new Map(
   const grp=[...new Set(tudo.map(o=>o.cidade||''))].map(k=>tudo.filter(o=>(o.cidade||'')===k)).sort((a,b)=>b.length-a.length);
   for(const L of grp){const op=H.filter(y=>y.filiais.includes(L[0].fil));if(!op.length)continue;const al=op.slice().sort((a,b)=>cg.get(a.id)-cg.get(b.id))[0];for(const o of L)m.set(o,al.id);cg.set(al.id,cg.get(al.id)+L.length)}
   return m.size?m:null}
-const planoTxt=m=>{const n={};for(const [,u] of m)n[u]=(n[u]||0)+1;return Object.entries(n).map(([u,k])=>uname(u)+': '+pl(k,'cliente','clientes'))};
+const planoTxt=(m,cod)=>{const n={};for(const [,u] of m)n[u]=(n[u]||0)+1;return Object.entries(n).map(([u,k])=>(cod?nU(u):uname(u))+': '+pl(k,'cliente','clientes'))};
 function passaCart(x,m){const her=new Map([...m].map(([o,u])=>[o.id,u]));const uni=new Set(m.values()).size===1?[...m.values()][0]:null;
   for(const [o,uid] of m){o.uid=uid;o.ext=uname(uid)}
   for(const k of Object.keys(S.agenda||{})){const [uid,d]=agKD(k);if(uid!==x.id)continue;if(d<hoje0())continue;const ids=S.agenda[k];delete S.agenda[k];for(const id of ids){const p=her.get(id)||uni;if(p)agAdd(p,d,id)}}
-  log('Passou a carteira de '+x.login+' ('+pl(m.size,'cliente','clientes')+'): '+planoTxt(m).join('; '))}
+  log('Passou a carteira de '+lU(x)+' ('+pl(m.size,'cliente','clientes')+'): '+planoTxt(m,1).join('; '))}
 /* ---------- relatórios do analista: período e filial no topo, números do período, gráficos e listas para agir ---------- */const pct=x=>Math.round(x*100)+'%';
 function vRel(u){const dias=Number(S.rper||'30');const d0=new Date();d0.setHours(0,0,0,0);const lim=d0.getTime()+864e5-(dias>30?Math.ceil(dias/7)*7:dias)*864e5;
   if(S.rfl!=='todas'&&!u.filiais.includes(S.rfl))S.rfl='todas';const fl=S.rfl||'todas';
@@ -971,7 +1019,7 @@ function senCard(x){if(!senPode(x))return '';const n=SEN.id===x.id?SEN:{};
 /* mostra no card; se o TI já saiu da lista enquanto gerava, abre a janela para a senha não se perder */
 function senPronta(x,s){const d=Object.assign({senha:s,nome:x.nome},senLogin(x));if(document.getElementById('lista')&&!S.sub&&SEN.k===S.tab)SEN=Object.assign({id:x.id,f:'ok',k:S.tab},d);else{SEN={};S.sheet=d}}
 function listaUsu(){const q=S.q.toLowerCase();const ex=S.users.filter(x=>x.apagado).length;return S.users.filter(x=>(S.verEx||!x.apagado)&&(x.nome+' '+x.login).toLowerCase().includes(q)).map(x=>`<div class="card ucd"><button class="card tap" data-a="usuEd" data-v="${x.id}"><span class="row"><span class="t">${esc(x.nome)}</span><span class="tag ${x.apagado?'tn':x.ativo?(x.troca?'ty':'tg'):'tr'}">${x.apagado?'Excluído':x.ativo?(x.troca?'1º acesso':'Ativo'):'Bloqueado'}</span></span><span class="s">${esc(x.login)} · ${PERFIL[x.perfil]} · ${esc(x.filiais.join(', '))}</span></button>${senCard(x)}</div>`).join('')+(ex?`<button class="big out sm" data-a="verEx">${S.verEx?'Esconder':'Mostrar'} excluídos (${ex})</button>`:'')||'<div class="empty">Ninguém encontrado.</div>'}
-function vUsu(){const orf=S.users.filter(x=>x.apagado).concat(orfVirt()).map(x=>[x,cartDe(x)]).filter(([,k])=>k.cli.length);return `<h2>Usuários</h2>${campCard(me())}${orf.length?`<div class="lbl">Carteira sem responsável</div><div class="card alr">${orf.map(([x,k])=>`<button class="ali" data-a="cartPassar" data-v="${x.id}"><i aria-hidden="true">!</i><span><b>${esc(x.virt?x.nome:x.login)}</b> (${x.virt?'removido':'excluído'} · ${PERFIL[x.perfil]||x.perfil}${x.filiais.length?' · '+esc(x.filiais.join(', ')):''}) · ${pl(k.cli.length,'cliente','clientes')} · toque para passar</span></button>`).join('')}</div>`:''}<button class="big" data-a="usuEd" data-v="novo">Novo usuário</button><input id="q" placeholder="Buscar por nome ou login" value="${esc(S.q)}"><div id="lista" style="display:flex;flex-direction:column">${listaUsu()}</div>`}
+function vUsu(){const orf=S.users.filter(x=>x.apagado).concat(orfVirt()).map(x=>[x,cartDe(x)]).filter(([,k])=>k.cli.length);return `<h2>Usuários</h2>${campCard(me())}${(l=>l.length?`<div class="lbl">Externo sem carteira definida</div><div class="card alr">${l.map(x=>`<button class="ali" data-a="cart" data-v="${x.id}"><i aria-hidden="true">!</i><span><b>${esc(x.nome)}</b> vê todos os clientes da filial sem responsável · toque para definir a carteira</span></button>`).join('')}</div>`:'')(semCart())}${orf.length?`<div class="lbl">Carteira sem responsável</div><div class="card alr">${orf.map(([x,k])=>`<button class="ali" data-a="cartPassar" data-v="${x.id}"><i aria-hidden="true">!</i><span><b>${esc(x.virt?x.nome:x.login)}</b> (${x.virt?'removido':'excluído'} · ${PERFIL[x.perfil]||x.perfil}${x.filiais.length?' · '+esc(x.filiais.join(', ')):''}) · ${pl(k.cli.length,'cliente','clientes')} · toque para passar</span></button>`).join('')}</div>`:''}<button class="big" data-a="usuEd" data-v="novo">Novo usuário</button><input id="q" placeholder="Buscar por nome ou login" value="${esc(S.q)}"><div id="lista" style="display:flex;flex-direction:column">${listaUsu()}</div>`}
 function vUsuEd(){const novo=S.sub.id==='novo';const f=S.form;const x=S.users.find(u=>u.id===S.sub.id);
   return `<h2>${novo?'Novo usuário':esc(x.nome)}</h2>
   <label class="lbl" for="fl">Usuário (login)</label><input id="fl" value="${esc(f.login)}" ${novo?'':'disabled'} autocapitalize="none" placeholder="ex.: joao.silva">
@@ -979,7 +1027,7 @@ function vUsuEd(){const novo=S.sub.id==='novo';const f=S.form;const x=S.users.fi
   <div class="lbl">Perfil</div><div class="chips">${Object.entries(PERFIL).map(([k,n])=>`<button class="chip ${f.perfil===k?'on':''}" data-a="fp" data-v="${k}">${n}</button>`).join('')}</div>
   <div class="lbl">${MULTI(f.perfil)?'Filiais que acompanha (uma ou mais)':'Filial'}</div><div class="chips">${S.fil.map(n=>`<button class="chip ${f.filiais.includes(n)?'on':''}" data-a="ff" data-v="${esc(n)}">${esc(n)}</button>`).join('')}</div>
   ${f.perfil==='externo'?`<label class="lbl" for="fr">Código de representante (FOCCO)</label><input id="fr" value="${esc(f.rep)}" inputmode="numeric">`:''}
-  <div class="err" id="fe"></div>${x&&x.apagado?'':`<button class="big" data-a="usuSalvar">${novo?'Criar usuário':'Salvar alterações'}</button>`}
+  ${x&&x.perfil==='externo'&&f.perfil==='externo'&&!x.apagado?`<button class="big out" data-a="cart" data-v="${x.id}">Carteira de clientes (${cartProp(x).length})</button>`:''}<div class="err" id="fe"></div>${x&&x.apagado?'':`<button class="big" data-a="usuSalvar">${novo?'Criar usuário':'Salvar alterações'}</button>`}
   ${novo?'':`${x.apagado?'':`<div class="two"><button class="big out" style="min-height:52px;font-size:15px" data-a="usuSenha" ${x.id===S.me||x.id==='u7'?'disabled':''}>Redefinir senha</button>${x.ativo?`<button class="big outr" style="min-height:52px;font-size:15px" data-a="usuBloq" ${x.id===S.me?'disabled':''}>Bloquear</button>`:'<button class="big green" style="min-height:52px;font-size:15px" data-a="usuBloq">Reativar</button>'}</div>`}
   <div class="lbl">Dados pessoais (LGPD)</div><div class="card"><span class="s">${x.aceite?'Aceitou o termo (versão '+esc(x.aceite.v)+') em '+dm(x.aceite.t)+' às '+hm(x.aceite.t)+'.':'Ainda não aceitou o termo de uso.'}</span>
   <div class="two"><button class="big out sm" data-a="usuDados">Cópia dos dados</button></div>
@@ -994,45 +1042,56 @@ function descarte(simula){const r=ret(),agora=now(),M=30.44*864e5;const lim={via
   for(const t of S.trips){if(t.fim&&t.fim<lim.viag)n.viag++;else for(const v of t.visitas)if(v.aud&&(v.sai||v.ent)<lim.aud)n.aud++}
   for(const x of S.notas){if(x.t<lim.obs)n.obs++;else if(x.aud&&x.t<lim.aud)n.aud++}
   n.aud2=S.audit.filter(a=>a.t<lim.aud2).length;
+  if(!simula&&window.__desc)window.__desc({viag:S.trips.filter(t=>t.fim&&t.fim<lim.viag).map(t=>t.id),obs:S.notas.filter(x=>x.t<lim.obs).map(x=>x.id),aud:S.trips.flatMap(t=>t.visitas.filter(v=>v.aud&&(t.fim&&t.fim<lim.viag||(v.sai||v.ent)<lim.aud)).map(v=>v.aud.id)).concat(S.notas.filter(x=>x.aud&&(x.t<lim.obs||x.t<lim.aud)).map(x=>x.aud.id)),lim2:lim.aud2});
   if(!simula&&(n.viag+n.aud+n.obs+n.aud2)){S.trips=S.trips.filter(t=>!(t.fim&&t.fim<lim.viag));for(const t of S.trips)for(const v of t.visitas)if(v.aud&&(v.sai||v.ent)<lim.aud)v.aud=null;
     S.notas=S.notas.filter(x=>x.t>=lim.obs);for(const x of S.notas)if(x.aud&&x.t<lim.aud)x.aud=null;S.audit=S.audit.filter(a=>a.t>=lim.aud2);
-    S.audit.unshift({t:agora,quem:'Sistema',txt:'Descarte pelos prazos de guarda: '+[n.viag&&pl(n.viag,'viagem','viagens'),n.aud&&pl(n.aud,'áudio','áudios'),n.obs&&pl(n.obs,'observação','observações'),n.aud2&&pl(n.aud2,'registro de auditoria','registros de auditoria')].filter(Boolean).join(', ')})}
+    S.audit.unshift({t:agora,uid:S.me||'',quem:'Sistema',txt:'Descarte pelos prazos de guarda: '+[n.viag&&pl(n.viag,'viagem','viagens'),n.aud&&pl(n.aud,'áudio','áudios'),n.obs&&pl(n.obs,'observação','observações'),n.aud2&&pl(n.aud2,'registro de auditoria','registros de auditoria')].filter(Boolean).join(', ')})}
   return n}
 /* tudo o que o app guarda sobre uma pessoa (pedido do titular, LGPD art. 18) */
-function dadosDe(x){const ts=S.trips.filter(t=>t.uid===x.id);return {usuario:{login:x.login,nome:x.nome,perfil:PERFIL[x.perfil],filiais:x.filiais,rep:x.rep||'',ativo:x.ativo,aceite:x.aceite||null},
+function dadosDe(x,audX){const ts=S.trips.filter(t=>t.uid===x.id);return {usuario:{login:x.login,nome:x.nome,perfil:PERFIL[x.perfil],filiais:x.filiais,rep:x.rep||'',ativo:x.ativo,aceite:x.aceite||null},
   geradoEm:new Date().toISOString(),totais:{viagens:ts.length,visitas:ts.reduce((a,t)=>a+t.visitas.length,0),observacoes:S.notas.filter(n=>n.uid===x.id).length,audios:ts.reduce((a,t)=>a+t.visitas.filter(v=>v.aud).length,0)+S.notas.filter(n=>n.uid===x.id&&n.aud).length},
-  viagens:ts.map(t=>({inicio:new Date(t.ini).toISOString(),fim:t.fim?new Date(t.fim).toISOString():null,...(t.kmI!=null?{kmInicial:t.kmI,kmFinal:t.kmF}:{}),correcoes:t.corr||[],visitas:t.visitas.map(v=>({cliente:cname(v.cid),entrada:new Date(v.ent).toISOString(),saida:v.sai?new Date(v.sai).toISOString():null,resultado:v.res,observacao:v.obs,audio:v.aud&&v.aud.src?{duracaoSeg:Math.round((v.aud.dur||0)/1000),...(v.aud.ia?{resumo:iaTxt(v.aud.ia),conferido:!!v.aud.ia.cf,transcricao:v.aud.ia.tr}:{}),arquivo:v.aud.src}:null}))})),
-  observacoes:S.notas.filter(n=>n.uid===x.id).map(n=>({cliente:cname(n.cid),data:new Date(n.t).toISOString(),texto:n.txt,audio:n.aud&&n.aud.src?{duracaoSeg:Math.round((n.aud.dur||0)/1000),...(n.aud.ia?{resumo:iaTxt(n.aud.ia),conferido:!!n.aud.ia.cf,transcricao:n.aud.ia.tr}:{}),arquivo:n.aud.src}:null})),
+  viagens:ts.map(t=>({inicio:new Date(t.ini).toISOString(),fim:t.fim?new Date(t.fim).toISOString():null,...(t.kmI!=null?{kmInicial:t.kmI,kmFinal:t.kmF}:{}),correcoes:t.corr||[],...(t.pos?{ultimaPosicao:{latitude:t.pos.la,longitude:t.pos.lo,hora:new Date(t.pos.t).toISOString()}}:{}),visitas:t.visitas.map(v=>({cliente:cname(v.cid),...(v.pos?{posicaoCheckIn:{latitude:v.pos.la,longitude:v.pos.lo}}:{}),...(v.posS?{posicaoCheckOut:{latitude:v.posS.la,longitude:v.posS.lo}}:{}),entrada:new Date(v.ent).toISOString(),saida:v.sai?new Date(v.sai).toISOString():null,resultado:v.res,observacao:v.obs,audio:v.aud?{duracaoSeg:Math.round((v.aud.dur||0)/1000),...(v.aud.ia?{resumo:iaTxt(v.aud.ia),conferido:!!v.aud.ia.cf,transcricao:v.aud.ia.tr}:{}),arquivo:aSrc(v.aud)||null}:null}))})),
+  observacoes:S.notas.filter(n=>n.uid===x.id).map(n=>({cliente:cname(n.cid),data:new Date(n.t).toISOString(),texto:n.txt,audio:n.aud?{duracaoSeg:Math.round((n.aud.dur||0)/1000),...(n.aud.ia?{resumo:iaTxt(n.aud.ia),conferido:!!n.aud.ia.cf,transcricao:n.aud.ia.tr}:{}),arquivo:aSrc(n.aud)||null}:null})),
+  metaSemanal:x.metaSem||null,rotaMontada:(r=>r?{clientes:(r.sel||[]).map(cname),resultado:r.res||null}:null)((S.rotas||{})[x.id]),
+  agenda:Object.keys(S.agenda||{}).filter(k=>k.split('|')[0]===x.id).map(k=>({dia:k.split('|')[1],clientes:[].concat(S.agenda[k]).map(c=>typeof c==='string'?cname(c):c)})),
+  aprovacoes:ts.filter(t=>t.apr||(t.aprH||[]).length).map(t=>({viagem:new Date(t.ini).toISOString(),historico:(t.aprH||[]).concat(t.apr||[]).filter(Boolean).map(a=>({situacao:a.st==='ok'?'aprovada':'ajuste pedido',por:uname(a.por),em:a.t?new Date(a.t).toISOString():null,texto:a.txt||''}))})),
   aparelhos:S.dev.filter(d=>d.uid===x.id).map(d=>({modelo:d.modelo,ultimoAcesso:new Date(d.ult).toISOString()})),
-  auditoria:S.audit.filter(a=>a.quem===x.nome).map(a=>({data:new Date(a.t).toISOString(),acao:a.txt}))}}
+  auditoria:(audX||S.audit).filter(a=>a.uid===x.id||!a.uid&&a.quem===x.nome).map(a=>({data:new Date(a.t).toISOString(),acao:audTx(a.txt)}))}}
 function biBox(){const D=864e5;let ult=0,n7=0;for(const c of S.cli){const p=pfDe(c.id);if(p){for(const f of p.nfs){const t=diaPF(f[1]);if(t>ult)ult=t;if(t>now()-7*D)n7++}}}
   for(const x of S.compras){if(x.t>ult)ult=x.t;if(x.t>now()-7*D)n7++}const dd=ult?Math.floor((now()-ult)/D):0;
   return '<h2 style="margin-top:14px">BI</h2><div class="s">A última compra, os itens que mais compra e a devolução dos clientes dependem das notas que chegam do BI.</div><div class="card"><span class="t">Nota mais recente: '+(ult?dm(ult):'nenhuma')+'</span><span class="s">'+pl(n7,'nota','notas')+' nos últimos 7 dias.</span>'+(!ult||dd>3?'<span class="s"><b class="vel">'+(ult?'Há '+pl(dd,'dia','dias')+' sem nota nova.':'Nenhuma nota lida.')+'</b> Confira se a leitura do BI está rodando.</span>':'<span class="salvo">✓ Notas em dia</span>')+'</div>'}
 function vGps(){const r=S.retR||ret();const mud=!!S.retR;const prev=descarte(true);
   const op=(k,l,ops)=>`<div class="lbl">${l}</div><div class="chips">${ops.map(m=>`<button class="chip ${r[k]===m?'on':''}" data-a="retM" data-v="${k}|${m}">${meses(m)}</button>`).join('')}</div>`;
-  return `<h2>Prazos de guarda (LGPD)</h2><div class="s">Depois do prazo o app apaga sozinho. [Jurídico: confirmar os prazos. Registros de viagem costumam ser guardados por 5 anos por causa de prazos trabalhistas e fiscais.]</div>
+  return `<h2>Prazos de guarda (LGPD)</h2><div class="s">Depois do prazo o app apaga sozinho: confere uma vez por dia, quando alguém do TI está com o app aberto. [Jurídico: confirmar os prazos. Registros de viagem costumam ser guardados por 5 anos por causa de prazos trabalhistas e fiscais.]</div>
   ${op('viag','Viagens e visitas',[24,36,60])}${op('aud','Áudios das observações',[3,6,12])}${op('obs','Observações sobre clientes',[24,36,60])}${op('aud2','Auditoria',[24,36,60])}
   ${mud?`<div class="two"><button class="big out sm" data-a="retDesf">Desfazer</button><button class="big sm" data-a="retSalvar">Salvar prazos</button></div>`:`<span class="salvo">✓ Prazos salvos</span>`}
   <div class="card"><span class="s">${prev.viag+prev.aud+prev.obs+prev.aud2?'Vencido e a apagar no próximo descarte: '+[prev.viag&&pl(prev.viag,'viagem','viagens'),prev.aud&&pl(prev.aud,'áudio','áudios'),prev.obs&&pl(prev.obs,'observação','observações'),prev.aud2&&pl(prev.aud2,'registro de auditoria','registros de auditoria')].filter(Boolean).join(', ')+'.':'Pelos prazos salvos, não há nada vencido para apagar hoje.'}</span></div>
   ${biBox()}<h2 style="margin-top:14px">GPS</h2>` + vGpsInt()}
-function vGpsInt(){return `<div class="s">De quanto em quanto tempo o celular do externo grava a posição durante a viagem.</div>
+function vGpsInt(){return `<div class="s">De quanto em quanto tempo o app grava a posição do externo. Só funciona com a viagem aberta e o app na tela: com o celular bloqueado ou em outro app, o navegador não deixa.</div>
   <div class="two">${[1,5,10,15].map(m=>`<button class="chip ${(S.gpsR||S.gpsMin)===m?'on':''}" style="min-height:60px;border-radius:14px;font-size:16px" data-a="gpsM" data-v="${m}">${m} min</button>`).join('')}</div>
   ${S.gpsR?`<div class="two"><button class="big out sm" data-a="gpsM" data-v="${S.gpsMin}">Desfazer</button><button class="big sm" data-a="gpsSalvar">Salvar intervalo</button></div>`:`<span class="salvo">✓ Salvo: a cada ${S.gpsMin} min</span>`}
-  <div class="card"><span class="s">Intervalos curtos deixam o trajeto mais preciso, mas gastam mais bateria. Fora da viagem o GPS fica desligado.</span></div>`}
-function vAud(){return `<h2>Auditoria</h2><div class="s">${pl(S.audit.length,'registro','registros')}, mais recentes primeiro. Ninguém consegue editar nem apagar registros; eles saem sozinhos depois de ${meses(ret().aud2)}.</div>${S.audit.slice().sort((a,b)=>b.t-a.t).slice(0,60).map(a=>`<div class="card cell"><div class="row"><span class="t" style="font-size:14px">${esc(a.quem)}</span><span class="s" style="white-space:nowrap">${dm(a.t)} ${hm(a.t)}</span></div><span class="s" style="color:var(--fg)">${esc(a.txt)}</span></div>`).join('')}`}
+  <div class="card"><span class="s">O app guarda a última posição e a de cada check-in e check-out. Intervalos curtos gastam mais bateria. Sem viagem aberta, o app não pega a localização.</span></div>`}
+function audLista(){const q=nrm(S.qa||''),n=S.audN||60,l=S.audit.slice().sort((a,b)=>b.t-a.t).filter(a=>!q||nrm(quemDe(a)+' '+audTx(a.txt)+' '+new Date(a.t).toLocaleDateString('pt-BR')).includes(q)),mais=window.__audTem&&window.__audTem();
+  return (l.slice(0,n).map(a=>`<div class="card cell"><div class="row"><span class="t" style="font-size:14px">${esc(quemDe(a))}</span><span class="s" style="white-space:nowrap">${dm(a.t)} ${hm(a.t)}</span></div><span class="s" style="color:var(--fg)">${esc(audTx(a.txt))}</span></div>`).join('')||'<div class="empty">Nenhum registro encontrado'+(mais?' entre os mais recentes':'')+'.</div>')+(l.length>n||mais?'<button class="big out sm" data-a="audMais">Mostrar registros mais antigos</button>':'')}
+function vAud(){return `<h2>Auditoria</h2><div class="s">${window.__audTem&&window.__audTem()?'Os '+fmt(S.audit.length)+' registros mais recentes':pl(S.audit.length,'registro','registros')}, do mais novo para o mais antigo. Ninguém consegue editar nem apagar registros; eles saem sozinhos depois de ${meses(ret().aud2)}.</div><input id="qa" placeholder="Buscar por pessoa, ação ou data (dd/mm/aaaa)" value="${esc(S.qa||'')}"><div id="laud" style="display:flex;flex-direction:column">${audLista()}</div>`}
 const apaAl=d=>{const dd=Math.floor((now()-d.ult)/864e5),dup=d.ativo&&S.dev.filter(y=>y.uid===d.uid&&y.ativo).length>1;return (d.ativo&&dd>=7?'<span class="s"><b class="vel">Sem acesso há '+pl(dd,'dia','dias')+'</b>. Se o aparelho não é mais usado, desconecte.</span>':'')+(dup?'<span class="s"><b class="vel">O mesmo usuário está em 2 ou mais aparelhos.</b></span>':'')};
-function vApa(){return `<h2>Aparelhos conectados</h2><div class="s">Desconectar encerra a sessão. O usuário precisa entrar de novo.</div>${(k=>k?'<div class="card alr"><div class="ali"><i aria-hidden="true">!</i><span>'+pl(k,'aparelho precisa','aparelhos precisam')+' de atenção: parado há 7 dias ou mais, ou usuário em mais de um aparelho.</span></div></div>':'')(S.dev.filter(d=>{const x=S.users.find(y=>y.id===d.uid);return x&&!x.apagado&&apaAl(d)}).length)}${S.dev.filter(d=>{const x=S.users.find(y=>y.id===d.uid);return x&&!x.apagado}).sort((a,b)=>b.ult-a.ult).map((d,i)=>`<div class="card"><div class="row"><span class="t">${esc(uname(d.uid))}</span><span class="tag ${d.ativo?'tg':'tn'}">${d.ativo?'Ativo':'Desconectado'}</span></div><span class="s">${esc(d.modelo)}</span>${apaAl(d)}<span class="s">Último acesso: ${dm(d.ult)}, ${hm(d.ult)}</span>${d.ativo&&d.uid!==S.me?`<button class="big outr" style="min-height:48px;font-size:15px" data-a="desc" data-v="${esc(d.uid)}">Desconectar</button>`:''}</div>`).join('')}`}
+function vApa(){return `<h2>Aparelhos conectados</h2><div class="s">Desconectar encerra a sessão. O usuário precisa entrar de novo.</div>${(k=>k?'<div class="card alr"><div class="ali"><i aria-hidden="true">!</i><span>'+pl(k,'aparelho precisa','aparelhos precisam')+' de atenção: parado há 7 dias ou mais, ou usuário em mais de um aparelho.</span></div></div>':'')(S.dev.filter(d=>{const x=S.users.find(y=>y.id===d.uid);return x&&!x.apagado&&apaAl(d)}).length)}${S.dev.filter(d=>{const x=S.users.find(y=>y.id===d.uid);return x&&!x.apagado}).sort((a,b)=>b.ult-a.ult).map((d,i)=>`<div class="card"><div class="row"><span class="t">${esc(uname(d.uid))}</span><span class="tag ${d.ativo?'tg':'tn'}">${d.ativo?'Ativo':'Desconectado'}</span></div><span class="s">${esc(d.modelo)}</span>${apaAl(d)}<span class="s">Último acesso: ${dm(d.ult)}, ${hm(d.ult)}</span>${d.ativo&&d.id!==S.me+'~'+APID?`<button class="big outr" style="min-height:48px;font-size:15px" data-a="desc" data-v="${esc(d.id)}">Desconectar</button>`:d.ativo?'<span class="s">Este aparelho</span>':''}</div>`).join('')}`}
 
 function vSheet(){const s=S.sheet;if(!s)return '';const u=me();
+  /* a viagem da janela pode ter sido encerrada ou apagada em outro aparelho */
+  {const id=s.apConf||s.aj||s.corr,t=id&&S.trips.find(x=>x.id===id);if(id&&(!t||s.corr&&!t.apr)||s==='fim'&&!ativa(u.id)||s.canc&&!(ativa(u.id)&&aberta(ativa(u.id)))){S.sheet=null;return ''}}
+  if(s.canc){const v=aberta(ativa(u.id));return `<div class="ov" data-a="fechar"><div class="sheet" data-stop role="alertdialog" aria-labelledby="ccT"><h2 id="ccT">Cancelar este check-in?</h2><div class="s">Check-in em ${esc(cname(v.cid))}, às ${hm(v.ent)}. A visita não vai contar, e o que você escreveu ou gravou aqui é apagado. O cancelamento fica registrado na viagem.</div><button class="big red" data-a="ciCancOk">Cancelar o check-in</button><button class="big out" data-a="fechar">Voltar</button></div></div>`}
+  if(s.sairP)return `<div class="ov" data-a="fechar"><div class="sheet" data-stop role="alertdialog" aria-labelledby="spT"><h2 id="spT">Ainda falta enviar</h2><div class="s">${pl(s.sairP.length,'item ainda não chegou','itens ainda não chegaram')} ao servidor. ${s.guarda?'Se você sair agora, ficam guardados neste aparelho e vão quando você entrar de novo com a internet funcionando.':'Se você sair agora, isso se perde. Espere a internet voltar.'}</div>${s.sairP.map(x=>`<div class="card"><span class="s" style="color:var(--fg)">${esc(x)}</span></div>`).join('')}<button class="big" data-a="fechar">Ficar no app</button><button class="big outr" data-a="sairJa">Sair mesmo assim</button></div></div>`;
+  if(s.recusa)return `<div class="ov" data-a="fechar"><div class="sheet" data-stop role="alertdialog" aria-labelledby="rqT"><h2 id="rqT">O servidor não aceitou</h2><div class="s">Isto não foi salvo: anote e avise o TI.</div>${s.recusa.map(x=>`<div class="card"><span class="s" style="color:var(--fg)">${esc(x)}</span></div>`).join('')}<button class="big" data-a="fechar">Entendi</button></div></div>`;
   if(s.apConf){const t=S.trips.find(x=>x.id===s.apConf);return `<div class="ov" data-a="fechar"><div class="sheet" data-stop role="alertdialog" aria-labelledby="acT"><h2 id="acT">Aprovar mesmo com alerta?</h2><div class="s">Viagem de ${esc(uname(t.uid))} em ${dm(t.ini)} · ${hm(t.ini)}–${hm(t.fim)}.</div><div class="alk">${avisosV(t).map(y=>`<span>${esc(y)}</span>`).join('')}</div><button class="big outr" data-a="apAj" data-v="${t.id}">Pedir ajuste</button><button class="big green" data-a="apOk" data-v="${t.id}">Aprovar mesmo assim</button><button class="big out" data-a="fechar">Cancelar</button></div></div>`}
-  if(s==='ini')return `<div class="ov" data-a="fechar"><div class="sheet" data-stop><h2>Iniciar viagem</h2><div class="s">A viagem começa agora, às ${hm(now())}. O GPS fica ligado até você encerrar.</div><button class="big" data-a="iniciar">Iniciar</button><button class="big out" data-a="fechar">Cancelar</button></div></div>`;
-  if(s==='fim'){const t=ativa(u.id);return `<div class="ov" data-a="fechar"><div class="sheet" data-stop><h2>Encerrar viagem</h2><div class="s">Começou ${dKey(t.ini)===dKey(now())?'':'em '+dm(t.ini)+' '}às ${hm(t.ini)} · ${pl(t.visitas.filter(v=>v.sai).length,'visita','visitas')}. O GPS desliga ao encerrar.</div><button class="big red" data-a="encerrar">Salvar e encerrar viagem</button><button class="big out" data-a="fechar">Cancelar</button></div></div>`}
+  if(s==='ini')return `<div class="ov" data-a="fechar"><div class="sheet" data-stop><h2>Iniciar viagem</h2><div class="s">A viagem começa agora, às ${hm(now())}. O navegador vai pedir a sua localização: ela é gravada a cada ${S.gpsMin} min, só com a viagem aberta e o app na tela. O gestor vê a última posição.</div><button class="big" data-a="iniciar">Iniciar</button><button class="big out" data-a="fechar">Cancelar</button></div></div>`;
+  if(s==='fim'){const t=ativa(u.id);return `<div class="ov" data-a="fechar"><div class="sheet" data-stop><h2>Encerrar viagem</h2><div class="s">Começou ${dKey(t.ini)===dKey(now())?'':'em '+dm(t.ini)+' '}às ${hm(t.ini)} · ${pl(t.visitas.filter(v=>v.sai).length,'visita','visitas')}.</div><label class="lbl" for="fh">Hora em que terminou</label><input id="fh" type="datetime-local" value="${S.fh0||dtl(now())}" min="${dtl(t.ini)}" max="${dtl(now())}"><span class="s">${dKey(t.ini)===dKey(now())?'Mude só se esqueceu de encerrar na hora.':'Esta viagem começou em outro dia. Se você esqueceu de encerrar, corrija a hora.'}</span><div class="err" id="fhe"></div><button class="big red" data-a="encerrar">Salvar e encerrar viagem</button><button class="big out" data-a="fechar">Cancelar</button></div></div>`}
   if(s==='fila'){const p=pend(u.id);return `<div class="ov" data-a="fechar"><div class="sheet" data-stop><h2>Envio para o servidor</h2>
     ${window.__fbp?'':`<div class="row card" style="flex-direction:row;background:var(--b0);border:0"><span class="t" style="font-size:15px">Simular sem internet</span><button class="chip ${S.online?'':'on'}" data-a="net" aria-pressed="${!S.online}">${S.online?'Não':'Sim'}</button></div>`}
     <div class="lbl">${p.length?pl(p.length,'item aguardando','itens aguardando')+' envio':'Nada pendente'}</div>${p.map(x=>`<div class="card" style="border-left:4px solid #006bac"><span class="s" style="color:var(--fg)">${esc(x)}</span></div>`).join('')}
-    <div class="s">Sem internet, o app guarda tudo no celular e envia sozinho quando a conexão volta.</div><button class="big out" data-a="fechar">Fechar</button></div></div>`}
+    <div class="s">Sem internet, o app guarda tudo no celular e envia sozinho quando a conexão volta.${window.__guarda&&!window.__guarda()?' <b class="vel">Neste navegador, não feche o app antes de enviar.</b>':''}</div><button class="big out" data-a="fechar">Fechar</button></div></div>`}
   if(s.aj){const t=S.trips.find(x=>x.id===s.aj);return `<div class="ov" data-a="fechar"><div class="sheet" data-stop><h2>Pedir ajuste</h2><div class="s">Viagem de ${esc(uname(t.uid))} em ${dm(t.ini)}. A mensagem aparece no histórico do externo.</div><label class="lbl" for="ajm">O que precisa ajustar</label><textarea id="ajm" rows="3" placeholder="ex.: faltou a observação da visita da tarde"></textarea><div class="err" id="aje"></div><button class="big" data-a="apAjOk">Enviar pedido</button><button class="big out" data-a="fechar">Cancelar</button></div></div>`}
-  if(s.ok)return `<div class="ov" data-a="fechar"><div class="sheet rc" data-stop role="alertdialog" aria-labelledby="rcT" aria-describedby="rcS"><span class="rci ${s.env?'':'off'}" aria-hidden="true">${s.env?'✓':'↑'}</span><h2 id="rcT">${esc(s.titulo)}</h2><span class="tag ${s.env?'tok':'ty'}" style="align-self:center">${s.env?'Enviado ao servidor':'Aguardando internet'}</span><div class="s" id="rcS" style="text-align:center">${s.env?'Recebido pelo servidor às '+hm(s.t)+'.'+(s.nota?' '+s.nota:''):'Guardado neste celular às '+hm(s.t)+'. Vai sozinho para o servidor quando a internet voltar.'}</div>${s.linhas.length?`<div class="card" style="gap:4px">${s.linhas.map(l=>`<span class="s" style="color:var(--fg)">${esc(l)}</span>`).join('')}</div>`:''}<button class="big" data-a="fechar">OK</button></div></div>`;
+  if(s.ok){const e=s.env===null?'aqui':window.__envSt?window.__envSt(s.n):s.env?'ok':'off',ok=e==='ok'||e==='aqui';return `<div class="ov" data-a="fechar"><div class="sheet rc" data-stop role="alertdialog" aria-labelledby="rcT" aria-describedby="rcS"><span class="rci ${ok?'':'off'}" aria-hidden="true">${ok?'✓':'↑'}</span><h2 id="rcT">${esc(s.titulo)}</h2>${e==='aqui'?'':`<span class="tag ${ok?'tok':'ty'}" style="align-self:center">${ok?'Enviado ao servidor':e==='indo'?'Enviando…':'Aguardando internet'}</span>`}<div class="s" id="rcS" style="text-align:center">${e==='aqui'?esc(s.nota):ok?'Recebido pelo servidor.'+(s.nota?' '+s.nota:''):e==='indo'?'Guardado neste aparelho. Enviando para o servidor.':'Guardado neste aparelho às '+hm(s.t)+'. Vai sozinho para o servidor quando a internet voltar.'+(window.__guarda&&!window.__guarda()?' Não feche o app até lá.':'')}</div>${s.linhas.length?`<div class="card" style="gap:4px">${s.linhas.map(l=>`<span class="s" style="color:var(--fg)">${esc(l)}</span>`).join('')}</div>`:''}<button class="big" data-a="fechar">OK</button></div></div>`}
   if(s.corr){const t=S.trips.find(x=>x.id===s.corr);return `<div class="ov" data-a="fechar"><div class="sheet" data-stop><h2>Responder ao ajuste</h2><div class="s">O gestor pediu: “${esc(t.apr.txt)}”. Sua resposta fica registrada na viagem.</div>
     <label class="lbl" for="kcm">Sua resposta</label><textarea id="kcm" placeholder="Ex.: a visita da tarde foi remarcada pelo cliente"></textarea>
     <div class="err" id="kce"></div><button class="big" data-a="corrOk">Salvar e enviar ao gestor</button><button class="big out" data-a="fechar">Cancelar</button></div></div>`}
@@ -1044,7 +1103,7 @@ function vSheet(){const s=S.sheet;if(!s)return '';const u=me();
     if(s.so)return `<div class="ov" data-a="fechar"><div class="sheet" data-stop role="alertdialog" aria-labelledby="apT"><h2 id="apT">Passar a carteira</h2>${cart}<button class="big" data-a="cartOk" ${m?'':'disabled'}>Passar a carteira</button><button class="big out" data-a="fechar">Cancelar</button></div></div>`;
     return `<div class="ov" data-a="fechar"><div class="sheet" data-stop role="alertdialog" aria-labelledby="apT"><h2 id="apT">Excluir ${esc(x.nome.split(' ')[0])}?</h2>${cart}
     <div class="card" style="gap:4px"><span class="s" style="color:var(--fg)">Bloqueia o acesso na hora e apaga: nome, senha, código de representante, áudios e aparelhos.</span><span class="s" style="color:var(--fg)">Fica guardado sem o nome: viagens e visitas, até o fim do prazo de guarda.</span><span class="s" style="color:var(--fg)">Não dá para desfazer.</span></div>
-    <button class="big red" data-a="usuApagarOk" ${tem&&H.length&&!m?'disabled':''}>Excluir usuário</button><button class="big out" data-a="fechar">Cancelar</button></div></div>`}
+    <span class="s">A conta de acesso (${esc(emailDe(x))}) fica desligada, mas o app não consegue apagá-la: para apagar também, exclua essa conta no Firebase, em Authentication.</span><button class="big red" data-a="usuApagarOk" ${tem&&H.length&&!m?'disabled':''}>Excluir usuário</button><button class="big out" data-a="fechar">Cancelar</button></div></div>`}
   if(s.senha)return `<div class="ov" data-a="fechar"><div class="sheet" data-stop><h2>Senha provisória</h2><div class="s">Passe para ${esc(s.nome)}. No primeiro acesso o app pede para trocar.</div><div class="card" style="align-items:center"><span style="font-size:30px;font-weight:900;letter-spacing:3px;color:#fff">${esc(s.senha)}</span><span class="s">${s.rep?'entra com o código de representante: ':'usuário: '}${esc(s.login)}</span></div><a class="big out" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="${waAc(s)}" target="_blank" rel="noopener">Enviar por WhatsApp</a><span class="s" style="text-align:center">O WhatsApp abre com a mensagem pronta: escolha a pessoa e envie.</span><button class="big" data-a="fechar">Entendi</button></div></div>`;
   return ''}
 
@@ -1065,8 +1124,9 @@ function vInicio(u){const h=new Date().getHours();
   return ola+(P[u.perfil]?P[u.perfil]():'')}
 function render(){const a=document.getElementById('app');if(SEN.id&&SEN.f!=='gera'&&(!S.me||S.sub||SEN.k!==S.tab))SEN={};a.className='';ULTPC=ehPC();let u=me();if(u&&u.ativo&&!u.apagado)saidaTI='';
   if(S.me&&(!u||!u.ativo||u.apagado)){S.me=null;S.tab=null;S.sub=null;S.sheet=null;u=null;if(window.__fbSai)window.__fbSai();saidaTI='Seu acesso foi encerrado pelo TI.'}
+  if(u&&!u.troca){const d=meuDev();if(d&&!d.ativo){S.me=null;S.tab=null;S.sub=null;S.sheet=null;u=null;saidaTI='Este aparelho foi desconectado pelo TI. Entre de novo.';if(window.__fbSai)window.__fbSai()}}
   if(!u)document.querySelectorAll('.quick button').forEach(b=>{b.classList.remove('on');b.setAttribute('aria-pressed',false)});
-  if(!u){a.innerHTML=vLogin();return}
+  if(!u){a.innerHTML=FB.abre?vCarrega():vLogin();return}
   if(u.troca){a.innerHTML=vTroca();return}
   if(!u.aceite||u.aceite.v!==TERMO_V){a.innerHTML=vTermo(u);return}
   const tabs=(ULTPC?[['inicio','Início']]:[]).concat(TABS[u.perfil]);if(!tabs.some(t=>t[0]===S.tab))S.tab=tabs[0][0];
@@ -1078,18 +1138,19 @@ function render(){const a=document.getElementById('app');if(SEN.id&&SEN.f!=='ger
   else if(sub&&sub.k==='ci')body=vCiEsc(u);
   else if(sub&&sub.k==='usuEd')body=vUsuEd();
   else if(sub&&sub.k==='cliente')body=vCliente(u);
+  else if(sub&&sub.k==='cart'&&u.perfil==='ti')body=vCart();
   else if(sub&&sub.k==='camp')body=vCamp(u);
   else if(sub&&sub.k==='campEd'&&u.perfil==='ti')body=vCampEd();
   else if(sub&&sub.k==='lancEd'&&u.perfil==='ti')body=vLancEd();
   else if(sub&&sub.k==='resumo'&&['externo','gestor','analista'].includes(u.perfil))body=vResumo(u);
   else if(sub&&sub.k==='termos')body=`<h2>Termo de uso e privacidade</h2><span class="salvo">✓ Você aceitou a versão ${esc(u.aceite.v)} em ${dm(u.aceite.t)} às ${hm(u.aceite.t)}</span>${termoHtml(u)}`;
   else body=({viagem:vViagem,clientes:vClientes,rotas:vRotas,hist:vHist,painel:vPainel,viagens:vViagens,rel:vRel,equipe:vEquipe,agenda:vAgenda,aprov:vAprov,usu:vUsu,fil:vFil,gps:vGps,aud:vAud,apa:vApa,inicio:vInicio})[S.tab](u);
-  let sync='';if(u.perfil==='externo'){const p=pend(u.id).length;
-    sync=syncing?`<button class="sync go" data-a="fila"><i></i>Enviando ${pl(p,'item','itens')}...</button>`:p?`<button class="sync pe" data-a="fila"><i></i>${p} aguardando envio${S.online?'':' · sem internet'}<em>ver</em></button>`:`<button class="sync ok" data-a="fila"><i></i>Tudo enviado${S.online?'':' · sem internet'}${window.__fbp?'<em>ver</em>':'<em>simular sem internet</em>'}</button>`}
+  let sync='';if(u.perfil==='externo'||window.__pend&&pend(u.id).length){const p=pend(u.id).length;
+    sync=syncing?`<button class="sync go" data-a="fila"><i></i>Enviando ${pl(p,'item','itens')}...</button>`:p?`<button class="sync pe" data-a="fila"><i></i>${p} aguardando envio${rede()?'':' · sem internet'}<em>ver</em></button>`:`<button class="sync ok" data-a="fila"><i></i>Tudo enviado${rede()?'':' · sem internet'}${window.__fbp?'<em>ver</em>':'<em>simular sem internet</em>'}</button>`}
   const key=S.tab+'|'+(sub?sub.k+(sub.id||''):'');const ob=a.querySelector('.body');const oldTop=ob?ob.scrollTop:0;
   const tabNome=(tabs.find(t=>t[0]===S.tab)||['','Voltar'])[1];
   const voltaA=esc(sub&&sub.back?sub.back.k==='visita'?'Visita':sub.back.k==='camp'?'Campanhas':uname(sub.back.id).split(' ')[0]:tabNome);
-  const subT=sub?({det:'Viagem',visita:'Visita',cliente:'Cliente',ci:'Check-in',ext:'Externo',termos:'Termos',camp:'Campanhas',campEd:'Campanha',lancEd:'Lançamentos',resumo:'Resumo do mês',usuEd:sub.id==='novo'?'Novo usuário':'Usuário'})[sub.k]:'';
+  const subT=sub?({det:'Viagem',visita:'Visita',cliente:'Cliente',ci:'Check-in',ext:'Externo',cart:'Carteira',termos:'Termos',camp:'Campanhas',campEd:'Campanha',lancEd:'Lançamentos',resumo:'Resumo do mês',usuEd:sub.id==='novo'?'Novo usuário':'Usuário'})[sub.k]:'';
   const top=sub?`<div class="top nav"><button class="bk" data-a="voltar" aria-label="Voltar para ${voltaA}">‹ ${voltaA}</button><b class="ttl">${subT}</b><span style="width:44px"></span></div>`
     :`<div class="top"><img class="sym" src="data:image/png;base64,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" alt=""><div style="flex:1"><span>${PERFIL[u.perfil]}</span><b>${esc(u.nome)}</b></div><button class="tm" data-a="termos">Termos</button><button data-a="sair">Sair</button></div>`;
   const bdg={};if(u.perfil==='externo'){const p=pend(u.id).length;if(p)bdg.viagem=p;const t0=ativa(u.id);if(t0&&aberta(t0))bdg.viagem=bdg.viagem||'•'}
@@ -1098,7 +1159,7 @@ function render(){const a=document.getElementById('app');if(SEN.id&&SEN.f!=='ger
   if(u.perfil==='gestor'){const n=alertas(u).length;if(n)bdg.equipe=n;const p=pendAp(u).length;if(p)bdg.aprov=p}
   if((u.perfil==='gestor'||u.perfil==='analista')&&u.resVisto!==mesLib()){const h=u.perfil==='gestor'?'equipe':'painel';bdg[h]=(bdg[h]||0)+1;if(ULTPC)bdg.inicio='•'}
   if(u.perfil==='ti'){const b=S.users.filter(x=>!x.ativo||x.troca).length;if(b)bdg.usu=b}
-  a.innerHTML=`<div class="sb"><span>${hm(now())}</span><span>${S.online?'4G ▮▮▮':'Sem sinal'}</span></div>
+  a.innerHTML=`<div class="sb"><span>${hm(now())}</span><span>${rede()?'4G ▮▮▮':'Sem sinal'}</span></div>
   ${top}${sync}
   <div class="body">${body}</div>
   <nav class="${tabs.length>3?'n5':''}" style="grid-template-columns:repeat(${tabs.length},minmax(0,1fr))">${tabs.map(([k,n])=>`<button class="${S.tab===k?'on':''}" data-a="tab" data-v="${k}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg>${n}${bdg[k]?`<i class="bdg">${bdg[k]}</i>`:''}</button>`).join('')}</nav>${vSheet()}`;
@@ -1107,11 +1168,11 @@ function render(){const a=document.getElementById('app');if(SEN.id&&SEN.f!=='ger
 
 function login(u){S.online=true;setTimeout(sincronizar,400);S.me=u.id;S.tab=null;S.sub=null;S.q='';S.flt='todas';S.rfl='todas';S.sheet=null;if(!u.troca)entrou(u)}
 /* aparelho ativo e "Entrou no app" só depois que a pessoa já tem a senha dela */
-function entrou(u){const d=S.dev.find(x=>x.uid===u.id);if(d){d.ativo=true;d.ult=now()}else S.dev.push({uid:u.id,modelo:'Celular de teste · navegador',ult:now(),ativo:true});S.audit.unshift({t:now(),quem:u.nome,txt:'Entrou no app'})}
+function entrou(u){const id=u.id+'~'+APID,d=S.dev.find(x=>x.id===id);if(d){d.ativo=true;d.ult=now();d.modelo=aparNome()}else S.dev.push({id,uid:u.id,modelo:aparNome(),ult:now(),ativo:true});S.audit.unshift({t:now(),uid:u.id,txt:'Entrou no app'})}
 const val=id=>{const e=document.getElementById(id);return e?e.value.trim():''};
 const err=(id,m)=>{const e=document.getElementById(id);if(e)e.textContent=m;return 1};
 /* termo de uso e aviso de privacidade: versão atual; quem não aceitou esta versão vê a tela antes de usar o app */
-const TERMO_V='2026-12-22';
+const TERMO_V='2026-12-22 (2)';
 const RET0={viag:60,aud:12,obs:60,aud2:60};
 const ret=()=>S.ret||(S.ret={...RET0});
 const meses=n=>n%12===0?pl(n/12,'ano','anos'):pl(n,'mês','meses');
@@ -1121,13 +1182,13 @@ function termoHtml(u){const r=ret();const ext=u.perfil==='externo';
   <h3>1. Para que serve o app</h3><p>Registrar as viagens de trabalho dos vendedores externos: início e fim, visitas aos clientes, resultado e observações. Esses registros servem para o acompanhamento comercial da carteira e para a prestação de contas da viagem.</p>
   <h3>2. Quais dados o app usa</h3><ul>
   <li>Seu nome, login, perfil, filial e, para externos, o código de representante.</li>
-  ${ext?`<li><b>Localização (GPS):</b> só enquanto uma viagem está aberta, a cada ${S.gpsMin} minutos. Fora da viagem o GPS fica desligado.</li>
+  ${ext?`<li><b>Localização:</b> só com a viagem aberta e o app na tela. O app grava a posição no começo da viagem, em cada check-in e check-out e a cada ${S.gpsMin} minutos (fica só a última). Com a viagem encerrada, o app não pega a localização. Se você não permitir no navegador, o resto do app funciona igual.</li>
   <li><b>Horários</b> de início e fim da viagem e de cada visita.</li>
   <li><b>Áudios</b> que você gravar como observação.</li>`:''}
   <li>Dados dos clientes da empresa (razão social, CNPJ ou CPF, compras), usados só para o atendimento comercial.</li>
   <li>Registro de acessos e ações (auditoria) e o modelo do aparelho conectado.</li></ul>
   <h3>3. Base legal (LGPD, art. 7º)</h3><p>Execução do contrato de trabalho e cumprimento de obrigações legais (fiscal e trabalhista) e legítimo interesse da empresa na gestão comercial. [Jurídico: confirmar a base de cada dado.]</p>
-  <h3>4. Quem vê</h3><p>O externo vê os próprios dados. O gestor vê os externos das filiais dele. O analista vê os dados das filiais que acompanha. O TI administra os acessos. Nenhum dado é vendido. Quando alguém toca em <b>Resumir áudio</b>, só aquele áudio é enviado à inteligência artificial do Google (Gemini) para virar texto e resumo. Fora isso, nada é passado a terceiros fora da empresa, a não ser por obrigação legal. [Jurídico: confirmar o uso da IA do Google.]</p>
+  <h3>4. Quem vê</h3><p>O externo vê os próprios dados e as observações escritas na ficha dos clientes. O gestor vê os externos das filiais dele, com a última posição de cada viagem. O analista vê os dados das filiais que acompanha. O TI administra os acessos. Nenhum dado é vendido. Quando alguém toca em <b>Resumir áudio</b>, só aquele áudio é enviado à inteligência artificial do Google (Gemini) para virar texto e resumo. Fora isso, nada é passado a terceiros fora da empresa, a não ser por obrigação legal. [Jurídico: confirmar o uso da IA do Google.]</p>
   <h3>5. Por quanto tempo</h3><ul><li>Viagens e visitas: ${meses(r.viag)}.</li><li>Áudios: ${meses(r.aud)}.</li><li>Observações sobre clientes: ${meses(r.obs)}.</li><li>Auditoria: ${meses(r.aud2)}.</li></ul><p>Depois disso o app apaga sozinho.</p>
   ${ext?`<h3>6. Regras de uso</h3><ul><li>Use o app só em viagens de trabalho.</li><li><b>Grave só o seu relato.</b> Não grave a conversa com o cliente sem avisar e ter a concordância dele.</li><li>Faça o check-in e o check-out na hora da visita. Respostas a pedidos de ajuste ficam registradas.</li></ul>
   <p>[Jurídico/RH: incluir aqui a regra de jornada aplicável aos externos e o uso de celular próprio ou da empresa, se for o caso.]</p>`:''}
@@ -1147,16 +1208,30 @@ const tmp=()=>{const c='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<
 const A={
  /* mostra ou esconde só este campo, sem redesenhar a tela (o que foi digitado fica) */
  verS(id){const i=document.getElementById(id),b=i&&i.parentNode.querySelector('.olho');if(!b)return 1;const on=i.type==='password',p=i.selectionStart;i.type=on?'text':'password';b.innerHTML=OLHO(on);const r=on?'Ocultar senha':'Mostrar senha';b.setAttribute('aria-label',r);b.title=r;i.focus();try{i.setSelectionRange(p,p)}catch(e){}return 1},
- aceitar(){const c=document.getElementById('tck');if(!c||!c.checked)return err('te','Marque que leu e entendeu para continuar.');const u=me();u.aceite={v:TERMO_V,t:now()};S.audit.unshift({t:now(),quem:u.nome,txt:'Aceitou o termo de uso e privacidade (versão '+TERMO_V+')'})},
+ aceitar(){const c=document.getElementById('tck');if(!c||!c.checked)return err('te','Marque que leu e entendeu para continuar.');const u=me();u.aceite={v:TERMO_V,t:now()};S.audit.unshift({t:now(),uid:u.id,txt:'Aceitou o termo de uso e privacidade (versão '+TERMO_V+')'})},
  termos(){S.sub={k:'termos'}},
  como(v){const u=S.users.find(x=>x.login===v);if(!u)return toast('Esse usuário não existe mais. Use "Recomeçar do zero".');if(me())A.sair();S.pre=v;setTimeout(()=>{const e=document.getElementById('lp');if(e)e.focus()},60)},
  reset(){limpaAud();S=seed();toast('Dados de teste recarregados.')},
  entrar(){const q=val('lu').toLowerCase();if(!q||!val('lp'))return err('le','Digite o usuário e a senha.');fbEntrar(q,val('lp'));return 1},
  trocar(){const a=val('n1'),b=val('n2');const falta=[a.length<8&&'8 caracteres',!/[A-Z]/.test(a)&&'uma letra maiúscula',!/[a-z]/.test(a)&&'uma letra minúscula',!/\d/.test(a)&&'um número',!/[^A-Za-z0-9]/.test(a)&&'um caractere especial'].filter(Boolean);if(falta.length)return err('le','A senha precisa ter '+falta.join(', ')+'.');if(a!==b)return err('le','As duas senhas não são iguais.');fbTrocar(a);return 1},
- sair(){limpaAud();loginVisto=false;const u=me();if(u)S.audit.unshift({t:now(),quem:u.nome,txt:'Saiu do app'});if(FB.ok&&FB.pronto){fbEnvia();fbPara();setTimeout(()=>firebase.auth().signOut().catch(()=>{}),1500)}S.me=null},
- tab(v){limpaAud();S.metaR=null;S.gpsR=null;if(v===S.tab&&!S.sub)lastKey=null;S.tab=v;S.sub=null;S.q=''},
- go(v){limpaAud();S.sub={k:v};S.res='';S.obs=''},
- voltar(){const b=S.sub&&S.sub.back;limpaAud();if(b&&b.k==='visita'){DA=DAV;DAV=null}S.sub=b||null},
+ recarrega(){location.reload();return 1},
+ sair(){if(FB.ok){fbSair();return 1}limpaAud();loginVisto=false;const u=me();if(u)S.audit.unshift({t:now(),uid:u.id,txt:'Saiu do app'});S.ras=null;RASA=null;S.me=null},
+ sairJa(){S.sheet=null;if(window.__sairJa)window.__sairJa();return 1},
+ audAbre(v){const a=todosAud().find(x=>x.id===v),b=document.querySelector('[data-a="audAbre"][data-v="'+v+'"]');if(!a)return 1;if(b){b.disabled=true;b.textContent='Carregando…'}
+  audSrc(a).then(()=>{keepTxt();render();const e=document.querySelector('audio[data-aid="'+v+'"]');if(e)e.play().catch(()=>{})}).catch(e=>{toast(e&&e.pt||'Não foi possível carregar o áudio agora.');keepTxt();render()});return 1},
+ audMais(){S.audN=(S.audN||60)+60;if(window.__audPuxa&&S.audN>S.audit.length)window.__audPuxa()},
+ hsV(){keepTxt();S.hsOn=1;S.hs=dtl(now())},
+ ciCanc(){if(REC)return toast('Pare a gravação antes.');keepTxt();S.sheet={canc:1}},
+ ciCancOk(){const t=ativa(me().id),v=t&&aberta(t);S.sheet=null;if(!v)return;t.visitas=t.visitas.filter(x=>x!==v);t.canc=(t.canc||[]).concat({cid:v.cid,ent:v.ent,t:now()});log('Cancelou o check-in em '+cname(v.cid)+' das '+hm(v.ent));limpaAud();S.ras=null;RASA=null;S.res='';S.obs='';S.sub=null;S.tab='viagem';toast('Check-in cancelado.')},
+ cart(v){if(me().perfil!=='ti')return;keep();S.ct={};S.ctq='';S.ctf='todos';S.sub={k:'cart',id:v,back:S.sub&&S.sub.k==='usuEd'?S.sub:null}},
+ ctF(v){S.ctf=v},
+ ctT(v){const x=S.users.find(y=>y.id===S.sub.id),c=S.cli.find(y=>y.id===v);if(!x||!c)return;const q=!ctTem(c,x);S.ct=S.ct||{};if(q===(c.uid===x.id))delete S.ct[v];else S.ct[v]=q},
+ ctTodos(){const x=S.users.find(y=>y.id===S.sub.id);let n=0;S.ct=S.ct||{};for(const c of ctVe(x))if(!c.uid&&!S.ct[c.id]){S.ct[c.id]=true;n++}toast(n?pl(n,'cliente marcado','clientes marcados')+'. Toque em Salvar carteira.':'Nenhum cliente sem responsável nesta lista.')},
+ ctDesf(){S.ct={}},
+ ctSalvar(){if(me().perfil!=='ti')return;const x=S.users.find(y=>y.id===S.sub.id);let a=0,b=0;for(const id of Object.keys(S.ct||{})){const c=S.cli.find(y=>y.id===id);if(!c)continue;if(S.ct[id]){c.uid=x.id;c.ext='';a++}else if(c.uid===x.id){delete c.uid;c.ext='';b++}}S.ct={};log('Mudou a carteira de '+nU(x)+': '+pl(a,'cliente entrou','clientes entraram')+', '+pl(b,'saiu','saíram'));const n=cartProp(x).length;recibo('Carteira salva',[x.nome,pl(n,'cliente','clientes')+' na carteira',a?'Entraram: '+a:'',b?'Saíram: '+b:''],true,'O externo já vê a carteira nova.')},
+ tab(v){if(REC&&S.sub&&S.sub.k==='visita')return toast('Pare a gravação antes de sair desta tela.');rasGuarda();limpaAud();S.metaR=null;S.audN=60;S.qa='';S.gpsR=null;if(v===S.tab&&!S.sub)lastKey=null;S.tab=v;S.sub=null;S.q=''},
+ go(v){rasGuarda();limpaAud();S.sub={k:v};S.res='';S.obs='';S.hsOn=0;S.hs='';if(v==='visita'){const k=rasK();if(k&&S.ras&&S.ras.k===k){S.res=S.ras.res;S.obs=S.ras.obs;if(RASA&&RASA.k===k)DA=RASA.aud}}},
+ voltar(){if(REC&&S.sub&&S.sub.k==='visita')return toast('Pare a gravação antes de sair desta tela.');rasGuarda();const b=S.sub&&S.sub.back;limpaAud();if(S.sub&&S.sub.k==='cart')S.ct=null;if(b&&b.k==='visita'){DA=DAV;DAV=null}S.sub=b||null},
  rSel(v){const R=rotaDe(me());const i=R.sel.indexOf(v);if(i>=0)R.sel.splice(i,1);else if(R.sel.length>=MAXP)toast('Até '+MAXP+' clientes por rota (limite do Google Maps).');else R.sel.push(v)},
  rVolta(){const R=rotaDe(me());R.volta=!R.volta},
 
@@ -1211,9 +1286,9 @@ const A={
  audDel(){DA=null},
  resAud(v){resumeAud(v);return 1},
  iaOk(v){const a=audDe(v);if(!a||!a.ia||!iaDono(v))return 1;keepTxt();iaMuda(v,x=>{x.ia.cf={u:S.me,t:now()}});log('Conferiu o resumo de um áudio');toast(v==='DA'?'Conferido. Agora você pode usar na observação.':'Resumo conferido.')},
- iaEd(v){const a=audDe(v);if(!a||!a.ia||!iaDono(v))return 1;keepTxt();IAE.set(a.src,{tr:a.ia.tr,r:iaTxt(a.ia)})},
- iaCan(v){const a=audDe(v);keepTxt();if(a)IAE.delete(a.src)},
- iaSalva(v){const a=audDe(v),d=a&&IAE.get(a.src);if(!d||!a.ia||!iaDono(v))return 1;const tr=d.tr.trim(),r=d.r.trim();if(!tr||!r){toast('Preencha o que foi dito e o resumo.');return 1}keepTxt();IAE.delete(a.src);const mr=r!==iaTxt(a.ia);if(!mr&&tr===a.ia.tr)return;
+ iaEd(v){const a=audDe(v);if(!a||!a.ia||!iaDono(v))return 1;keepTxt();IAE.set(a.id,{tr:a.ia.tr,r:iaTxt(a.ia)})},
+ iaCan(v){const a=audDe(v);keepTxt();if(a)IAE.delete(a.id)},
+ iaSalva(v){const a=audDe(v),d=a&&IAE.get(a.id);if(!d||!a.ia||!iaDono(v))return 1;const tr=d.tr.trim(),r=d.r.trim();if(!tr||!r){toast('Preencha o que foi dito e o resumo.');return 1}keepTxt();IAE.delete(a.id);const mr=r!==iaTxt(a.ia);if(!mr&&tr===a.ia.tr)return;
   iaMuda(v,x=>{const i=x.ia;i.tr=tr;if(mr){i.r=r;i.c=[];i.d=''}i.ed=true;delete i.cf});log('Corrigiu o resumo de um áudio');toast('Correção salva. Confirme em "Ouvi e está certo".')},
  usaRes(){if(!DA||!DA.ia)return;if(!DA.ia.cf)return toast('Antes, confirme em "Ouvi e está certo".');const e=document.getElementById('obs')||document.getElementById('nt');if(!e)return;const x=iaTxt(DA.ia);if(e.value.includes(x))return toast('O resumo já está na observação.');e.value=IAU&&e.value.includes(IAU)?e.value.split(IAU).join(x):(e.value.trim()?e.value.trim()+'\n':'')+x;IAU=x;keepTxt();toast('Resumo colocado na observação.')},
  notaSalvar(){if(REC)return err('ne','Pare a gravação antes de salvar.');const txt=val('nt');if(txt.length<3&&!DA)return err('ne','Escreva a observação ou grave um áudio.');const u=me(),c=S.sub.id;
@@ -1221,7 +1296,7 @@ const A={
  det(v){S.sub={k:'det',id:v,back:S.sub&&S.sub.k==='ext'?S.sub:null}},
  ext(v){S.metaR=null;S.sub={k:'ext',id:v}},
  meta(v){const [id,m]=v.split('|');const x=S.users.find(y=>y.id===id);S.metaR=Number(m)===(x.metaSem||15)?null:{id,m:Number(m)}},
- metaSalvar(v){const x=S.users.find(y=>y.id===v);if(me().perfil!=='gestor'||!x||!meusExt(me()).includes(x))return 1;const t=val('mtv'),m=Number(t);if(!/^\d{1,3}$/.test(t)||m<1)return err('mte','Digite um número inteiro de 1 a 999.');const de=x.metaSem||15;S.metaR=null;if(m===de){toast('A meta já é de '+pl(m,'visita','visitas')+' por semana.');return}x.metaSem=m;log('Mudou a meta semanal de '+x.nome+' de '+de+' para '+m+' visitas');recibo('Meta salva',[x.nome,pl(m,'visita','visitas')+' por semana'])},
+ metaSalvar(v){const x=S.users.find(y=>y.id===v);if(me().perfil!=='gestor'||!x||!meusExt(me()).includes(x))return 1;const t=val('mtv'),m=Number(t);if(!/^\d{1,3}$/.test(t)||m<1)return err('mte','Digite um número inteiro de 1 a 999.');const de=x.metaSem||15;S.metaR=null;if(m===de){toast('A meta já é de '+pl(m,'visita','visitas')+' por semana.');return}x.metaSem=m;log('Mudou a meta semanal de '+nU(x)+' de '+de+' para '+m+' visitas');recibo('Meta salva',[x.nome,pl(m,'visita','visitas')+' por semana'])},
  agU(v){S.agU=v},agD(v){S.agD=Number(v)},
  agPara(v){S.agU=v;S.agD=0;S.tab='agenda';S.sub=null},
  agT(v){const k=agK();const l=agSel(k);
@@ -1231,17 +1306,17 @@ const A={
  agDesf(){delete S.agRasc[agK()]},
  agSalvar(){const k=agK();const l=S.agRasc[k];if(!l)return;const [uid,d]=agKD(k);const x=S.users.find(y=>y.id===uid);S.agenda=S.agenda||{};
    if(l.length)S.agenda[k]=l;else delete S.agenda[k];delete S.agRasc[k];S.agEnv=S.agEnv||{};S.agEnv[k]=now();
-   log('Salvou a agenda de '+x.nome+' para '+dm(d)+' ('+pl(l.length,'cliente','clientes')+')');
+   log('Salvou a agenda de '+nU(x)+' para '+dm(d)+' ('+pl(l.length,'cliente','clientes')+')');
    recibo('Agenda enviada para '+x.nome.split(' ')[0],[new Date(d).toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'2-digit'})].concat(l.length?l.map((id,i)=>(i+1)+'. '+cname(id)):['Dia sem clientes na agenda']),true,'Já aparece no app de '+x.nome.split(' ')[0]+'.')},
- apOk(v){const t=S.trips.find(x=>x.id===v);if(avisosV(t).length&&!(S.sheet&&S.sheet.apConf===v)){S.sheet={apConf:v};return}S.sheet=null;t.apr={st:'ok',por:me().id,t:now()};log('Aprovou a viagem de '+uname(t.uid)+' de '+dm(t.ini));recibo('Viagem aprovada',[uname(t.uid),dm(t.ini)+' · '+pl(t.visitas.filter(v=>v.sai).length,'visita','visitas')])},
+ apOk(v){const t=S.trips.find(x=>x.id===v);if(!t){S.sheet=null;return}if(avisosV(t).length&&!(S.sheet&&S.sheet.apConf===v)){S.sheet={apConf:v};return}S.sheet=null;t.apr={st:'ok',por:me().id,t:now()};log('Aprovou a viagem de '+nU(t.uid)+' de '+dm(t.ini));recibo('Viagem aprovada',[uname(t.uid),dm(t.ini)+' · '+pl(t.visitas.filter(v=>v.sai).length,'visita','visitas')])},
  apTodas(){const l=pendAp(me()).filter(t=>!t.apr&&!avisosV(t).length);for(const y of l)S.trips.find(x=>x.id===y.id).apr={st:'ok',por:me().id,t:now()};log('Aprovou '+pl(l.length,'viagem','viagens')+' sem alerta');recibo(pl(l.length,'viagem aprovada','viagens aprovadas'),l.map(y=>uname(y.uid).split(' ')[0]+' · '+dm(y.ini)+' · '+pl(y.visitas.filter(v=>v.sai).length,'visita','visitas')))},
  apAj(v){{const t0=S.trips.find(x=>x.id===v),xu=t0&&S.users.find(y=>y.id===t0.uid);if(!xu||xu.apagado||!xu.ativo)return toast('Esse externo não está mais ativo: só dá para aprovar.')}S.sheet={aj:v}},
  corr(v){S.sheet={corr:v}},
- corrOk(){const t=S.trips.find(x=>x.id===S.sheet.corr);const m=val('kcm');if(m.length<5)return err('kce','Escreva a resposta para o gestor.');
+ corrOk(){const t=S.trips.find(x=>x.id===S.sheet.corr);if(!t||!t.apr){S.sheet=null;return}const m=val('kcm');if(m.length<5)return err('kce','Escreva a resposta para o gestor.');
    t.corr=(t.corr||[]).concat({txt:m,t:now()});t.aprH=(t.aprH||[]).concat(t.apr);t.apr=null;t.fimEnv=S.online;
    log('Respondeu ao ajuste da viagem de '+dm(t.ini));
    recibo('Resposta enviada ao gestor',['Viagem de '+dm(t.ini),'“'+m+'”','A viagem volta para aprovação'],S.online)},
- apAjOk(){const m=val('ajm');if(m.length<5)return err('aje','Escreva o que o externo precisa ajustar.');const t=S.trips.find(x=>x.id===S.sheet.aj);t.apr={st:'aj',txt:m,por:me().id,t:now()};log('Pediu ajuste na viagem de '+uname(t.uid)+' de '+dm(t.ini));recibo('Pedido de ajuste enviado',[uname(t.uid)+' · viagem de '+dm(t.ini),'“'+m+'”'],true,'Já aparece no app de '+uname(t.uid).split(' ')[0]+'.')},
+ apAjOk(){const m=val('ajm');if(m.length<5)return err('aje','Escreva o que o externo precisa ajustar.');const t=S.trips.find(x=>x.id===S.sheet.aj);if(!t){S.sheet=null;return}t.apr={st:'aj',txt:m,por:me().id,t:now()};log('Pediu ajuste na viagem de '+nU(t.uid)+' de '+dm(t.ini));recibo('Pedido de ajuste enviado',[uname(t.uid)+' · viagem de '+dm(t.ini),'“'+m+'”'],true,'Já aparece no app de '+uname(t.uid).split(' ')[0]+'.')},
  rAgenda(){const u=me();const R=rotaDe(u);const cl=meusCli(u);const hoje=dKey(now());const feitos=new Set(S.trips.filter(t=>t.uid===u.id).flatMap(t=>t.visitas).filter(v=>v.sai&&dKey(v.ent)===hoje).map(v=>v.cid));
    delete MV['rr'+u.id];R.sel=agendaDe(u.id,now()).filter(id=>!feitos.has(id)&&cl.some(c=>c.id===id)).slice(0,MAXP);R.res=null;S.tab='rotas';S.sub=null;A.rCalc();toast(R.res?'Rota montada com a agenda do gestor.':'Nenhum cliente da agenda está na sua carteira.')},
  resumo(){S.sub={k:'resumo'};S.lmk='';me().resVisto=mesLib()},
@@ -1259,13 +1334,14 @@ const A={
  fechar(){S.sheet=null},
  net(){S.online=!S.online;if(S.online){S.sheet=null;setTimeout(sincronizar,50)}},
  sIni(){S.sheet='ini'},
- sFim(){S.sheet='fim'},
- iniciar(){const u=me();if(ativa(u.id)){S.sheet=null;return}S.trips.push({id:'t'+now(),uid:u.id,ini:now(),fim:null,env:S.online,fimEnv:false,visitas:[]});log('Iniciou viagem');recibo('Viagem iniciada',['Início às '+hm(now()),'GPS ligado a cada '+S.gpsMin+' min'],S.online)},
- encerrar(){const t=ativa(me().id);if(!t){S.sheet=null;return}if(aberta(t)){S.sheet=null;return toast('Faça o check-out antes de encerrar.')}const nv=pl(t.visitas.length,'visita','visitas');t.fim=now();t.fimEnv=S.online;log('Encerrou viagem ('+nv+')');recibo('Viagem encerrada',[hm(t.ini)+' às '+hm(t.fim)+' · '+dur(t.fim-t.ini),pl(t.visitas.filter(v=>v.sai).length,'visita','visitas')],S.online)},
+ sFim(){S.sheet='fim';S.fh0=dtl(now())},
+ iniciar(){const u=me();if(ativa(u.id)){S.sheet=null;return}S.trips.push({id:'t'+now(),uid:u.id,ini:now(),fim:null,env:S.online,fimEnv:false,visitas:[]});log('Iniciou viagem');recibo('Viagem iniciada',['Início às '+hm(now()),'Localização a cada '+S.gpsMin+' min, com o app na tela'],S.online);gpsPega()},
+ encerrar(){const t=ativa(me().id);if(!t){S.sheet=null;return}if(aberta(t)){S.sheet=null;return toast('Faça o check-out antes de encerrar.')}const nv=pl(t.visitas.length,'visita','visitas');let f=now(),inf=0;const h=val('fh');if(!h)return err('fhe','Informe a hora em que terminou.');if(h!==S.fh0){const x=new Date(h).getTime(),mn=Math.max(t.ini,...t.visitas.map(v=>v.sai||0));if(isNaN(x)||x<mn-6e4||x>f)return err('fhe','A hora precisa ficar entre '+(dKey(mn)===dKey(f)?'':dm(mn)+' ')+hm(mn)+' e agora.');f=Math.max(x,mn);inf=now()}t.fim=f;if(inf)t.fimInf=inf;t.fimEnv=S.online;log('Encerrou viagem ('+nv+')'+(inf?', com a hora do fim informada depois':''));recibo('Viagem encerrada',[hm(t.ini)+' às '+hm(t.fim)+' · '+dur(t.fim-t.ini),pl(t.visitas.filter(v=>v.sai).length,'visita','visitas')],S.online)},
  ciEsc(){S.sub={k:'ci'}},
- cli(v){const t=ativa(me().id);if(!t)return toast('Inicie a viagem primeiro.');if(aberta(t))return toast('Faça o check-out do cliente atual antes.');limpaAud();t.visitas.push({cid:v,ent:now(),sai:null,res:'',obs:'',env:S.online,saiEnv:false});log('Check-in em '+cname(v));S.tab='viagem';S.sub={k:'visita'};S.res='';S.obs='';toast('Check-in feito.')},
+ cli(v){const t=ativa(me().id);if(!t)return toast('Inicie a viagem primeiro.');if(aberta(t))return toast('Faça o check-out do cliente atual antes.');limpaAud();const ent=now();t.visitas.push({cid:v,ent,sai:null,res:'',obs:'',env:S.online,saiEnv:false});log('Check-in em '+cname(v));S.tab='viagem';S.sub={k:'visita'};S.res='';S.obs='';S.ras=null;RASA=null;S.hsOn=0;S.hs='';gpsPega((t,q)=>{const y=t.visitas.find(z=>z.ent===ent);if(y)y.pos=q});toast('Check-in feito.')},
  res(v){S.obs=val('obs');S.res=v},
- checkout(){if(!S.res)return err('ve','Escolha o resultado da visita.');if(REC)return err('ve','Pare a gravação antes de finalizar.');if(val('obs').length<3&&!DA){S.obs=val('obs');return err('ve','Escreva uma observação ou grave um áudio antes de finalizar.')}const t=ativa(me().id),v=aberta(t);v.sai=now();v.res=S.res;v.obs=val('obs');v.aud=DA;DA=null;v.saiEnv=S.online;log('Check-out em '+cname(v.cid)+' ('+v.res+')'+(v.aud?' com áudio':''));S.sub=null;S.tab='viagem';recibo('Visita salva',[cname(v.cid),'Check-in '+hm(v.ent)+' · check-out '+hm(v.sai),'Resultado: '+v.res,v.obs?'Observação: '+v.obs.slice(0,90)+(v.obs.length>90?'…':''):'',v.aud?'Áudio'+(v.aud.dur?' de '+mmss(v.aud.dur):'')+(v.aud.ia&&!v.aud.ia.cf?' · resumo não conferido':''):''],S.online)},
+ checkout(){if(!S.res)return err('ve','Escolha o resultado da visita.');if(REC)return err('ve','Pare a gravação antes de finalizar.');if(val('obs').length<3&&!DA){S.obs=val('obs');return err('ve','Escreva uma observação ou grave um áudio antes de finalizar.')}const t=ativa(me().id),v=t&&aberta(t);if(!v){S.sub=null;return toast('Esta visita já foi finalizada em outro aparelho.')}let sai=now(),inf=0;const hE=document.getElementById('hs');if(hE){const x=hE.value?new Date(hE.value).getTime():NaN;if(isNaN(x))return err('ve','Informe a hora em que você saiu.');if(x<v.ent-6e4||x>sai)return err('ve','A saída precisa ficar entre o check-in ('+(dKey(v.ent)===dKey(sai)?'':dm(v.ent)+' ')+hm(v.ent)+') e agora.');if(sai-x>=6e4){sai=Math.max(x,v.ent+1000);inf=now()}}if(sai-v.ent>12*36e5)return err('ve','São mais de 12 horas neste cliente. Informe a hora certa da saída.');
+  v.sai=sai;if(inf)v.saiInf=inf;v.res=S.res;v.obs=val('obs');v.aud=DA;DA=null;v.saiEnv=S.online;log('Check-out em '+cname(v.cid)+' ('+v.res+')'+(v.aud?' com áudio':'')+(inf?', com a hora da saída informada depois':''));const ent=v.ent;if(!inf)gpsPega((t,q)=>{const y=t.visitas.find(z=>z.ent===ent);if(y)y.posS=q});S.ras=null;RASA=null;S.sub=null;S.tab='viagem';recibo('Visita salva',[cname(v.cid),'Check-in '+hm(v.ent)+' · check-out '+hm(v.sai),'Resultado: '+v.res,v.obs?'Observação: '+v.obs.slice(0,90)+(v.obs.length>90?'…':''):'',v.aud?'Áudio'+(v.aud.dur?' de '+mmss(v.aud.dur):'')+(v.aud.ia&&!v.aud.ia.cf?' · resumo não conferido':''):''],S.online)},
  sync2(){toast('Painel atualizado.')},
  per(v){S.per=v},flt(v){S.flt=v},rper(v){S.rper=v},rfl(v){S.rfl=v},
  excel(){const u=me();const dias=Number(S.rper||'30');const d0=new Date();d0.setHours(0,0,0,0);const lim=d0.getTime()+864e5-(dias>30?Math.ceil(dias/7)*7:dias)*864e5;const fl=S.rfl||'todas';
@@ -1281,58 +1357,60 @@ const A={
  usuEd(v){const x=S.users.find(u=>u.id===v);S.form=x?{login:x.login,nome:x.nome,perfil:x.perfil,filiais:x.filiais.slice(),rep:x.rep}:{login:'',nome:'',perfil:'externo',filiais:[],rep:''};S.sub={k:'usuEd',id:v}},
  fp(v){keep();S.form.perfil=v;if(!MULTI(v))S.form.filiais=S.form.filiais.slice(0,1)},
  ff(v){keep();const f=S.form;if(MULTI(f.perfil))f.filiais=f.filiais.includes(v)?f.filiais.filter(x=>x!==v):f.filiais.concat(v);else f.filiais=[v]},
- usuSalvar(){keep();const f=S.form,novo=S.sub.id==='novo';
+ usuSalvar(){if(me().perfil!=='ti')return;keep();const f=S.form,novo=S.sub.id==='novo';
   if(novo&&!/^[a-z0-9._]{3,30}$/.test(f.login))return err('fe','Login: só letras minúsculas, números, ponto ou _ (mín. 3).');
   if(novo&&S.users.some(u=>u.login===f.login))return err('fe','Já existe um usuário com esse login.');
   if(f.nome.length<3)return err('fe','Digite o nome completo.');if(!novo&&S.sub.id===S.me&&f.perfil!=='ti')return err('fe','Você não pode tirar o seu próprio perfil de TI.');if(!f.filiais.length)return err('fe','Escolha a filial.');
   if(f.perfil==='externo'&&!f.rep)return err('fe','Externo precisa do código de representante.');if(f.perfil==='externo'&&!/^[A-Za-z0-9]{2,12}$/.test(f.rep))return err('fe','Código de representante: só letras e números, de 2 a 12 caracteres (ex.: 12007).');if(f.perfil==='externo'&&S.users.some(y=>y.id!==S.sub.id&&!y.apagado&&y.rep&&y.rep.toLowerCase()===f.rep.toLowerCase()))return err('fe','Esse código de representante já é de outro usuário.');
   if(f.perfil==='gestor'){const ja=S.users.filter(y=>y.id!==S.sub.id&&y.ativo&&y.perfil==='gestor'&&y.filiais.some(z=>f.filiais.includes(z)));const ck=f.filiais.join(',');if(ja.length&&gestConf!==ck){gestConf=ck;return err('fe',ja.map(y=>y.filiais.filter(z=>f.filiais.includes(z)).join(', ')+' já tem o gestor '+y.nome).join('; ')+'. As viagens vão aparecer para os dois. Toque em Salvar de novo para confirmar.')}}gestConf=null;
-  if(novo){const s=tmp();const nu={id:'u'+now(),login:f.login,nome:f.nome,perfil:f.perfil,filiais:f.filiais,rep:f.perfil==='externo'?f.rep:'',ativo:true,troca:true};S.users.push(nu);log('Criou usuário '+f.login+' ('+PERFIL[f.perfil]+')');S.sub=null;fbNovaSenha(nu,s,true)}
-  else{const x=S.users.find(u=>u.id===S.sub.id);const mud=[];if(x.nome!==f.nome)mud.push('nome '+x.nome+' → '+f.nome);if(x.perfil!==f.perfil)mud.push('perfil '+PERFIL[x.perfil]+' → '+PERFIL[f.perfil]);if(x.filiais.join(', ')!==f.filiais.join(', '))mud.push('filiais '+x.filiais.join(', ')+' → '+f.filiais.join(', '));const nr=f.perfil==='externo'?f.rep:'';if((x.rep||'')!==nr)mud.push('código de representante '+(x.rep||'vazio')+' → '+(nr||'vazio'));const em0=emailDe(x),ant={perfil:x.perfil,rep:x.rep};Object.assign(x,{nome:f.nome,perfil:f.perfil,filiais:f.filiais,rep:nr});const novoLogin=emailDe(x)!==em0;log('Editou usuário '+x.login+': '+(mud.join('; ')||'sem mudanças'));S.sub=null;if(novoLogin){log('O login de '+x.nome+' mudou para '+emailDe(x).replace(DOM,'')+': gerou acesso novo com senha provisória');fbTrocaLogin(x,tmp(),ant)}else{fbPerfil(x,true).catch(()=>{});recibo('Usuário salvo',[x.nome+' ('+x.login+')',PERFIL[x.perfil]+' · '+x.filiais.join(', ')])}}},
+  if(novo){const s=tmp(),nid='u'+now();const nu={id:nid,login:f.login,nome:f.nome,perfil:f.perfil,filiais:f.filiais,rep:f.perfil==='externo'?f.rep:'',ativo:true,troca:true};S.users.push(nu);log('Criou usuário '+lU(nid)+' ('+PERFIL[f.perfil]+')');S.sub=null;fbNovaSenha(nu,s,true)}
+  else{const x=S.users.find(u=>u.id===S.sub.id);const mud=[];if(x.nome!==f.nome)mud.push('nome corrigido');if(x.perfil!==f.perfil)mud.push('perfil '+PERFIL[x.perfil]+' → '+PERFIL[f.perfil]);if(x.filiais.join(', ')!==f.filiais.join(', '))mud.push('filiais '+x.filiais.join(', ')+' → '+f.filiais.join(', '));const nr=f.perfil==='externo'?f.rep:'';if((x.rep||'')!==nr)mud.push('código de representante trocado');const em0=emailDe(x),ant={perfil:x.perfil,rep:x.rep};Object.assign(x,{nome:f.nome,perfil:f.perfil,filiais:f.filiais,rep:nr});const novoLogin=emailDe(x)!==em0;log('Editou usuário '+lU(x)+': '+(mud.join('; ')||'sem mudanças'));S.sub=null;if(novoLogin){log('O login de '+nU(x)+' mudou: gerou acesso novo com senha provisória');fbTrocaLogin(x,tmp(),ant)}else{fbPerfil(x,true).catch(()=>{});recibo('Usuário salvo',[x.nome+' ('+x.login+')',PERFIL[x.perfil]+' · '+x.filiais.join(', ')])}}},
  usuSenha(){if(me().perfil!=='ti')return;const x=S.users.find(u=>u.id===S.sub.id);if(x.id===S.me||x.id==='u7')return;fbNovaSenha(x,tmp(),false)},
  senEsq(v){if(SEN.f==='gera'){toast('Espere terminar a senha que está sendo gerada.');return 1}SEN={id:v,f:'conf',k:S.tab}},
  senNao(){SEN={}},
  senGera(v){const x=S.users.find(u=>u.id===v);if(!senPode(x)||SEN.f==='gera')return;fbEsqueceu(x.id)},
  senCopia(){const s=SEN.senha;if(s)(navigator.clipboard?navigator.clipboard.writeText(s):Promise.reject()).then(()=>toast('Senha copiada.')).catch(()=>toast('Não deu para copiar. Selecione a senha e copie.'));return 1},
- usuBloq(){if(me().perfil!=='ti')return;const x=S.users.find(u=>u.id===S.sub.id);x.ativo=!x.ativo;if(!x.ativo)S.dev.filter(d=>d.uid===x.id).forEach(d=>d.ativo=false);log((x.ativo?'Reativou ':'Bloqueou ')+x.login);fbPerfil(x).catch(()=>toast('Não foi possível atualizar o acesso no servidor.'));toast(x.ativo?'Usuário reativado.':'Usuário bloqueado e desconectado.')},
+ usuBloq(){if(me().perfil!=='ti')return;const x=S.users.find(u=>u.id===S.sub.id);x.ativo=!x.ativo;if(!x.ativo)S.dev.filter(d=>d.uid===x.id).forEach(d=>d.ativo=false);log((x.ativo?'Reativou ':'Bloqueou ')+lU(x));fbPerfil(x).catch(()=>toast('Sem resposta do servidor: o acesso muda assim que a internet voltar e o TI abrir o app.'));toast(x.ativo?'Usuário reativado.':'Usuário bloqueado e desconectado.')},
  filAdd(){const n=val('nf');if(n.length<2)return toast('Digite o nome da filial.');if(S.fil.some(f=>f.toLowerCase()===n.toLowerCase()))return toast('Essa filial já existe.');S.fil.push(n);log('Criou filial '+n);recibo('Filial salva',[n])},
  gpsM(v){S.gpsR=Number(v)===S.gpsMin?null:Number(v)},
  retM(v){const [k,m]=v.split('|');S.retR={...(S.retR||ret()),[k]:Number(m)};if(JSON.stringify(S.retR)===JSON.stringify(ret()))S.retR=null},
  retDesf(){S.retR=null},
  retSalvar(){const r=S.retR;if(!r)return;S.ret=r;S.retR=null;log('Mudou os prazos de guarda: viagens '+meses(r.viag)+', áudios '+meses(r.aud)+', observações '+meses(r.obs)+', auditoria '+meses(r.aud2));const n=descarte();recibo('Prazos de guarda salvos',['Viagens e visitas: '+meses(r.viag),'Áudios: '+meses(r.aud),'Observações: '+meses(r.obs),'Auditoria: '+meses(r.aud2),n.viag+n.aud+n.obs+n.aud2?'Descarte feito agora do que já venceu':'Nada vencido para apagar'])},
- usuDados(){const x=S.users.find(u=>u.id===S.sub.id);log('Gerou a cópia dos dados de '+x.login+' (pedido do titular)');S.sheet={dados:x.id}},
- usuCopiar(){const x=S.users.find(u=>u.id===S.sheet.dados);const d=dadosDe(x);const nome='dados-'+(x.login||'usuario')+'-'+dKey(now())+'.json';
-   try{baixa(new Blob([JSON.stringify(d,null,2)],{type:'application/json'}),nome);log('Gerou a cópia dos dados de '+x.nome+' (LGPD)');S.sheet=null;recibo('Cópia dos dados baixada',[nome,pl(d.totais.viagens,'viagem','viagens')+' · '+pl(d.totais.visitas,'visita','visitas'),pl(d.totais.observacoes,'observação','observações')+' · '+pl(d.totais.audios,'áudio','áudios'),'Entregue o arquivo à pessoa que pediu.'],false,'O arquivo foi para a pasta de downloads deste aparelho.')}catch(e){toast('Não foi possível baixar o arquivo neste aparelho.')}},
+ usuDados(){const x=S.users.find(u=>u.id===S.sub.id);log('Gerou a cópia dos dados de '+lU(x)+' (pedido do titular)');S.sheet={dados:x.id}},
+ usuCopiar(){const x=S.users.find(u=>u.id===S.sheet.dados);if(window.__dadosDe){const b=document.querySelector('[data-a="usuCopiar"]');if(b){b.disabled=true;b.textContent='Juntando os dados…'}window.__dadosDe(x.id).then(l=>{A.copiaJa(x,l);save();render()}).catch(()=>{if(b){b.disabled=false;b.textContent='Baixar os dados (arquivo .json)'}toast('Não foi possível juntar os dados agora. Confira a internet.')});return 1}A.copiaJa(x)},
+ copiaJa(x,l){const d=dadosDe(x,l);const nome='dados-'+(x.login||'usuario')+'-'+dKey(now())+'.json';
+   try{baixa(new Blob([JSON.stringify(d,null,2)],{type:'application/json'}),nome);log('Baixou a cópia dos dados de '+lU(x)+' (LGPD)');S.sheet=null;recibo('Cópia dos dados baixada',[nome,pl(d.totais.viagens,'viagem','viagens')+' · '+pl(d.totais.visitas,'visita','visitas'),pl(d.totais.observacoes,'observação','observações')+' · '+pl(d.totais.audios,'áudio','áudios'),'Entregue o arquivo à pessoa que pediu.'],null,'O arquivo foi para a pasta de downloads deste aparelho.')}catch(e){toast('Não foi possível baixar o arquivo neste aparelho.')}},
  usuApagar(){if(me().perfil!=='ti')return;S.sheet={apagar:S.sub.id}},
  verEx(){S.verEx=!S.verEx},herda(v){if(me().perfil!=='ti')return;S.sheet.her=v},cartPassar(v){if(me().perfil!=='ti')return;S.sheet={apagar:v||S.sub.id,so:1}},
  cartOk(){if(me().perfil!=='ti')return;const x=achaU(S.sheet.apagar);const m=x&&planoCart(x,S.sheet.her);if(!m)return toast('Escolha quem assume a carteira.');const tx=planoTxt(m);passaCart(x,m);recibo('Carteira passada',['Era de '+x.nome].concat(tx))},
- usuApagarOk(){if(me().perfil!=='ti')return;const x=S.users.find(u=>u.id===S.sheet.apagar);if(!x||x.apagado||x.id===S.me||x.perfil==='ti'&&S.users.filter(y=>y.perfil==='ti'&&!y.apagado).length<2)return;const nome=x.nome;const k0=cartDe(x),mc=planoCart(x,S.sheet.her);if(k0.cli.length&&herdeiros(x).length&&!mc)return toast('Escolha quem assume a carteira.');const txc=mc?planoTxt(mc):[];if(mc)passaCart(x,mc);if(x.ativo){x.ativo=false;log('Bloqueou '+x.login)}x.troca=false;
-   for(const t of S.trips.filter(t=>t.uid===x.id))for(const v of t.visitas)v.aud=null;for(const n of S.notas)if(n.uid===x.id)n.aud=null;
-   S.dev=S.dev.filter(d=>d.uid!==x.id);x.nome='Ex-usuário '+x.id.replace(/\D/g,'');x.rep='';x.senha=null;x.apagado=now();x.ativo=false;fbPerfil(x).catch(()=>toast('Não foi possível encerrar o acesso no servidor. Confira a internet e exclua de novo.'));
-   log('Apagou os dados pessoais de '+x.login+' (nome, código, áudios e aparelhos). As viagens ficam guardadas sem o nome até o fim do prazo.');S.sub=null;
-   recibo('Usuário excluído',[nome+' não entra mais no app e agora aparece como "'+x.nome+'"','Senha, áudios e aparelhos apagados'].concat(txc.length?['Carteira: '+txc.join(' · ')]:[]).concat(['As viagens ficam guardadas até o fim do prazo de guarda, sem o nome']))},
+ usuApagarOk(){if(me().perfil!=='ti')return;const x=S.users.find(u=>u.id===S.sheet.apagar);if(!x||x.apagado||x.id===S.me||x.perfil==='ti'&&S.users.filter(y=>y.perfil==='ti'&&!y.apagado).length<2)return;const nome=x.nome,antes={login:x.login,rep:x.rep,perfil:x.perfil};const k0=cartDe(x),mc=planoCart(x,S.sheet.her);if(k0.cli.length&&herdeiros(x).length&&!mc)return toast('Escolha quem assume a carteira.');const txc=mc?planoTxt(mc):[];if(mc)passaCart(x,mc);if(x.ativo){x.ativo=false;log('Bloqueou '+lU(x))}x.troca=false;
+   for(const t of S.trips.filter(t=>t.uid===x.id)){delete t.pos;for(const v of t.visitas){v.aud=null;delete v.pos;delete v.posS}}for(const c of S.cli)if(c.ext&&c.ext===nome)c.ext='';for(const n of S.notas)if(n.uid===x.id)n.aud=null;
+   S.dev=S.dev.filter(d=>d.uid!==x.id);x.nome='Ex-usuário '+x.id.replace(/\D/g,'');x.login='excluido-'+x.id.replace(/\D/g,'');x.rep='';x.senha=null;delete x.metaSem;x.apagado=now();x.ativo=false;fbPerfil(x).catch(()=>toast('Sem resposta do servidor: o acesso é encerrado assim que a internet voltar e o TI abrir o app.'));if(window.__apagaPes)window.__apagaPes(x,antes);
+   log('Apagou os dados pessoais de '+nU(x)+' (nome, login, código, áudios, localização e aparelhos). As viagens ficam guardadas sem o nome até o fim do prazo.');S.sub=null;
+   recibo('Usuário excluído',[nome+' não entra mais no app e agora aparece como "'+x.nome+'"','Login, senha, áudios, localização e aparelhos apagados'].concat(txc.length?['Carteira: '+txc.join(' · ')]:[]).concat(['As viagens ficam guardadas até o fim do prazo de guarda, sem o nome']))},
  gpsSalvar(){if(!S.gpsR)return;S.gpsMin=S.gpsR;S.gpsR=null;log('Mudou o intervalo do GPS para '+S.gpsMin+' min');recibo('Intervalo do GPS salvo',['A cada '+S.gpsMin+' min durante a viagem','Vale para todos os externos na próxima viagem'])},
- desc(v){const d=S.dev.find(x=>x.uid===v);d.ativo=false;log('Desconectou o aparelho de '+uname(v));toast('Aparelho desconectado.')}
+ desc(v){if(me().perfil!=='ti')return;const d=S.dev.find(x=>x.id===v);if(!d)return;d.ativo=false;log('Desconectou o aparelho de '+nU(d.uid)+' ('+d.modelo+')');toast('Aparelho desconectado.')}
 };
 /* áudio da observação: grava com o microfone quando o navegador libera; senão, envia um arquivo de áudio */
 let REC=null,DA=null,DAV=null,audTok=0;
-function keepTxt(){const o=document.getElementById('obs'),n=document.getElementById('nt');if(o)S.obs=o.value;if(n)S.nt=n.value;lfKeep()}
+function keepTxt(){const o=document.getElementById('obs'),n=document.getElementById('nt'),h=document.getElementById('hs');if(h)S.hs=h.value;if(o)S.obs=o.value;if(n)S.nt=n.value;lfKeep()}
 function limpaAud(){audTok++;if(REC){REC.descarta=true;if(REC.mr.state==='recording')REC.mr.stop()}DA=null}
 function semMic(){toast('Aqui o navegador não liberou o microfone. Use "Enviar áudio" com um áudio gravado no celular. No app instalado, o botão grava direto.')}
 function lerAudio(b,dur){if(b.size>600*1024){toast('Áudio grande demais (máximo 600 KB, cerca de 1 minuto). Grave um áudio mais curto.');save();render();return}
-  const tk=audTok;const fr=new FileReader();fr.onload=()=>{if(tk!==audTok)return;DA={src:fr.result,dur};if(!dur){const a=new Audio();a.onloadedmetadata=()=>{if(DA&&DA.src===fr.result&&isFinite(a.duration))DA.dur=Math.round(a.duration*1000)};a.src=fr.result}save();render()};fr.readAsDataURL(b)}
+  const tk=audTok;const fr=new FileReader();fr.onload=()=>{if(tk!==audTok)return;DA={id:audNovo(),src:fr.result,dur};if(!dur){const a=new Audio();a.onloadedmetadata=()=>{if(DA&&DA.src===fr.result&&isFinite(a.duration))DA.dur=Math.round(a.duration*1000)};a.src=fr.result}save();render()};fr.readAsDataURL(b)}
 async function gravar(){if(REC)return;if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder)return semMic();
   const tk=audTok;let st;try{st=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){return semMic()}if(tk!==audTok||REC){st.getTracks().forEach(x=>x.stop());return}
-  let mr;try{mr=new MediaRecorder(st,{audioBitsPerSecond:32000})}catch(e){mr=new MediaRecorder(st)}const ch=[];const r={mr,ini:now()};
-  mr.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};
+  let mr;try{mr=new MediaRecorder(st,{audioBitsPerSecond:32000})}catch(e){mr=new MediaRecorder(st)}const ch=[];let tam=0;const r={mr,ini:now()};
+  /* alguns celulares gravam arquivos maiores: para antes do limite, para não perder a gravação */
+  mr.ondataavailable=e=>{if(!e.data||!e.data.size)return;ch.push(e.data);tam+=e.data.size;if(tam>560*1024&&mr.state==='recording'){toast('A gravação parou no tamanho máximo. O que foi gravado está salvo.');mr.stop()}};
   mr.onstop=()=>{st.getTracks().forEach(t=>t.stop());clearInterval(r.tm);if(REC===r)REC=null;if(r.descarta)return;lerAudio(new Blob(ch,{type:mr.mimeType||'audio/webm'}),now()-r.ini)};
   r.tm=setInterval(()=>{const d=now()-r.ini;const e=document.getElementById('recT');if(e)e.textContent='Gravando '+mmss(d);if(d>=60000&&mr.state==='recording')mr.stop()},500);
-  REC=r;mr.start();save();render()}
+  REC=r;mr.start(1000);save();render()}
 document.addEventListener('change',e=>{if(e.target.id!=='audF')return;const f=e.target.files&&e.target.files[0];if(!f)return;if(!/^audio\//.test(f.type))return toast('Escolha um arquivo de áudio.');keepTxt();lerAudio(f,0)});
 function keep(){if(!S.form)return;const l=document.getElementById('fl'),n=document.getElementById('fn'),r=document.getElementById('fr');if(l&&!l.disabled)S.form.login=l.value.trim().toLowerCase();if(n)S.form.nome=n.value.trim();if(r)S.form.rep=r.value.trim()}
 
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;if(el.classList.contains('ov')&&e.target!==el)return;const f=A[el.dataset.a];if(!f)return;const r=f(el.dataset.v);if(r===undefined||r===null){save();render()}});
-document.addEventListener('input',e=>{if(e.target.id==='mtv'&&S.sub)S.metaR={id:S.sub.id,m:e.target.value};if(e.target.id==='q'){S.q=e.target.value;const l=document.getElementById('lista');if(l)l.innerHTML=S.tab==='usu'||me().perfil==='ti'?listaUsu():listaCli()}});
+document.addEventListener('input',e=>{if(e.target.id==='qa'){S.qa=e.target.value;S.audN=60;const l=document.getElementById('laud');if(l)l.innerHTML=audLista();return}if(e.target.id==='ctq'&&S.sub){S.ctq=e.target.value;const l=document.getElementById('ctl'),x=S.users.find(y=>y.id===S.sub.id);if(l&&x)l.innerHTML=ctLista(x);return}if(e.target.id==='mtv'&&S.sub)S.metaR={id:S.sub.id,m:e.target.value};if(e.target.id==='q'){S.q=e.target.value;const l=document.getElementById('lista');if(l)l.innerHTML=S.tab==='usu'||me().perfil==='ti'?listaUsu():listaCli()}});
 document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const id=e.target.id;if(id==='mtv'){A.metaSalvar(S.sub.id)===undefined&&(save(),render());return}if(id==='lu'||id==='lp')A.entrar()===undefined&&(save(),render());else if(id==='n1'||id==='n2')A.trocar()===undefined&&(save(),render())});
 document.addEventListener('keydown',e=>{if(e.key!=='Escape'||!me())return;if(S.sheet)S.sheet=null;else if(S.sub)A.voltar();else return;save();render()});
 {let x0=null,y0=0;const ap=document.getElementById('app');
@@ -1352,14 +1430,29 @@ document.addEventListener('keydown',e=>{if(e.key!=='Escape'||!me())return;if(S.s
 /* ---------- servidor (Firebase): login por usuário e dados compartilhados entre aparelhos ----------
    Login: Firebase Authentication com e-mail e senha. O e-mail é montado a partir do usuário:
    externo = código de representante, demais = login (ex.: 1234@viagens-externos.app). Senha só no Firebase.
-   perfis/<uid do Firebase> = {usuario, perfil, ativo}: liga a conta ao usuário do app e permite bloquear.
-   estado/<chave>  = cada parte dos dados (usuários, clientes, agenda, aparelhos...) em JSON
-   viagens/<id>    = uma viagem por documento   ·   auditoria/<id> = um registro por documento
-   Até a primeira leitura do servidor terminar, nada é enviado: um aparelho novo não apaga o que já está lá. */
+   perfis/<uid do Firebase> = {usuario, perfil, ativo}: liga a conta ao usuário do app; as regras do banco decidem por ele.
+   estado/<lista>    = {i:{<id>: JSON}} (usuários, clientes, campanhas, lançamentos, agenda, metas) ou {j: JSON}
+   viagens/<id>      = {uid, ini, apr, f:{campo: JSON}, v:{<hora do check-in>: JSON da visita}}
+   notas/<id>        = {uid, t, j}   ·   audios/<id> = {uid, de, t, dur, src}   ·   resumos/<id do áudio> = {uid, de, cf, ed, j}
+   pessoal/<usuário> = {uid, f:{aceite, resVisto, rotas, trocou}}   ·   aparelhos/<usuário~aparelho> = {uid, modelo, ult, ativo}
+   auditoria/<id>    = {t, uid, j}
+   Só vai para o servidor o campo que mudou: dois aparelhos no mesmo registro não apagam o trabalho um do outro.
+   Nada é apagado por faltar neste aparelho: apagar é sempre um pedido próprio (__desc e __apagaPes).
+   Sem internet, o próprio Firestore guarda os envios no aparelho e manda quando a conexão volta. */
 const FBC={apiKey:'AIzaSyDotfJ42SaaBHXBp1yknY_5eE0WIDOUCBc',authDomain:'viagens-externos.firebaseapp.com',projectId:'viagens-externos',storageBucket:'viagens-externos.firebasestorage.app',messagingSenderId:'764582412759',appId:'1:764582412759:web:f573804f5b22041bc20b92'};
-const FBK=['agenda','agEnv','camp','cli','compras','dev','fil','gpsMin','lanc','notas','ret','rotas','users','v'];
-const FB={pronto:false,db:null,base:{},ouve:[],ok:typeof firebase!=='undefined'};
-const DOM='@viagens-externos.app';
+const FB={pronto:false,db:null,pf:null,base:{},pend:[],aud:new Set(),audMais:false,audUlt:0,ia:{},pes:{},met:{},trocou:null,ouve:[],srv:false,guarda:false,entrando:false,abre:false,erro:'',ciclo:0,cNovo:false,ok:typeof firebase!=='undefined'};
+const FBI={users:1,cli:1,camp:1,lanc:1,agenda:0,agEnv:0,metas:0},FBJ=['compras','fil','gpsMin','ret','v'];/* 1 = lista com id, 0 = objeto por chave */
+const DOM='@viagens-externos.app',NL='\n',FJ=x=>JSON.stringify(x),FP=x=>JSON.parse(x);
+/* o que vem do servidor foi escrito por outras pessoas: identidade (id, dono, hora) sai sempre do documento, que as regras
+   conferem, nunca do texto gravado dentro dele; códigos só com letras e números; "<" e ">" não chegam à tela como HTML */
+const fbTxt=v=>typeof v==='string'?v.replace(/</g,'＜').replace(/>/g,'＞'):v,fbIdOk=i=>/^[\w~.:-]{1,80}$/.test(i);
+const FPL=x=>JSON.parse(x,(k,v)=>typeof v!=='string'?v:['id','cid','uid','por'].includes(k)?v.replace(/[^\w~.:|-]/g,''):fbTxt(v));
+/* neste navegador: vx-tem = há cópia dos dados guardada; vx-falta = usuários com registros ainda não enviados.
+   A cópia só é apagada quando ninguém que usa o aparelho tem algo a enviar. */
+const fbLe=k=>{try{return JSON.parse(localStorage.getItem(k)||'{}')||{}}catch(e){return {}}};
+const fbMarca=(u,v)=>{const m=fbLe('vx-falta');if(!u||!!m[u]===!!v)return;if(v)m[u]=1;else delete m[u];try{localStorage.setItem('vx-falta',JSON.stringify(m))}catch(e){}};
+const fbSolta=()=>{const u=FB.pf&&FB.pf.usuario;FB.db.waitForPendingWrites().then(()=>{if(!FB.pend.length&&!FB.saindo)fbMarca(u,0)}).catch(()=>{})};
+const fbLimpavel=()=>{try{return FB.guarda&&!!localStorage.getItem('vx-tem')&&!Object.keys(fbLe('vx-falta')).length&&!sessionStorage.getItem('vx-limpou')}catch(e){return false}};
 const emailDe=u=>((u.perfil==='externo'&&u.rep?u.rep:u.login)+'').trim().toLowerCase()+DOM;
 /* número do acesso: 0 = 1234@..., 2 = 1234+2@... O app não pode trocar a senha de outra pessoa no Firebase; então
    "Esqueceu a senha?" cria o acesso seguinte e desliga o anterior. acessos/<login> = {n} diz qual está valendo: a tela
@@ -1368,35 +1461,125 @@ const contaDe=(b,n)=>b+(n?'+'+n:'')+DOM;
 const acRef=b=>FB.db.collection('acessos').doc(encodeURIComponent(b));
 async function acNum(b){let t;try{const d=await Promise.race([acRef(b).get(),new Promise((_,r)=>{t=setTimeout(()=>r({code:'network'}),8000)})]);return d.exists?Number(d.data().n)||0:0}
   catch(e){const c=e&&e.code||'';if(/unavailable|network/.test(c))throw {code:'network'};if(/permission-denied|invalid-argument/.test(c))return 0;throw e}finally{clearTimeout(t)}}
-const audId=a=>String(a.t)+'-'+[...(a.quem+'|'+a.txt)].reduce((h,c)=>(h*31+c.charCodeAt(0))|0,7).toString(36).replace('-','n');
-if(FB.ok){firebase.initializeApp(FBC);FB.db=firebase.firestore();firebase.auth().setPersistence(firebase.auth.Auth.Persistence.SESSION).catch(()=>{})}
-/* aplica o que chegou do servidor na tela; com um campo em edição ou uma janela aberta, espera e aplica assim que liberar */
-function fbAplica(){const u=me();if(!u||!u.ativo||u.apagado){FB.sujo=false;render();return}const a=document.activeElement;if(S.sheet&&!S.sheet.ok||a&&/INPUT|TEXTAREA/.test(a.tagName)){FB.sujo=true;return}FB.sujo=false;try{keepTxt();keep()}catch(e){}render()}
-setInterval(()=>{if(FB.sujo&&FB.pronto)fbAplica()},4000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&FB.pronto)fbAplica()});
-window.addEventListener('online',()=>{if(FB.pronto)fbEnvia()});
-/* acesso encerrado pelo TI (bloqueio ou exclusão): sai também do Firebase neste aparelho */
-window.__fbSai=()=>{if(!FB.ok)return;fbPara();firebase.auth().signOut().catch(()=>{})};
-/* listas que duas pessoas podem mexer ao mesmo tempo: em vez de regravar a lista inteira (e apagar o que o outro
-   acabou de fazer), aplica só o que mudou neste aparelho sobre a versão atual do servidor, numa transação */
-const FBM={users:'id',camp:'id',cli:'id',lanc:'id',notas:'id',dev:d=>d.uid+'|'+d.modelo,agenda:1,agEnv:1,rotas:1};
-function fbMescla(base,mine,srv,key){const J=JSON.stringify;
-  if(key===1){const out=Object.assign({},srv);for(const c of new Set([...Object.keys(base||{}),...Object.keys(mine||{})])){if(J(mine[c])===J(base[c]))continue;if(c in mine)out[c]=mine[c];else delete out[c]}return out}
-  const kf=typeof key==='function'?key:x=>x[key];const mb=new Map((base||[]).map(x=>[kf(x),x])),mm=new Map((mine||[]).map(x=>[kf(x),x]));
-  const out=(srv||[]).filter(x=>!(mb.has(kf(x))&&!mm.has(kf(x))));
-  for(const [c,x] of mm){if(J(x)===J(mb.get(c)))continue;const i=out.findIndex(y=>kf(y)===c);if(i>=0)out[i]=x;else out.push(x)}return out}
-function fbEnviaMescla(k,j){const db=FB.db,B=FB.base,ref=db.collection('estado').doc(k),base=JSON.parse(B['e/'+k]),mine=JSON.parse(j);B['e/'+k]=j;
-  db.runTransaction(async tx=>{const d=await tx.get(ref);const srv=d.exists?JSON.parse(d.data().j):base;const m=fbMescla(base,mine,srv,FBM[k]);tx.set(ref,{j:JSON.stringify(m)});return m})
-    .then(m=>{const mj=JSON.stringify(m);B['e/'+k]=mj;if(JSON.stringify(S[k])===j&&mj!==j){S[k]=m;fbAplica()}})
-    .catch(e=>{console.warn('Firebase: falha ao gravar '+k,e);B['e/'+k]=JSON.stringify(base);toast('Não foi possível gravar no servidor agora. Tente de novo.')})}
-function fbEnvia(){if(!FB.pronto||!FB.db||!firebase.auth().currentUser)return;const db=FB.db,B=FB.base,lote=[];
-  for(const k of FBK){if(!(k in S))continue;const j=JSON.stringify(S[k]);if(B['e/'+k]!==j){if(FBM[k]&&B['e/'+k]!==undefined){fbEnviaMescla(k,j);continue}B['e/'+k]=j;lote.push(['set',db.collection('estado').doc(k),j])}}
-  const vivas=new Set();for(const t of S.trips){const id=String(t.id);vivas.add(id);const j=JSON.stringify(t);if(B['t/'+id]!==j){B['t/'+id]=j;lote.push(['set',db.collection('viagens').doc(id),j])}}
-  for(const p of Object.keys(B))if(p.startsWith('t/')&&!vivas.has(p.slice(2))){delete B[p];lote.push(['del',db.collection('viagens').doc(p.slice(2))])}
-  const aud=new Set();for(const a of S.audit){const id=audId(a);aud.add(id);if(!B['a/'+id]){const j=JSON.stringify(a);B['a/'+id]=j;lote.push(['set',db.collection('auditoria').doc(id),j])}}
-  for(const p of Object.keys(B))if(p.startsWith('a/')&&!aud.has(p.slice(2))){delete B[p];lote.push(['del',db.collection('auditoria').doc(p.slice(2))])}
-  for(let i=0;i<lote.length;i+=400){const b=db.batch();for(const [op,ref,j] of lote.slice(i,i+400))op==='set'?b.set(ref,{j}):b.delete(ref);b.commit().catch(e=>{console.warn('Firebase: falha ao gravar',e);toast('Não foi possível gravar no servidor agora. Tente de novo.')})}}
+const audId=a=>String(a.t)+'-'+[...((a.uid||a.quem||'')+'|'+a.txt)].reduce((h,c)=>(h*31+c.charCodeAt(0))|0,7).toString(36).replace('-','n');
+if(FB.ok){firebase.initializeApp(FBC);FB.db=firebase.firestore();try{FB.db.settings({cacheSizeBytes:firebase.firestore.CACHE_SIZE_UNLIMITED,merge:true})}catch(e){}
+  /* guarda no aparelho o que ainda não foi enviado; se outra aba já estiver usando, esta aba fica sem a guarda e o app avisa */
+  FB.guardaP=FB.db.enablePersistence().then(()=>{FB.guarda=true},e=>console.warn('sem guarda neste navegador',e&&e.code));
+  firebase.auth().setPersistence(firebase.auth.Auth.Persistence.SESSION).catch(()=>{});FB.abre=!!(UI0&&UI0.me);
+  try{const m=sessionStorage.getItem('vx-msg');if(m){saidaTI=m;sessionStorage.removeItem('vx-msg')}}catch(e){}}
+
+/* ---------- registros do app <-> documentos ----------
+   Cada documento vira uma lista plana de campos ('i\n<id>', 'f\n<campo>'...), comparada campo a campo. */
+const fbU=u=>{const o={...u};for(const c of ['aceite','resVisto','metaSem','senha'])delete o[c];return o};
+const fbApr=a=>a?{st:a.st,por:a.por||'',t:a.t||0,txt:a.txt||''}:null;
+const fbAudX=a=>{if(!a)return a;const {src,ia,...r}=a;return r};
+const fbAuds=()=>{const l=[];for(const t of S.trips)for(const v of t.visitas)if(v.aud)l.push([v.aud,t.uid,'t',v.sai||v.ent]);for(const n of S.notas)if(n.aud)l.push([n.aud,n.uid,'n',n.t]);return l};
+function fbEstado(k){const f={};if(k==='metas'){for(const u of S.users)if(u.metaSem)f['i'+NL+u.id]=FJ(u.metaSem);return f}
+  if(S[k]===undefined)return null;if(!(k in FBI))return {j:FJ(S[k])};
+  if(FBI[k])for(const x of S[k])f['i'+NL+x.id]=FJ(k==='users'?fbU(x):x);else for(const c in S[k])f['i'+NL+c]=FJ(S[k][c]);return f}
+function fbTripF(t){const f={uid:t.uid,ini:t.ini,apr:fbApr(t.apr)};for(const c in t)if(!['id','uid','ini','apr','visitas'].includes(c)&&t[c]!==undefined)f['f'+NL+c]=FJ(t[c]);
+  for(const v of t.visitas)f['v'+NL+v.ent]=FJ({...v,aud:fbAudX(v.aud)});return f}
+const fbNotaF=n=>({uid:n.uid,t:n.t,j:FJ({...n,aud:fbAudX(n.aud)})});
+const fbResF=(a,u,de)=>({uid:u,de,cf:!!a.ia.cf,ed:!!a.ia.ed,j:FJ(a.ia)});
+function fbPesF(){const u=S.users.find(x=>x.id===FB.pf.usuario),f={uid:FB.pf.usuario};if(!u)return null;const r=(S.rotas||{})[u.id];
+  if(u.aceite)f['f'+NL+'aceite']=FJ(u.aceite);if(u.resVisto)f['f'+NL+'resVisto']=FJ(u.resVisto);if(r&&((r.sel||[]).length||r.res))f['f'+NL+'rotas']=FJ(r);if(FB.trocou)f['f'+NL+'trocou']=FJ(FB.trocou);return f}
+const fbDevF=d=>({uid:d.uid,modelo:d.modelo,ult:d.ult,ativo:!!d.ativo});
+/* o que este perfil pode gravar: true, false ou só alguns campos (as regras do banco repetem isto no servidor) */
+function fbPode(c,id,uid){const P=FB.pf.perfil,eu=FB.pf.usuario;if(P==='ti')return c!=='pessoal'||id===eu;
+  if(c==='estado')return P==='gestor'&&['agenda','agEnv','metas'].includes(id);if(c==='viagens')return P==='externo'?uid===eu:P==='gestor'?['apr']:false;
+  return ['notas','resumos','aparelhos','pessoal'].includes(c)&&(uid===eu||c==='resumos'&&P!=='externo')}
+/* como o documento p está agora neste aparelho */
+function fbMeu(p){const i=p.indexOf('/'),c=p.slice(0,i),id=p.slice(i+1);let x;
+  if(c==='estado')return id==='esq'?null:fbEstado(id);if(c==='viagens')return (x=S.trips.find(t=>String(t.id)===id))?fbTripF(x):null;if(c==='notas')return (x=S.notas.find(n=>n.id===id))?fbNotaF(x):null;
+  if(c==='resumos')return (x=fbAuds().find(a=>a[0].id===id))&&x[0].ia?fbResF(x[0],x[1],x[2]):null;if(c==='pessoal')return id===FB.pf.usuario?fbPesF():null;if(c==='aparelhos')return (x=S.dev.find(d=>d.id===id))?fbDevF(x):null;return null}
+function fbPlano(d){const f={};for(const g in d){if('ifv'.includes(g)&&d[g]&&typeof d[g]==='object')for(const c in d[g])f[g+NL+c]=d[g][c];else f[g]=g==='apr'?fbApr(d[g]):d[g]}return f}
+function fbNinho(f){const o={};for(const c in f){const i=c.indexOf(NL);if(i<0)o[c]=f[c];else{const g=c.slice(0,i);(o[g]=o[g]||{})[c.slice(i+1)]=f[c]}}return o}
+const fbItens=f=>{const o={};for(const c in f)if(c.startsWith('i'+NL))o[c.slice(2)]=FPL(f[c]);return o};
+const fbOrd=new Intl.Collator('pt-BR',{numeric:true}).compare;
+/* dados de cada pessoa que ficam fora da lista de usuários */
+function fbEnfeita(u){const p=FB.pes[u.id];if(p){if(p.aceite)u.aceite=p.aceite;if(p.resVisto)u.resVisto=p.resVisto;if(u.troca&&p.trocou&&p.trocou===(u.trocaT||1))u.troca=false}const m=FB.met[u.id];if(m)u.metaSem=m;else delete u.metaSem;return u}
+const fbPoeIa=a=>{if(a){if(FB.ia[a.id])a.ia=FB.ia[a.id];else delete a.ia}return a};
+/* põe na tela o que chegou */
+function fbBota(p,f){const i=p.indexOf('/'),c=p.slice(0,i),id=p.slice(i+1);
+  if(c==='estado'){if(id==='esq')return;if(id==='metas'){FB.met=fbItens(f);S.users.forEach(fbEnfeita)}
+    else if(id==='users'){const velho=new Map(S.users.map(u=>[u.id,u]));S.users=Object.values(fbItens(f)).sort((a,b)=>fbOrd(a.id,b.id)).map(u=>{const v=velho.get(u.id);fbEnfeita(u);if(v&&FB.pronto){if(v.metaSem)u.metaSem=v.metaSem;if(v.aceite)u.aceite=v.aceite;if(v.resVisto)u.resVisto=v.resVisto}return u})}
+    else if(id in FBI){const o=fbItens(f);S[id]=FBI[id]?Object.values(o).sort((a,b)=>fbOrd(a.id,b.id)):o}else if(FBJ.includes(id)&&id!=='v')S[id]=FP(f.j);return}
+  const troca=(l,x)=>{const n=l.findIndex(y=>String(y.id)===String(x.id));if(n>=0)l[n]=x;else l.push(x)};
+  if(c==='viagens'){const t={};for(const k in f)if(k.startsWith('f'+NL)&&!['id','uid','ini','apr','visitas'].includes(k.slice(2)))t[k.slice(2)]=FPL(f[k]);
+    Object.assign(t,{id,uid:f.uid,ini:Number(f.ini)||0,visitas:[],apr:f.apr?JSON.parse(FJ(f.apr),(k,v)=>fbTxt(v)):null});for(const k in f)if(k.startsWith('v'+NL)&&Number(k.slice(2)))t.visitas.push({...FPL(f[k]),ent:Number(k.slice(2))});
+    for(const v of t.visitas)if(v.aud)v.aud=fbAudX(v.aud);t.visitas.sort((a,b)=>a.ent-b.ent);t.visitas.forEach(v=>fbPoeIa(v.aud));troca(S.trips,t);S.trips.sort((a,b)=>a.ini-b.ini)}
+  else if(c==='notas'){const n={...FPL(f.j),id,uid:f.uid,t:Number(f.t)||0};if(n.aud)n.aud=fbPoeIa(fbAudX(n.aud));troca(S.notas,n)}
+  else if(c==='resumos'){const r=FPL(f.j);if(!f.cf)delete r.cf;if(!f.ed)delete r.ed;FB.ia[id]=r;for(const [a] of fbAuds())if(a.id===id)a.ia=FB.ia[id]}
+  else if(c==='pessoal'){const o={};for(const k in f)if(k.startsWith('f'+NL))o[k.slice(2)]=FPL(f[k]);FB.pes[id]=o;const u=S.users.find(x=>x.id===id);if(u)fbEnfeita(u);if(id===FB.pf.usuario){FB.trocou=o.trocou||null;S.rotas=S.rotas||{};if(o.rotas)S.rotas[id]=o.rotas}}
+  else if(c==='aparelhos')troca(S.dev,{id,uid:f.uid,modelo:fbTxt(String(f.modelo||'')),ult:Number(f.ult)||0,ativo:!!f.ativo})}
+function fbTira(p){const i=p.indexOf('/'),c=p.slice(0,i),id=p.slice(i+1);delete FB.base[p];const L={viagens:'trips',notas:'notas',aparelhos:'dev'}[c];
+  if(L){const n=S[L].findIndex(x=>String(x.id)===id);if(n<0)return 0;S[L].splice(n,1);return 1}
+  if(c==='resumos'){delete FB.ia[id];for(const [a] of fbAuds())if(a.id===id)delete a.ia;return 1}if(c==='pessoal'){delete FB.pes[id];return 1}return 0}
+/* chegou uma versão do servidor: o que mudou aqui e ainda não foi enviado continua valendo; o resto vem de lá */
+function fbPoe(p,N){if(!p.startsWith('estado/')&&!fbIdOk(p.slice(p.indexOf('/')+1)))return 0;const B=FB.base[p],M=FB.pronto?fbMeu(p):null;FB.base[p]=N;let R=N;
+  if(M&&B){const i=p.indexOf('/'),so=fbPode(p.slice(0,i),p.slice(i+1),N.uid);R={...N};if(so)for(const c of new Set([...Object.keys(M),...Object.keys(B)]))if((so===true||so.includes(c))&&FJ(M[c])!==FJ(B[c])){if(c in M)R[c]=M[c];else delete R[c]}
+    if([...new Set([...Object.keys(M),...Object.keys(R)])].every(c=>FJ(M[c])===FJ(R[c])))return 0}
+  fbBota(p,R);
+  /* a base passa a ser o que ficou na tela: limpar um texto recebido não pode virar uma alteração a enviar */
+  if(/^(viagens|notas)\//.test(p)){const L=fbMeu(p),b={...N};if(L){for(const c of new Set([...Object.keys(L),...Object.keys(N)]))if(FJ(N[c])===FJ(R[c])){if(c in L)b[c]=L[c];else delete b[c]}FB.base[p]=b}}return 1}
+
+/* ---------- envio ---------- */
+const FBQ={estado:'Cadastro do app',viagens:'Viagem',notas:'Observação',audios:'Áudio',resumos:'Resumo de áudio'};/* o resto (auditoria, aparelho) vai junto, sem aparecer na fila */
+const fbNome=(p,n)=>{const c=p.split('/')[0];return c==='viagens'?'Viagem de '+dm(n.ini):c==='notas'?'Observação em '+cname(FP(n.j).cid):c==='estado'?({agenda:'Agenda dos externos',metas:'Meta de visitas',users:'Usuários',cli:'Carteira de clientes',camp:'Campanhas',lanc:'Lançamentos'})[p.slice(7)]||'Ajustes do app':FBQ[c]||''};
+function fbFila(p,l,pr){const e={p,l,c:FB.tag||0,t:now()};FB.pend.push(e);fbMarca(FB.pf&&FB.pf.usuario,1);setTimeout(()=>{if(FB.pend.includes(e))fbPinta()},1700);
+  return pr.then(()=>{FB.pend=FB.pend.filter(x=>x!==e);if(!FB.pend.length)fbSolta();fbPinta();return true},er=>{FB.pend=FB.pend.filter(x=>x!==e);if(!FB.pend.length)fbSolta();console.warn('Firebase: não aceitou '+p,er);if(l&&FB.pronto)fbRecusa(l+(/exhausted/.test(er&&er.code||'')?' (limite diário do servidor)':''));fbPinta();return false})}
+let fbRec=[],fbRecT=null;
+function fbRecusa(l){if(!fbRec.includes(l))fbRec.push(l);clearTimeout(fbRecT);fbRecT=setTimeout(function vai(){if(!me()){fbRec=[];return}if(S.sheet&&!S.sheet.ok){fbRecT=setTimeout(vai,2000);return}S.sheet={recusa:fbRec};fbRec=[];render()},300)}
+function fbGrava(p,n,so){const b=FB.base[p],ref=FB.db.doc(p),V=firebase.firestore;
+  /* documento que não veio do servidor: cadastro só é criado depois de o servidor responder (sem internet, faltar aqui não é estar vazio) */
+  if(!b){if(so!==true||p.startsWith('estado/')&&!FB.srv)return;FB.base[p]=n;const o=fbNinho(n);if(p.startsWith('viagens/'))o.v=o.v||{};if(p.startsWith('estado/')&&!('j' in o))o.i=o.i||{};fbFila(p,fbNome(p,n),ref.set(o,{merge:true}));return}
+  const a=[],nb={...b};for(const c of new Set([...Object.keys(b),...Object.keys(n)])){if(so!==true&&!so.includes(c)||FJ(b[c])===FJ(n[c]))continue;const i=c.indexOf(NL),fp=i<0?new V.FieldPath(c):new V.FieldPath(c.slice(0,i),c.slice(i+1));
+    if(c in n){a.push(fp,n[c]);nb[c]=n[c]}else{a.push(fp,V.FieldValue.delete());delete nb[c]}}
+  if(!a.length||p.startsWith('notas/')&&FB.pf.perfil!=='ti')return;FB.base[p]=nb;fbFila(p,fbNome(p,n),ref.update(...a))}
+function fbEnvia(){if(!FB.pronto||!S.me||!firebase.auth().currentUser)return;const P=FB.pf.perfil,eu=FB.pf.usuario;FB.tag=FB.cNovo?FB.ciclo:0;FB.cNovo=false;
+  const vai=(c,id,uid,f)=>{const so=fbPode(c,id,uid);if(so&&f)fbGrava(c+'/'+id,f,so)};
+  /* o áudio vai antes da visita que aponta para ele */
+  for(const [a,uid,de,t] of fbAuds()){if(a.src){AUDC.set(a.id,a.src);if(uid===eu&&!FB.base['audios/'+a.id]){FB.base['audios/'+a.id]=1;fbFila('audios/'+a.id,FBQ.audios,FB.db.doc('audios/'+a.id).set({uid,de,t,dur:a.dur||0,src:a.src}))}}
+    const rb=FB.base['resumos/'+a.id];if(a.ia&&(!rb||rb.uid===uid)&&(uid===eu||!a.ia.cf&&!a.ia.ed&&!(rb&&(rb.cf||rb.ed))))vai('resumos',a.id,uid,fbResF(a,uid,de))}
+  for(const k of [...Object.keys(FBI),...FBJ])if(fbPode('estado',k))vai('estado',k,'',fbEstado(k));
+  for(const t of S.trips)if(fbPode('viagens',t.id,t.uid))vai('viagens',t.id,t.uid,fbTripF(t));
+  for(const n of S.notas)vai('notas',n.id,n.uid,fbNotaF(n));
+  const eup=me();if(eup)FB.pes[eu]={aceite:eup.aceite,resVisto:eup.resVisto,rotas:(S.rotas||{})[eu],trocou:FB.trocou};/* o que a pessoa acabou de fazer vale mais que a cópia lida antes */
+  vai('pessoal',eu,eu,fbPesF());for(const d of S.dev)vai('aparelhos',d.id,d.uid,fbDevF(d));
+  for(const a of S.audit){const id=audId(a);if(FB.aud.has(id)||a.uid!==eu)continue;FB.aud.add(id);fbFila('auditoria/'+id,'',FB.db.doc('auditoria/'+id).set({t:a.t,uid:eu,j:FJ(a)}))}FB.tag=0}
 window.__fbp=fbEnvia;
+/* apaga documentos, em lotes */
+function fbApaga(ps){const l=[...new Set(ps)],r=[];for(let i=0;i<l.length;i+=400){const b=FB.db.batch();for(const p of l.slice(i,i+400)){b.delete(FB.db.doc(p));delete FB.base[p]}r.push(fbFila('apaga','',b.commit()))}return Promise.all(r).then(x=>x.every(Boolean))}
+
+/* aplica o que chegou do servidor na tela; com um campo em edição ou uma janela aberta, espera e aplica assim que liberar */
+function fbAplica(){const u=me();if(!u||!u.ativo||u.apagado){FB.sujo=false;render();return}const a=document.activeElement;
+  if(S.sheet&&!S.sheet.ok&&S.sheet!=='fila'||REC||PZ.size||a&&/INPUT|TEXTAREA/.test(a.tagName)||[...document.querySelectorAll('#app audio')].some(x=>!x.paused)){FB.sujo=true;return}FB.sujo=false;try{keepTxt();keep()}catch(e){}render()}
+let fbPT=null;const fbPinta=()=>{if(!FB.pronto||!me())return;clearTimeout(fbPT);fbPT=setTimeout(()=>{if(FB.pronto&&me())fbAplica()},60)};
+const fbSrc=s=>/^data:audio\/[\w.+-]+(;[\w=.+-]+)*;base64,[\w+/=]*$/.test(s)?s:'';
+if(FB.ok){setInterval(()=>{if(FB.sujo&&FB.pronto)fbAplica()},4000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&FB.pronto)fbAplica()});
+  window.addEventListener('online',()=>{if(FB.pronto){fbEnvia();fbPinta()}});window.addEventListener('offline',fbPinta);
+  window.addEventListener('beforeunload',e=>{if(FB.pronto&&FB.pend.some(x=>x.l)&&!FB.guarda){e.preventDefault();e.returnValue=''}});
+  const velhos=()=>FB.pend.filter(x=>x.l&&(navigator.onLine===false||now()-x.t>1500));
+  window.__pend=()=>{const m=new Map();for(const x of velhos())m.set(x.p,x.l);return [...m.values()]};
+  window.__pendT=id=>velhos().some(x=>x.p==='viagens/'+id);
+  window.__guarda=()=>FB.guarda;
+  window.__envN=()=>{FB.cNovo=true;return ++FB.ciclo};
+  window.__envSt=n=>{const l=FB.pend.filter(x=>x.c===n);if(!l.length)return FB.cNovo&&FB.ciclo===n?(navigator.onLine===false?'off':'indo'):'ok';return navigator.onLine===false||l.some(x=>now()-x.t>8000)?'off':'indo'};
+  window.__audBusca=async id=>{let d;try{d=await FB.db.doc('audios/'+id).get()}catch(e){throw Object.assign(new Error('áudio'),{pt:navigator.onLine===false?'Sem internet: o áudio não está neste aparelho.':'Não foi possível carregar o áudio agora.'})}
+    if(!d.exists)throw Object.assign(new Error('áudio'),{pt:'Este áudio ainda não chegou ao servidor ou já foi apagado pelo prazo de guarda.'});return fbSrc(d.data().src)};
+  window.__audTem=()=>FB.audMais;
+  window.__audPuxa=()=>{if(!FB.audMais||FB.audIndo)return;FB.audIndo=true;FB.db.collection('auditoria').orderBy('t','desc').startAfter(FB.audUlt).limit(300).get().then(q=>{fbPoeAud(q.docs);FB.audMais=q.docs.length===300;FB.audIndo=false;fbPinta()},()=>{FB.audIndo=false;toast('Não foi possível buscar os registros antigos agora.')})};
+  /* descarte pelos prazos de guarda (só o TI): viagens, observações, áudios e auditoria vencidos */
+  window.__desc=o=>{if(!FB.pronto||FB.pf.perfil!=='ti')return;fbApaga(o.viag.map(i=>'viagens/'+i).concat(o.obs.map(i=>'notas/'+i),o.aud.flatMap(i=>['audios/'+i,'resumos/'+i])));
+    FB.db.collection('auditoria').where('t','<',o.lim2).get().then(q=>fbApaga(q.docs.map(d=>'auditoria/'+d.id))).catch(e=>console.warn('descarte da auditoria',e))};
+  /* usuário excluído: áudios, resumos, aparelhos, dados pessoais e o número do acesso somem do servidor */
+  window.__apagaPes=(x,antes)=>{const q=c=>FB.db.collection(c).where('uid','==',x.id).get({source:'server'}).then(r=>r.docs.map(d=>c+'/'+d.id));
+    return Promise.all(['audios','resumos','aparelhos','pessoal'].map(q)).then(l=>fbApaga(l.flat().concat(antes?['acessos/'+encodeURIComponent(emailDe(antes).replace(DOM,''))]:[]))).then(ok=>{const y=S.users.find(u=>u.id===x.id);if(ok&&y){y.limpo=1;save()}}).catch(e=>console.warn('apagar dados: tenta de novo quando o TI abrir o app',e))};
+  window.__dadosDe=async id=>{const o={source:'server'},[a,g]=await Promise.all(['audios','auditoria'].map(c=>FB.db.collection(c).where('uid','==',id).get(o)));a.docs.forEach(d=>AUDC.set(d.id,fbSrc(d.data().src)));const r=(FB.pes[id]||{}).rotas;if(r)(S.rotas=S.rotas||{})[id]=r;return g.docs.map(fbAudDe).sort((x,y)=>y.t-x.t)};
+  /* acesso encerrado pelo TI (bloqueio, exclusão ou aparelho desconectado): sai também do Firebase e limpa o aparelho */
+  window.__fbSai=()=>{if(FB.saindo)return;FB.saindo=true;setTimeout(()=>fbFora(!FB.pend.length||/encerrado/.test(saidaTI),saidaTI),0)};
+  window.__sairJa=()=>fbFora(!FB.guarda)}
 /* ---------- resumo do áudio (Firebase AI Logic, Gemini) ----------
    O áudio só sai do app quando alguém toca em "Resumir áudio". IA_CHAVE = chave de site do reCAPTCHA Enterprise
    (é pública), criada em Firebase > App Check; sem ela o Google recusa a chamada e o app avisa que falta ligar. */
@@ -1434,44 +1617,86 @@ window.__iaAud=async src=>{if(!IA_CHAVE)throw iaErro('O resumo por IA ainda não
       return {ok:!!j.entendeu&&!!lim(j.resumo)&&!!lim(j.transcricao),tr:lim(j.transcricao),r:lim(j.resumo),c:(j.combinados||[]).map(x=>lim(x).replace(/[.;]+$/,'')).filter(Boolean),d:lim(j.duvidas)}}
     catch(e){const t=String(e&&e.message||e);if(/\b404\b|not.?found/i.test(t)&&i<IA_MODELOS.length-1)continue;
       if(/\b429\b|quota|exhausted/i.test(t))throw iaErro('O limite de resumos por agora acabou. Tente de novo mais tarde.');if(/app.?check|recaptcha|\b401\b|\b403\b/i.test(t))throw iaErro('O Google recusou o acesso à IA. Peça ao TI para conferir o App Check no Firebase.');throw e}}};
-/* lê tudo do servidor e passa a ouvir as mudanças dos outros aparelhos */
-async function fbCarrega(){const db=FB.db;const [e,v,a]=await Promise.all(['estado','viagens','auditoria'].map(c=>db.collection(c).get()));
-  const B=FB.base={};
-  if(e.empty){FB.pronto=true;fbEnvia()}
-  else{e.forEach(d=>{B['e/'+d.id]=d.data().j;S[d.id]=JSON.parse(d.data().j)});
-    S.trips=[];v.forEach(d=>{B['t/'+d.id]=d.data().j;S.trips.push(JSON.parse(d.data().j))});S.trips.sort((x,y)=>x.ini-y.ini);
-    S.audit=[];a.forEach(d=>{B['a/'+d.id]=d.data().j;S.audit.push(JSON.parse(d.data().j))});S.audit.sort((x,y)=>y.t-x.t);FB.pronto=true;if(S.users.some(u=>'senha' in u)){S.users.forEach(u=>{delete u.senha});fbEnvia()}}
-  fbOuve()}
-/* escuta as mudanças dos outros aparelhos; se a escuta cair (rede, permissão), volta sozinha em 5 s, sem perder o que está neste aparelho */
-let fbReT=null;const fbCaiu=e=>{if(e&&e.code==='permission-denied'&&S.me){console.warn('Firebase: acesso negado, saindo',e);S.me=null;S.tab=null;S.sub=null;S.sheet=null;saidaTI='Seu acesso foi encerrado pelo TI.';window.__fbSai();render();return}console.warn('Firebase: escuta caiu, reconectando',e);clearTimeout(fbReT);fbReT=setTimeout(()=>{if(FB.pronto&&firebase.auth().currentUser)fbOuve()},5000)};
-function fbOuve(){const db=FB.db;
-  FB.ouve.forEach(f=>f());FB.ouve=[
-  db.collection('estado').onSnapshot(qs=>{let m=0;qs.docChanges().forEach(ch=>{if(ch.doc.metadata.hasPendingWrites||ch.type==='removed')return;const j=ch.doc.data().j;if(FB.base['e/'+ch.doc.id]===j)return;FB.base['e/'+ch.doc.id]=j;S[ch.doc.id]=JSON.parse(j);m++});if(m)fbAplica()},fbCaiu),
-  db.collection('viagens').onSnapshot(qs=>{let m=0;qs.docChanges().forEach(ch=>{if(ch.doc.metadata.hasPendingWrites)return;const id=ch.doc.id,i=S.trips.findIndex(t=>String(t.id)===id);
-    if(ch.type==='removed'){if(i>=0){S.trips.splice(i,1);m++}delete FB.base['t/'+id];return}const j=ch.doc.data().j;if(FB.base['t/'+id]===j)return;FB.base['t/'+id]=j;const t=JSON.parse(j);if(i>=0)S.trips[i]=t;else S.trips.push(t);m++});if(m)fbAplica()},fbCaiu),
-  db.collection('auditoria').onSnapshot(qs=>{let m=0;qs.docChanges().forEach(ch=>{if(ch.doc.metadata.hasPendingWrites)return;const id=ch.doc.id;
-    if(ch.type==='removed'){const i=S.audit.findIndex(x=>audId(x)===id);if(i>=0){S.audit.splice(i,1);m++}delete FB.base['a/'+id];return}if(FB.base['a/'+id])return;const j=ch.doc.data().j;FB.base['a/'+id]=j;if(S.audit.some(x=>audId(x)===id))return;FB.base['a/'+id]=j;S.audit.push(JSON.parse(j));m++});if(m){S.audit.sort((x,y)=>y.t-x.t);fbAplica()}},fbCaiu)]}
-function fbPara(){FB.ouve.forEach(f=>f());FB.ouve=[];FB.pronto=false;FB.base={}}
+/* lê tudo do servidor e passa a ouvir as mudanças dos outros aparelhos: cada perfil só pede o que pode ver, e uma vez só */
+function fbFontes(){const P=FB.pf.perfil,eu=FB.pf.usuario,C=c=>FB.db.collection(c),so=c=>C(c).where('uid','==',eu);
+  return [['estado',C('estado')],['pessoal',P==='ti'?C('pessoal'):so('pessoal')],['resumos',P==='externo'?so('resumos'):C('resumos')],['viagens',P==='externo'?so('viagens'):C('viagens')],['notas',C('notas')],['aparelhos',P==='ti'?C('aparelhos'):so('aparelhos')]]
+    .concat(P==='ti'?[['auditoria',C('auditoria').orderBy('t','desc').limit(300)]]:[]).map(([c,q])=>({c,q}))}
+/* quem fez e quando saem do documento; "Sistema" só vale para o descarte automático, que roda no acesso do TI */
+function fbAudDe(d){const x=d.data(),y=FPL(x.j);if(x.t)y.t=Number(x.t)||0;if(x.uid){y.uid=x.uid;const u=S.users.find(z=>z.id===x.uid);if(y.quem&&!(y.quem==='Sistema'&&u&&u.perfil==='ti'))delete y.quem}return y}
+function fbPoeAud(ds){let m=0;for(const d of ds){const x=d.data();if(x.t&&(!FB.audUlt||x.t<FB.audUlt))FB.audUlt=x.t;if(FB.aud.has(d.id))continue;const y=fbAudDe(d);FB.aud.add(d.id);FB.aud.add(audId(y));S.audit.push(y);m++}if(m)S.audit.sort((x,y)=>y.t-x.t);return m}
+/* devolve 'ok' (servidor respondeu), 'cache' (sem internet: usa a cópia deste aparelho) ou 'velho' (banco ainda no formato
+   antigo). Sem resposta do servidor o app nunca conclui que o banco está vazio. */
+function fbCarrega(){fbPara();return new Promise((ok,er)=>{const L=fbFontes(),ch=new Map();let fim=false;
+  const acaba=(f,v)=>{fim=true;clearTimeout(t1);clearTimeout(t2);f(v)};
+  const tenta=forca=>{if(fim||!L.every(x=>ch.has(x)))return;const cache=L.some(x=>ch.get(x).metadata.fromCache);if(cache&&!forca)return;
+    const ids=new Set(ch.get(L[0]).docs.map(d=>d.id)),novo=ids.has('esq')&&ids.has('users');if(!novo){if(cache)return;fbPara();acaba(ok,'velho');return}
+    FB.base={};FB.aud=new Set();FB.audUlt=0;FB.audMais=false;FB.ia={};FB.pes={};FB.met={};FB.trocou=null;FB.pend=[];
+    for(const k of ['camp','lanc','ret','agRasc'])delete S[k];Object.assign(S,{users:[],cli:[],compras:[],fil:[],trips:[],notas:[],dev:[],audit:[],pAud:[],rotas:{},agenda:{},agEnv:{},gpsMin:5,online:true});
+    for(const x of L){const ds=ch.get(x).docs;if(x.c==='auditoria'){fbPoeAud(ds);FB.audMais=ds.length===300}else for(const d of ds)fbPoe(x.c+'/'+d.id,fbPlano(d.data()))}
+    FB.pronto=true;FB.srv=!cache;if(FB.guarda)try{localStorage.setItem('vx-tem','1');sessionStorage.removeItem('vx-limpou')}catch(e){}acaba(ok,cache?'cache':'ok');
+    /* envios de uma sessão anterior que ficaram guardados neste aparelho */
+    const e={p:'velho',l:'Registros guardados neste aparelho',c:0,t:now()};let foi=false;FB.db.waitForPendingWrites().then(()=>{foi=true;FB.pend=FB.pend.filter(y=>y!==e);if(!FB.pend.length)fbSolta();fbPinta()}).catch(()=>{});setTimeout(()=>{if(!foi&&FB.pronto){FB.pend.push(e);fbPinta()}},2500)};
+  const t1=setTimeout(()=>tenta(true),7000),t2=setTimeout(()=>{if(!fim){fbPara();acaba(er,{code:'network'})}},30000);
+  L.forEach(x=>fbOuve(x,qs=>{if(fim)return false;ch.set(x,qs);tenta(navigator.onLine===false);return true},e=>{if(fim)return false;fbPara();acaba(er,e);return true}))})}
+/* se a escuta cair (rede, limite), volta sozinha em 5 s, sem perder o que está neste aparelho */
+function fbOuve(x,antes,erro){const vez=FB.vez,solta=x.q.onSnapshot({includeMetadataChanges:true},qs=>{if(vez!==FB.vez||antes&&antes(qs)||!FB.pronto)return;let m=0;if(x.c==='estado'&&!qs.metadata.fromCache)FB.srv=true;
+    if(x.c==='auditoria')m=fbPoeAud(qs.docChanges().filter(c=>c.type!=='removed').map(c=>c.doc));
+    else for(const c of qs.docChanges()){const p=x.c+'/'+c.doc.id;m+=c.type==='removed'?fbTira(p):fbPoe(p,fbPlano(c.doc.data()))}
+    if(m)fbAplica()},
+  e=>{if(vez!==FB.vez||erro&&erro(e))return;if(e&&e.code==='permission-denied'){console.warn('Firebase: acesso negado, saindo',e);S.me=null;S.sheet=null;saidaTI='Seu acesso foi encerrado pelo TI.';window.__fbSai();render();return}
+    console.warn('Firebase: escuta caiu, reconectando',e);setTimeout(()=>{if(vez===FB.vez&&FB.pronto&&firebase.auth().currentUser)fbOuve(x)},5000)});FB.ouve.push(solta)}
+function fbPara(){FB.vez=(FB.vez||0)+1;FB.ouve.forEach(f=>f());FB.ouve=[];FB.pronto=false}
+/* 22/12: passa o banco do formato antigo (uma lista por documento) para o novo. Roda uma vez, no primeiro acesso do TI.
+   A marca estado/esq só é gravada no fim: se parar no meio, o próximo acesso do TI recomeça. */
+async function fbMigra(){const db=FB.db,o={source:'server'},[e,v,a]=await Promise.all(['estado','viagens','auditoria'].map(c=>db.collection(c).get(o)));
+  const E={};e.forEach(d=>{const x=d.data();E[d.id]=x.j!==undefined?FP(x.j):x.i?(FBI[d.id]?Object.values(fbItens(fbPlano(x))):fbItens(fbPlano(x))):undefined});
+  if(!e.empty&&!E.users)throw {code:'app/banco-incompleto'};
+  for(const k in E)if(E[k]!==undefined&&(k==='notas'||k!=='metas'&&(k in FBI||FBJ.includes(k))))S[k]=E[k];S.trips=[];v.forEach(d=>{const x=d.data();if(x.j!==undefined)S.trips.push(FP(x.j))});
+  S.notas=S.notas||[];S.dev=[];S.rotas={};if(E.metas)for(const u of S.users)if(E.metas[u.id])u.metaSem=E.metas[u.id];campDe();lancDe();ret();
+  for(const [x,uid,de,t] of fbAuds())if(!x.id)x.id='m'+uid+'-'+de+t;/* sempre o mesmo, se a atualização recomeçar */
+  const ops=[];for(const u of S.users){const f={},r=E.rotas&&E.rotas[u.id];if(u.aceite)f.aceite=FJ(u.aceite);if(u.resVisto)f.resVisto=FJ(u.resVisto);if(r)f.rotas=FJ(r);if(Object.keys(f).length)ops.push(b=>b.set(db.doc('pessoal/'+u.id),{uid:u.id,f}))}
+  for(const [x,uid,de] of fbAuds())if(x.ia)ops.push(b=>b.set(db.doc('resumos/'+x.id),fbResF(x,uid,de)));
+  for(const k of [...Object.keys(FBI),...FBJ]){const f=fbEstado(k);if(f){const n=fbNinho(f);if(!('j' in n))n.i=n.i||{};ops.push(b=>b.set(db.doc('estado/'+k),n))}}
+  for(const t of S.trips){const n=fbNinho(fbTripF(t));n.v=n.v||{};ops.push(b=>b.set(db.doc('viagens/'+t.id),n))}for(const n of S.notas)ops.push(b=>b.set(db.doc('notas/'+n.id),fbNotaF(n)));
+  a.forEach(d=>{const x=d.data();if(x.t)return;const y=FP(x.j);ops.push(b=>b.update(d.ref,{t:y.t,uid:y.uid||(S.users.find(u=>u.nome===y.quem)||{}).id||''}))});
+  for(const [x,uid,de,t] of fbAuds()){if(x.src)await db.doc('audios/'+x.id).set({uid,de,t,dur:x.dur||0,src:x.src})}
+  for(let i=0;i<ops.length;i+=100){const b=db.batch();ops.slice(i,i+100).forEach(f=>f(b));await b.commit()}
+  const b=db.batch();for(const k of ['notas','dev','rotas'])if(k in E)b.delete(db.doc('estado/'+k));b.set(db.doc('estado/esq'),{j:'2'});await b.commit()}
+/* faxina do TI, ao entrar e a cada 12 horas: descarte dos vencidos, acessos que deviam estar desligados e exclusões que ficaram pela metade */
+async function fbFaxina(){if(!FB.pronto||!me()||FB.pf.perfil!=='ti'||navigator.onLine===false)return;try{descarte();save();
+  const q=await FB.db.collection('perfis').get({source:'server'}),b=FB.db.batch();let n=0;q.forEach(d=>{const x=d.data(),u=S.users.find(y=>y.id===x.usuario);if(x.ativo&&(!u||!u.ativo||u.apagado)){b.update(d.ref,{ativo:false});n++}});if(n)await b.commit();
+  for(const u of S.users.filter(x=>x.apagado&&!x.limpo))await window.__apagaPes(u)}catch(e){console.warn('faxina',e)}}
+if(FB.ok)setInterval(fbFaxina,12*36e5);
+/* sair: espera o que falta enviar, encerra a sessão e apaga a cópia dos dados deste aparelho */
+async function fbSair(){const u=me();if(!u||!FB.pronto)return fbFora(!FB.abre);if(FB.saindo)return;if(REC)return toast('Pare a gravação antes de sair.');toast('Saindo…');fbEnvia();
+  const espera=ms=>Promise.race([FB.db.waitForPendingWrites().then(()=>true,()=>false),new Promise(r=>setTimeout(()=>r(false),ms))]);
+  if(!await espera(navigator.onLine===false?300:6000)){const l=FB.pend.map(x=>x.l||'Registros de uso do app');S.sheet={sairP:[...new Set(l.length?l:['Registros guardados neste aparelho'])],guarda:FB.guarda};render();return}
+  S.audit.unshift({t:now(),uid:u.id,txt:'Saiu do app'});fbEnvia();fbFora(await espera(4000))}
+/* limpa = nada desta pessoa por enviar. A cópia só sai do aparelho se também não faltar nada de quem usou antes */
+async function fbFora(limpa,msg){FB.saindo=true;fbPara();limpaAud();S.me=null;S.sheet=null;try{sessionStorage.removeItem('vx-ui');if(msg)sessionStorage.setItem('vx-msg',msg)}catch(e){}
+  try{await firebase.auth().signOut()}catch(e){}if(limpa&&FB.pf)fbMarca(FB.pf.usuario,0);
+  if(limpa&&!Object.keys(fbLe('vx-falta')).length){try{sessionStorage.setItem('vx-limpou','1')}catch(e){}try{await FB.db.terminate();await FB.db.clearPersistence();localStorage.removeItem('vx-tem');localStorage.removeItem('vx-falta')}catch(e){console.warn('limpeza do aparelho',e&&e.code)}}location.reload()}
 /* entrar: confere a senha no Firebase, vê se o acesso está ativo e só então carrega os dados */
-async function fbEntrar(q,senha){if(!FB.ok){err('le','Sem conexão com o servidor. Verifique a internet.');return}
+async function fbEntrar(q,senha){if(!FB.ok){err('le','Sem conexão com o servidor. Verifique a internet.');return}if(FB.entrando)return;FB.entrando=true;
   const bt=document.querySelector('[data-a=entrar]');if(bt){bt.disabled=true;bt.textContent='Entrando…'}
-  const volta=m=>{if(bt){bt.disabled=false;bt.textContent='Entrar'}err('le',m)};
-  try{const email=q.includes('@')?q:contaDe(q,await acNum(q));const cr=await firebase.auth().signInWithEmailAndPassword(email,senha);
-    const p=await FB.db.collection('perfis').doc(cr.user.uid).get();
-    if(!p.exists||!p.data().ativo){await firebase.auth().signOut();return volta(p.exists?'Usuário bloqueado. Fale com o TI.':'Acesso ainda não liberado pelo TI.')}
-    await fbCarrega();const u=S.users.find(x=>x.id===p.data().usuario);
-    if(!u||!u.ativo){await firebase.auth().signOut();fbPara();return volta('Usuário bloqueado. Fale com o TI.')}
-    S.pre='';login(u);save();render()}
-  catch(e){const c=e&&e.code||'';console.warn('login',e);volta(/wrong-password|invalid-credential|user-not-found|invalid-email|invalid-login/.test(c)?'Usuário ou senha incorretos.':/too-many-requests/.test(c)?'Muitas tentativas. Espere alguns minutos e tente de novo.':/network/.test(c)?'Sem internet. Tente de novo quando a conexão voltar.':'Não foi possível entrar agora ('+c+').')}}
-/* primeiro acesso: troca a senha provisória no próprio Firebase */
-async function fbTrocar(a){const u=me();try{await firebase.auth().currentUser.updatePassword(a);u.troca=false;S.audit.unshift({t:now(),quem:u.nome,txt:'Trocou a senha no primeiro acesso'});entrou(u);save();render()}
-  catch(e){err('le',/requires-recent-login/.test(e.code||'')?'Por segurança, saia e entre de novo com a senha provisória.':'Não foi possível salvar a senha ('+(e.code||'erro')+').')}}
+  const volta=async m=>{fbPara();if(firebase.auth().currentUser)await firebase.auth().signOut().catch(()=>{});if(fbLimpavel())return fbFora(true,m);if(bt){bt.disabled=false;bt.textContent='Entrar'}err('le',m)};
+  try{await FB.guardaP;const email=q.includes('@')?q:contaDe(q,await acNum(q));const cr=await firebase.auth().signInWithEmailAndPassword(email,senha);
+    const p=await FB.db.collection('perfis').doc(cr.user.uid).get();if(p.exists&&!p.data().ativo)fbMarca(p.data().usuario,0);if(!p.exists||!p.data().ativo)return await volta(p.exists?'Usuário bloqueado. Fale com o TI.':'Acesso ainda não liberado pelo TI.');
+    FB.pf=p.data();let st=await fbCarrega();
+    if(st==='velho'){if(FB.pf.perfil!=='ti')return await volta('O app foi atualizado. O TI precisa entrar uma vez antes de liberar os outros acessos.');if(bt)bt.textContent='Atualizando o banco…';await fbMigra();st=await fbCarrega();if(st==='velho')throw {code:'app/migracao'}}
+    const u=S.users.find(x=>x.id===FB.pf.usuario);if(!u||!u.ativo||u.apagado)return await volta('Usuário bloqueado. Fale com o TI.');
+    S.pre='';login(u);save();render();if(st==='ok')setTimeout(fbFaxina,3000)}
+  catch(e){const c=e&&e.code||'';console.warn('login',e);await volta(/wrong-password|invalid-credential|user-not-found|invalid-email|invalid-login/.test(c)?'Usuário ou senha incorretos.':/too-many-requests/.test(c)?'Muitas tentativas. Espere alguns minutos e tente de novo.':/network|unavailable/.test(c)?'Sem internet. Tente de novo quando a conexão voltar.':'Não foi possível entrar agora ('+(c||'erro')+').')}
+  finally{FB.entrando=false}}
+/* primeiro acesso: troca a senha provisória no próprio Firebase. "trocou" repete a data da senha provisória: só a pessoa grava o dela */
+async function fbTrocar(a){const u=me();try{await firebase.auth().currentUser.updatePassword(a);FB.trocou=u.trocaT||1;u.troca=false;S.audit.unshift({t:now(),uid:u.id,txt:'Trocou a senha no primeiro acesso'});entrou(u);save();render()}
+  catch(e){err('le',/requires-recent-login/.test(e.code||'')?'Por segurança, saia e entre de novo com a senha provisória.':/network/.test(e.code||'')?'Sem internet. Tente de novo quando a conexão voltar.':'Não foi possível salvar a senha ('+(e.code||'erro')+').')}}
 /* TI cria ou troca o acesso de alguém, sem sair da própria conta: cria a conta (a primeira livre: 1234, 1234+1...) e, numa
    gravação só, liga a nova e desliga as antigas. Se a gravação falhar, apaga a conta nova e a senha antiga continua valendo.
    perfil: quando o TI não está mudando o perfil, vale o que já está no servidor, e não o da lista de usuários. */
 async function fbTemp(u,s,perfil){const db=FB.db,b=emailDe(u).replace(DOM,'');
   if(S.users.some(y=>y.id!==u.id&&!y.apagado&&emailDe(y)===emailDe(u)))throw {code:'app/em-uso'};
-  const velhos=await db.collection('perfis').where('usuario','==',u.id).get();let n=await acNum(b),cr,pf=perfil;velhos.forEach(d=>{pf=pf||d.data().perfil});
+  const velhos=await db.collection('perfis').where('usuario','==',u.id).get({source:'server'});let n=await acNum(b),cr,pf=perfil;velhos.forEach(d=>{pf=pf||d.data().perfil});
   const app2=firebase.apps.find(a=>a.name==='cadastro')||firebase.initializeApp(FBC,'cadastro');
   for(let i=0;;i++,n++){try{cr=await app2.auth().createUserWithEmailAndPassword(contaDe(b,n),s);break}catch(e){if(!/email-already-in-use/.test(e&&e.code||'')||i>=30)throw e}}
   try{const l=db.batch();velhos.forEach(d=>l.delete(d.ref));l.set(db.collection('perfis').doc(cr.user.uid),{usuario:u.id,perfil:pf||u.perfil,ativo:!!u.ativo});if(n)l.set(acRef(b),{n});await l.commit()}
@@ -1479,21 +1704,28 @@ async function fbTemp(u,s,perfil){const db=FB.db,b=emailDe(u).replace(DOM,'');
   await app2.auth().signOut().catch(()=>{})}
 const fbTempErro=e=>{console.warn('senha temporária',e);const c=e&&e.code||'';toast(/network|unavailable/.test(c)?'Sem internet. A senha antiga continua valendo.':/too-many/.test(c)?'Muitas senhas geradas agora. Espere alguns minutos.':'Não foi possível gerar a senha ('+(c||'erro')+'). A antiga continua valendo.')};
 function fbEsqueceu(id){const x=S.users.find(u=>u.id===id),s=tmp();SEN={id,f:'gera',k:S.tab};
-  fbTemp(x,s).then(()=>{if(!me())return;const y=S.users.find(u=>u.id===id)||x;y.troca=true;log('Gerou senha temporária para '+y.login+' (esqueceu a senha)');senPronta(y,s);save();render()},e=>{SEN={};fbTempErro(e);render()})}
+  fbTemp(x,s).then(()=>{if(!me())return;const y=S.users.find(u=>u.id===id)||x;y.troca=true;y.trocaT=now();log('Gerou senha temporária para '+lU(y)+' (esqueceu a senha)');senPronta(y,s);save();render()},e=>{SEN={};fbTempErro(e);render()})}
 /* bloqueio, reativação e exclusão mexem só no "ativo"; o perfil só vai junto quando o TI salva a ficha */
-async function fbPerfil(u,comPerfil){const q=await FB.db.collection('perfis').where('usuario','==',u.id).get();const b=FB.db.batch();q.forEach(d=>b.update(d.ref,comPerfil?{perfil:u.perfil,ativo:!!u.ativo}:{ativo:!!u.ativo}));await b.commit()}
-const fbMostra=(u,s)=>{u.troca=true;save();S.sheet={senha:s,nome:u.nome,login:emailDe(u).replace(DOM,''),rep:u.perfil==='externo'&&!!u.rep};render()};
-function fbNovaSenha(u,s,novo){const id=u.id,at=()=>S.users.find(x=>x.id===id)||u;S.sheet=null;fbTemp(u,s,novo?u.perfil:'').then(()=>{if(!me())return;const y=at();if(!novo)log('Gerou senha provisória para '+y.login);fbMostra(y,s)},
+async function fbPerfil(u,comPerfil){const q=await FB.db.collection('perfis').where('usuario','==',u.id).get({source:'server'});const b=FB.db.batch();q.forEach(d=>b.update(d.ref,comPerfil?{perfil:u.perfil,ativo:!!u.ativo}:{ativo:!!u.ativo}));await b.commit()}
+const fbMostra=(u,s)=>{u.troca=true;u.trocaT=now();save();S.sheet={senha:s,nome:u.nome,login:emailDe(u).replace(DOM,''),rep:u.perfil==='externo'&&!!u.rep};render()};
+function fbNovaSenha(u,s,novo){const id=u.id,at=()=>S.users.find(x=>x.id===id)||u;S.sheet=null;fbTemp(u,s,novo?u.perfil:'').then(()=>{if(!me())return;const y=at();if(!novo)log('Gerou senha provisória para '+lU(y));fbMostra(y,s)},
   e=>{const c=e&&e.code||'';if(!novo){fbTempErro(e);save();render();return}S.users=S.users.filter(x=>x.id!==id);save();render();
     toast(/em-uso/.test(c)?'Já existe um acesso com esse usuário ou código.':'Não foi possível criar o acesso ('+c+'). Tente de novo.')})}
 /* mudou o perfil ou o código de representante e, com isso, o login: troca o acesso; se falhar, volta o cadastro ao que era */
 async function fbTrocaLogin(u,s,ant){const id=u.id,at=()=>S.users.find(x=>x.id===id)||u;S.sheet=null;
-  try{await fbTemp(u,s,u.perfil)}catch(e){const c=e&&e.code||'';Object.assign(at(),ant);if(me())log('O login de '+u.nome+' não mudou: a troca falhou');save();render();
+  try{await fbTemp(u,s,u.perfil)}catch(e){const c=e&&e.code||'';Object.assign(at(),ant);if(me())log('O login de '+nU(id)+' não mudou: a troca falhou');save();render();
     toast((/em-uso/.test(c)?'Outro usuário já entra com esse login.':'Não foi possível trocar o login ('+c+').')+' O perfil e o código antigos continuam valendo.');return}
   if(me())fbMostra(at(),s)}
-/* aba recarregada com a sessão ainda aberta: volta a carregar os dados */
-if(FB.ok)firebase.auth().onAuthStateChanged(async us=>{if(us&&S.me&&!FB.pronto){try{S.online=true;await fbCarrega();if(!S.users.some(x=>x.id===S.me&&x.ativo)){S.me=null;await firebase.auth().signOut();fbPara()}fbAplica()}catch(e){if(e&&e.code==='permission-denied')fbCaiu(e);else console.warn(e)}}
-  else if(!us&&S.me){S.me=null;S.tab=null;S.sub=null;render()}});
+/* aba recarregada com a sessão ainda aberta: mostra "Carregando" e volta para a tela em que a pessoa estava */
+const vCarrega=()=>`<div class="login l2"><h1>Viagens<br>dos externos</h1><div class="card vidro" role="status" style="gap:12px;padding:18px"><span class="t">${FB.erro?'Não foi possível abrir':'Carregando os seus dados…'}</span>${FB.erro?`<span class="s">${esc(FB.erro)}</span><button class="big navy" data-a="recarrega">Tentar de novo</button><button class="big out" data-a="sair">Sair</button>`:'<span class="s">Se a internet estiver fraca, pode levar alguns segundos.</span>'}</div></div>`;
+if(FB.ok)firebase.auth().onAuthStateChanged(async us=>{if(FB.entrando||FB.saindo||FB.pronto&&us)return;
+  if(!us&&!FB.pronto){await FB.guardaP;if(FB.entrando||FB.saindo||FB.pronto)return;if(fbLimpavel())return fbFora(true,saidaTI)}/* sessão acabou sem "Sair": apaga a cópia que ficou */
+  if(!us){if(FB.pronto){saidaTI='A sua sessão terminou. Entre de novo.';fbFora(false,saidaTI)}else if(FB.abre){FB.abre=false;render()}return}
+  if(!FB.abre){firebase.auth().signOut().catch(()=>{});return}
+  try{await FB.guardaP;const p=await FB.db.collection('perfis').doc(us.uid).get();if(!p.exists||!p.data().ativo)return fbFora(true,'Seu acesso foi encerrado pelo TI.');
+    FB.pf=p.data();const st=await fbCarrega();if(st==='velho')return fbFora(true,'O app foi atualizado. Entre de novo.');const u=S.users.find(x=>x.id===FB.pf.usuario);if(!u||!u.ativo||u.apagado)return fbFora(true,'Seu acesso foi encerrado pelo TI.');
+    voltaUi(UI0.me===u.id?UI0:{me:u.id,tab:null,sub:null});FB.abre=false;save();render();if(st==='ok')setTimeout(fbFaxina,3000)}
+  catch(e){console.warn('abrir',e);FB.erro=/network|unavailable|offline/i.test((e&&e.code||'')+(e&&e.message||''))?'Sem internet. O que faltava enviar continua guardado neste aparelho.':'O servidor não respondeu ('+(e&&e.code||'erro')+').';render()}});
 
 /* ---------- aviso de versão nova ----------
    Uma aba aberta continua com a versão em que foi carregada. Compara a data do arquivo desta aba com a do que está
