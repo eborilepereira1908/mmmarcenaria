@@ -301,6 +301,11 @@ body{background:#121212}
 #app .ov{align-items:flex-end}
 #app .sheet{padding-bottom:max(26px,env(safe-area-inset-bottom,0px))}
 
+/* aviso de versão nova: faixa no topo; o app encolhe para ela não cobrir nada */
+#nvv{position:fixed;inset:0 0 auto;z-index:99;height:calc(48px + env(safe-area-inset-top,0px));padding:env(safe-area-inset-top,0px) 16px 0;display:flex;align-items:center;justify-content:center;gap:10px;border:0;background:#fff;color:#002479;font:600 14px Montserrat,sans-serif;cursor:pointer}
+#nvv b{font-weight:800}#nvv span{text-decoration:underline;text-underline-offset:3px}#nvv:hover{background:#e6eef6}#nvv:focus-visible{outline:3px solid #006bac;outline-offset:-3px}
+body.faixa-versao .phone{margin-top:calc(48px + env(safe-area-inset-top,0px))!important;height:calc(100vh - 48px - env(safe-area-inset-top,0px))!important;height:calc(100dvh - 48px - env(safe-area-inset-top,0px))!important}
+
 /* tablet: o conteúdo fica numa coluna central */
 @media (min-width:640px){
   #app{--px:max(24px,calc((100% - 720px) / 2))}
@@ -1440,6 +1445,21 @@ async function fbTrocaLogin(u,s){S.sheet=null;let velhos;try{velhos=await FB.db.
 /* aba recarregada com a sessão ainda aberta: volta a carregar os dados */
 if(FB.ok)firebase.auth().onAuthStateChanged(async us=>{if(us&&S.me&&!FB.pronto){try{S.online=true;await fbCarrega();if(!S.users.some(x=>x.id===S.me&&x.ativo)){S.me=null;await firebase.auth().signOut();fbPara()}fbAplica()}catch(e){console.warn(e)}}
   else if(!us&&S.me){S.me=null;S.tab=null;S.sub=null;render()}});
+
+/* ---------- aviso de versão nova ----------
+   Uma aba aberta continua com a versão em que foi carregada. Compara a data do arquivo desta aba com a do que está
+   no ar (a cada 5 min e ao voltar para a aba) e mostra uma faixa no topo. Só recarrega quando a pessoa toca. */
+const NV_URL=location.pathname,NV_T=Date.parse(document.lastModified);let nvOn=false,nvUlt=0;
+async function nvVe(){if(nvOn||document.hidden||navigator.onLine===false||now()-nvUlt<30000)return;nvUlt=now();
+  try{const r=await fetch(NV_URL,{method:'HEAD',cache:'no-store'});const t=Date.parse(r.headers.get('last-modified')||'');if(r.ok&&t>NV_T+1000)nvMostra()}catch(e){}}
+function nvMostra(){if(nvOn)return;nvOn=true;const b=document.createElement('button');b.id='nvv';b.type='button';b.innerHTML='<b>Saiu uma versão nova</b><span>Toque para atualizar</span>';
+  b.addEventListener('click',()=>nvVai(b));const a=document.createElement('div');a.setAttribute('role','status');a.append(b);document.body.prepend(a);document.body.classList.add('faixa-versao')}
+/* guarda o que está digitado e espera o servidor receber o que falta antes de recarregar */
+async function nvVai(b){if(REC)return toast('Termine a gravação antes de atualizar.');if(DA)return toast('Salve ou apague o áudio antes de atualizar.');
+  b.disabled=true;b.lastChild.textContent='Atualizando…';try{keepTxt();keep();save()}catch(e){}
+  await new Promise(r=>setTimeout(r,300));try{if(FB.pronto)await Promise.race([FB.db.waitForPendingWrites(),new Promise(r=>setTimeout(r,4000))])}catch(e){}
+  location.reload()}
+setInterval(nvVe,300000);document.addEventListener('visibilitychange',nvVe);window.addEventListener('focus',nvVe);setTimeout(nvVe,15000);
 
 function portal(){const el=document.getElementById('intro');if(!el)return;let vez=null;try{vez=sessionStorage.getItem('rc-portal')}catch(e){}
   if(vez||me()||matchMedia('(prefers-reduced-motion: reduce)').matches){el.remove();return}
