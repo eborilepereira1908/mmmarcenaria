@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="script-src 'sha256-PHFL0/Kxd4HVGwr1QvRQRYb8b/1CuzN35zRz3/llSF4=' https://www.gstatic.com/firebasejs/ https://www.gstatic.com/recaptcha/ https://www.google.com/recaptcha/ https://cdnjs.cloudflare.com/ajax/libs/xlsx/; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'sha256-LOUqEf4h67u0XK5ILPEI9hLrvm4OKc1SUTgy7fFWC84=' https://www.gstatic.com/firebasejs/ https://www.gstatic.com/recaptcha/ https://www.google.com/recaptcha/ https://cdnjs.cloudflare.com/ajax/libs/xlsx/; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">
 <title>Externos Roni Chaves</title><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><meta name="robots" content="noindex,nofollow">
@@ -1059,8 +1059,8 @@ function porCli(vs){const o={};for(const v of vs){const c=o[v.cid]||(o[v.cid]={i
 function vRel(u){const dias=Number(S.rper||'30');const d0=new Date();d0.setHours(0,0,0,0);const lim=d0.getTime()+864e5-(dias>30?Math.ceil(dias/7)*7:dias)*864e5;
   if(S.rfl!=='todas'&&!u.filiais.includes(S.rfl))S.rfl='todas';const fl=S.rfl||'todas';
   const daFil=uid=>fl==='todas'||S.users.find(y=>y.id===uid).filiais.includes(fl);
-  const l=minhas(u).filter(t=>t.ini>=lim&&daFil(t.uid));
-  const vs=l.flatMap(t=>t.visitas.filter(v=>v.sai).map(v=>({...v,uid:t.uid})));
+  const l=minhas(u).filter(t=>(t.ini>=lim||t.visitas.some(v=>v.ent>=lim))&&daFil(t.uid));
+  const vt=l.flatMap(t=>t.visitas.filter(v=>v.ent>=lim).map(v=>({...v,uid:t.uid,tid:t.id}))),vs=vt.filter(v=>v.sai);
   const vendas=vs.filter(v=>v.res==='Venda').length;
   const tmed=vs.length?vs.reduce((s,v)=>s+(v.sai-v.ent),0)/vs.length:0;
   /* visitas por dia (até 30 dias) ou por semana (90 dias) */
@@ -1078,18 +1078,19 @@ function vRel(u){const dias=Number(S.rper||'30');const d0=new Date();d0.setHours
   const ultV={};for(const t of minhas(u))for(const v of t.visitas)ultV[v.cid]=Math.max(ultV[v.cid]||0,v.ent);
   const parados=S.cli.filter(c=>fl==='todas'?u.filiais.includes(c.fil):c.fil===fl).map(c=>({c,f:fat12(c.id),ul:ultV[c.id]||0})).filter(o=>o.f>0&&now()-o.ul>30*864e5).sort((a,b)=>b.f-a.f);
   const pc={};for(const v of vs)pc[v.cid]=(pc[v.cid]||0)+1;const ac=Object.entries(pc).sort((a,b)=>b[1]-a[1]).slice(0,5);const mc=Math.max(1,...ac.map(a=>a[1]));
-  const CV=porCli(vs);
+  /* uma linha por visita, a mais recente primeiro; quem está no cliente agora também aparece */
+  const VL=vt.slice().sort((a,b)=>b.ent-a.ent),nCli=new Set(vt.map(v=>v.cid)).size;
   return `<h2>Relatórios</h2>
-  <div class="chips">${[['7','7 dias'],['30','30 dias'],['90','90 dias']].map(p=>`<button class="chip ${String(dias)===p[0]?'on':''}" data-a="rper" data-v="${p[0]}">${p[1]}</button>`).join('')}</div>
+  <div class="chips">${[['1','Hoje'],['7','7 dias'],['30','30 dias'],['90','90 dias']].map(p=>`<button class="chip ${String(dias)===p[0]?'on':''}" data-a="rper" data-v="${p[0]}">${p[1]}</button>`).join('')}</div>
   ${u.filiais.length>1?`<div class="chips">${['todas'].concat(u.filiais).map(f=>`<button class="chip ${fl===f?'on':''}" data-a="rfl" data-v="${esc(f)}">${f==='todas'?'Todas as filiais':esc(f)}</button>`).join('')}</div>`:''}
   <div class="kpis k4"><div class="kpi"><b>${fmt(vs.length)}</b><span>visitas</span></div><div class="kpi"><b>${vs.length?pct(vendas/vs.length):'—'}</b><span>visitas com venda</span></div><div class="kpi"><b>${fmt(l.length)}</b><span>${l.length===1?'viagem':'viagens'}</span></div><div class="kpi"><b>${vs.length?dur(tmed):'—'}</b><span>tempo médio no cliente</span></div></div>
-  <div class="lbl">Clientes visitados e por quem <small class="cont">${CV.length}</small></div>
-  <div class="card" style="padding-block:4px">${CV.slice(0,S.rvT?CV.length:5).map(c=>`<button class="trk sem" data-a="cliAbrir" data-v="${esc(c.id)}"><span class="tx"><span class="t">${esc(cname(c.id))}</span><span class="s">${esc((S.cli.find(x=>x.id===c.id)||{}).cidade||'')}</span>${c.q.map(q=>`<span class="s rvq"><b>${esc(uname(q.uid))}</b> · ${pl(q.n,'visita','visitas')} · ${q.n>1?'última ':''}${dm(q.ul)} às ${hm(q.ul)} · ${esc(q.res||'sem resultado')}</span>`).join('')}</span><span class="val">Ver ›</span></button>`).join('')||'<div class="s" style="padding:10px 0">Nenhum cliente visitado no período.</div>'}</div>
-  ${CV.length>5?`<button class="big out" data-a="rvT">${S.rvT?'Mostrar menos':'Ver todos os '+CV.length+' clientes visitados'}</button>`:''}
-  <div class="lbl">Visitas ${sem?'por semana':'por dia'}</div>
+  <div class="lbl">Clientes visitados e por quem </div>${VL.length?`<div class="s" style="margin:-4px 0 10px">${pl(vs.length,'visita','visitas')}${vt.length>vs.length?' e '+(vt.length-vs.length)+' em andamento':''} em ${pl(nCli,'cliente','clientes')}</div>`:''}
+  <div class="card" style="padding-block:4px">${VL.slice(0,S.rvT?VL.length:8).map(v=>`<button class="trk sem" data-a="det" data-v="${esc(v.tid)}"><span class="tx"><span class="t">${esc(cname(v.cid))}</span><span class="s">${esc((S.cli.find(x=>x.id===v.cid)||{}).cidade||'')}</span><span class="s rvq"><b>${esc(uname(v.uid))}</b> · ${dm(v.ent)} · ${v.sai?hm(v.ent)+'–'+hm(v.sai)+' · '+esc(v.res||'sem resultado'):'no cliente desde '+hm(v.ent)}</span></span><span class="val">Ver ›</span></button>`).join('')||`<div class="s" style="padding:10px 0">${dias===1?'Nenhum cliente visitado hoje ainda.':'Nenhum cliente visitado no período.'}</div>`}</div>
+  ${VL.length>8?`<button class="big out" data-a="rvT">${S.rvT?'Mostrar menos':'Ver todas as '+VL.length+' visitas'}</button>`:''}
+  ${dias===1?'':`<div class="lbl">Visitas ${sem?'por semana':'por dia'}</div>
   <div class="card ch"><span class="s">Maior ${sem?'semana':'dia'}: ${pl(mx===1&&!B.some(b=>b.v)?0:mx,'visita','visitas')} · toque nas barras para ver o detalhe</span>
     <div class="cols" role="img" aria-label="Visitas ${sem?'por semana':'por dia'} nos últimos ${dias} dias: ${B.map(b=>rot(b)+' '+b.v).join('; ')}">${B.map(b=>`<b data-tip="${esc(rot(b))}: ${pl(b.v,'visita','visitas')}"><i style="height:${b.v/mx*100}%"></i></b>`).join('')}</div>
-    <div class="eixo"><span>${dm(B[0].ini)}</span><span>${sem?'semanas':'dias'}</span><span>${sem?dm(B[B.length-1].ini):'hoje'}</span></div></div>
+    <div class="eixo"><span>${dm(B[0].ini)}</span><span>${sem?'semanas':'dias'}</span><span>${sem?dm(B[B.length-1].ini):'hoje'}</span></div></div>`}
   <div class="lbl">Resultado das visitas</div>
   <div class="card" style="gap:12px">${vs.length?RC.map(([r,n])=>`<div class="hb" data-tip="${r}: ${pl(n,'visita','visitas')} (${pct(n/vs.length)} do total)"><span>${r}</span><span class="hbt"><i style="width:${n/rmx*100}%"></i></span><span class="hbv">${n} · ${pct(n/vs.length)}</span></div>`).join(''):'<div class="s">Sem visitas no período.</div>'}</div>
   <div class="lbl">Desempenho por externo</div>
@@ -1465,13 +1466,13 @@ const A={
  per(v){S.per=v},flt(v){S.flt=v},rper(v){S.rper=v},rfl(v){S.rfl=v},
  rvT(){S.rvT=!S.rvT},
  excel(){const u=me();const dias=Number(S.rper||'30');const d0=new Date();d0.setHours(0,0,0,0);const lim=d0.getTime()+864e5-(dias>30?Math.ceil(dias/7)*7:dias)*864e5;const fl=S.rfl||'todas';
-   const l=minhas(u).filter(t=>t.ini>=lim&&(fl==='todas'||S.users.find(y=>y.id===t.uid).filiais.includes(fl))).sort((a,b)=>a.ini-b.ini);
+   const l=minhas(u).filter(t=>t.ini>=lim||t.visitas.some(v=>v.ent>=lim)).map(t=>({...t,visitas:t.visitas.filter(v=>v.ent>=lim)})).filter(t=>(fl==='todas'||S.users.find(y=>y.id===t.uid).filiais.includes(fl))).sort((a,b)=>a.ini-b.ini);
    const q=x=>{const s=String(x==null?'':x);return /[;"\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};const dt=ms=>ms?new Date(ms).toLocaleDateString('pt-BR'):'';
    const L=[['Data','Externo','Filial','Cliente','Cidade','Check-in','Check-out','Minutos no cliente','Resultado','Observação','Situação da viagem']];
    for(const t of l){const us=S.users.find(y=>y.id===t.uid)||{};const sit=!t.fim?'em andamento':t.apr&&t.apr.st==='ok'?'aprovada':t.apr&&t.apr.st==='aj'?'ajuste pedido':'esperando aprovação';const vs=t.visitas.filter(v=>v.sai);
      if(!vs.length)L.push([dt(t.ini),us.nome,(us.filiais||[])[0],'(sem visita)','',hm(t.ini),t.fim?hm(t.fim):'','','','',sit]);
      vs.forEach((v,i)=>{const c=S.cli.find(x=>x.id===v.cid)||{};L.push([dt(v.ent),us.nome,(us.filiais||[])[0],cname(v.cid),c.cidade,hm(v.ent),hm(v.sai),Math.round((v.sai-v.ent)/60000),v.res,v.obs||(v.aud?(v.aud.ia?iaObs(v.aud.ia):'(áudio)'):''),sit])})}
-   const base='visitas-'+(fl==='todas'?'todas-filiais':fl.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-'))+'-'+dias+'-dias';const fim=(nome)=>{log('Exportou o relatório de '+dias+' dias ('+(fl==='todas'?'todas as filiais':fl)+') para Excel');save();render();toast('Planilha baixada: '+nome+' ('+pl(L.length-1,'linha','linhas')+').')};
+   const base='visitas-'+(fl==='todas'?'todas-filiais':fl.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-'))+(dias===1?'-hoje':'-'+dias+'-dias');const fim=(nome)=>{log('Exportou o relatório de '+(dias===1?'hoje':dias+' dias')+' ('+(fl==='todas'?'todas as filiais':fl)+') para Excel');save();render();toast('Planilha baixada: '+nome+' ('+pl(L.length-1,'linha','linhas')+').')};
    toast('Gerando a planilha…');xlsxLib().then(X=>{const ws=X.utils.aoa_to_sheet(L);ws['!cols']=[10,22,14,30,16,9,9,10,12,50,18].map(w=>({wch:w}));ws['!autofilter']={ref:'A1:K'+L.length};const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,'Visitas');const C2=[['Cliente','Código','Cidade','Visitado por','Visitas','Última visita','Último resultado']];for(const c of porCli(l.flatMap(t=>t.visitas.filter(v=>v.sai).map(v=>({...v,uid:t.uid})))))for(const y of c.q){const k=S.cli.find(x=>x.id===c.id)||{};C2.push([cname(c.id),k.cod||'',k.cidade||'',uname(y.uid),y.n,dt(y.ul)+' '+hm(y.ul),y.res||''])}const w2=X.utils.aoa_to_sheet(C2);w2['!cols']=[30,12,18,24,9,18,22].map(w=>({wch:w}));w2['!autofilter']={ref:'A1:G'+C2.length};X.utils.book_append_sheet(wb,w2,'Clientes visitados');X.writeFile(wb,base+'.xlsx');fim(base+'.xlsx')}).catch(()=>{const csv='\ufeff'+L.map(r=>r.map(q).join(';')).join('\r\n');baixa(new Blob([csv],{type:'text/csv;charset=utf-8'}),base+'.csv');fim(base+'.csv')});return 1;
    },
  usuEd(v){const x=S.users.find(u=>u.id===v);S.form=x?{login:x.login,nome:x.nome,perfil:x.perfil,filiais:x.filiais.slice(),rep:x.rep}:{login:'',nome:'',perfil:'externo',filiais:[],rep:''};S.sub={k:'usuEd',id:v}},
