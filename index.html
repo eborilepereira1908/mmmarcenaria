@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="script-src 'sha256-yzV17l0v58LhjmpkJBMex8YOfXYQuSBtO5xI57gnmMk=' https://www.gstatic.com/firebasejs/ https://www.gstatic.com/recaptcha/ https://www.google.com/recaptcha/ https://cdnjs.cloudflare.com/ajax/libs/xlsx/; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'sha256-T5/4DcGGuYFXEhcvLfDybPXOJKTw1RO5Q9G3IMJcHoU=' https://www.gstatic.com/firebasejs/ https://www.gstatic.com/recaptcha/ https://www.google.com/recaptcha/ https://cdnjs.cloudflare.com/ajax/libs/xlsx/; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">
 <title>Viagens Externos</title><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><meta name="robots" content="noindex,nofollow">
@@ -76,6 +76,7 @@ label.lbl{margin-bottom:-8px}
 .kpi b,.t,.s,.sb{font-variant-numeric:tabular-nums}
 .err{color:#fff;font-size:14px;font-weight:700}.err:not(:empty)::before{content:"» ";color:#006bac}
 .empty{text-align:center;color:var(--mut);font-weight:600;padding:24px 8px}
+.card.fd{display:block}.fd summary{cursor:pointer;min-height:32px;font-weight:700;display:flex;align-items:center}.fd summary::after{content:"+";margin-left:auto;font-size:20px;line-height:1}.fd[open] summary::after{content:"\2212"}.fdi{display:flex;flex-direction:column;gap:8px;padding:12px 0;border-top:1px solid #3d3d3b}.fdi:last-child{padding-bottom:0}
 .lnk{background:none;border:0;color:#fff;text-decoration:underline;text-underline-offset:3px;font:600 15px Montserrat,sans-serif;cursor:pointer;min-height:40px;padding:0 4px}
 .val{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
 /* ---------- cartões e listas agrupadas ---------- */
@@ -399,7 +400,31 @@ body.faixa-versao .phone{margin-top:calc(48px + env(safe-area-inset-top,0px))!im
 <script>
 {
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const FIL0=['Caxias do Sul','Canoas','Ijuí','Itajaí','Passo Fundo'];
+/* unidades da Roni Chaves: página oficial ronichaves.com.br/LojasRoni, consultada em 22/12/2026 */
+const FILI=Object.assign(Object.create(null),{
+  'Caxias do Sul':{uf:'RS',mz:1,end:'BR 116, km 147, nº 16865, Presidente Vargas',cep:'95059-520',tel:['(54) 3026-6555','(54) 2024-0206']},
+  Canoas:{uf:'RS',end:'Av. Getúlio Vargas, 6617, Centro',cep:'92010-011',tel:['(51) 3052-0996']},
+  'Ijuí':{uf:'RS',end:'Rodovia RS 522, 280, km 01, Distrito Industrial',cep:'98700-000',tel:['(55) 3040-1030']},
+  'Passo Fundo':{uf:'RS',end:'Rua Luiza Becker, 876, Integração (acesso pela RS-153)',cep:'99032-040',tel:['(54) 3310-6555']},
+  Pelotas:{uf:'RS',end:'Av. Cidade Lisboa, 1077, Fragata',cep:'96045-010',tel:['(53) 3026-5155']},
+  'Santa Maria':{uf:'RS',end:'BR 392, 3965, Lote 1, Pavilhão 2, Tomazetti',cep:'97070-160',tel:['(55) 2024-0050']},
+  Araquari:{uf:'SC',end:'BR 101, km 74, esquina com a Rua Maringá, 81',cep:'89245-000',tel:['(47) 3511-4243']},
+  'Içara':{uf:'SC',end:'BR 101, km 389, nº 20844, Poço 8',cep:'88820-000',tel:['(48) 3045-9555']},
+  'Itajaí':{uf:'SC',end:'BR 101, km 117,5, nº 5600, Salseiros',cep:'88311-601',tel:['(47) 2025-0056']}});
+const FIL0=Object.keys(FILI);
+const fUF=f=>FILI[f]?f+'/'+FILI[f].uf:f;
+/* endereço por extenso, para o Google Maps e o Waze acharem a loja e não o centro da cidade */
+const filMapa=f=>FILI[f]?'Roni Chaves, '+FILI[f].end.replace(/ \(.*\)/,'')+', '+f+' - '+FILI[f].uf+', '+FILI[f].cep:'';
+const filG=f=>'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(filMapa(f))+'&travelmode=driving';
+const filW=f=>'https://waze.com/ul?q='+encodeURIComponent(filMapa(f))+'&navigate=yes';
+const filEnd=f=>{const i=FILI[f];return i?`<span class="s" style="color:var(--fg)">${i.end} · <span style="white-space:nowrap">CEP ${i.cep}</span></span><div class="chips">${i.tel.map(t=>`<a class="chip" href="tel:+55${t.replace(/\D/g,'')}">${t}</a>`).join('')}<a class="chip" href="${filG(f)}" target="_blank" rel="noopener">Como chegar</a></div>`:'<span class="s">Endereço não cadastrado.</span>'};
+const filLista=u=>u.filiais&&u.filiais.length?`<details class="card fd"><summary>Endereço e telefone ${u.filiais.length===1?'da filial':'das filiais'}</summary>${u.filiais.map(f=>`<div class="fdi"><b>${esc(fUF(f))}</b>${filEnd(f)}</div>`).join('')}</details>`:'';
+/* põe a lista guardada igual à oficial: acrescenta as unidades que faltam e corrige o jeito de escrever ("ARAQUARI" vira "Araquari") */
+const filOf=n=>FIL0.find(f=>nrm(f)===nrm(n))||n;
+function filAjusta(){if(!S.users.length)return;const j=JSON.stringify,novo=[...new Set(FIL0.concat((S.fil||[]).map(filOf)))];
+  if(j(novo)!==j(S.fil)){S.fil=novo;if(S.me)log('Atualizou a lista de filiais pela página oficial ('+novo.length+')')}
+  for(const u of S.users){const l=[...new Set((u.filiais||[]).map(filOf))];if(j(l)!==j(u.filiais||[]))u.filiais=l}
+  for(const c of S.cli)if(c.fil&&filOf(c.fil)!==c.fil)c.fil=filOf(c.fil)}
 const now=()=>Date.now();
 const dKey=t=>{const d=new Date(t);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 const at=(dias,h,m)=>{const x=new Date();x.setDate(x.getDate()-dias);x.setHours(h,m,0,0);return x.getTime()};
@@ -606,9 +631,9 @@ const F12={};
 const fat12=cid=>{if(cid in F12)return F12[cid];const lim=now()-365*864e5;const p=pfDe(cid);
   return F12[cid]=p?p.nfs.reduce((s,[,d,its])=>diaPF(d)>=lim?s+its.reduce((a,i)=>a+i[2],0):s,0):comprasDe(cid).filter(x=>x.t>=lim).reduce((s,x)=>s+x.itens.reduce((a,i)=>a+i.qtd*i.vu,0),0)};
 function listaCli(){const u=me();const q=nrm(S.q);const l=meusCli(u).filter(c=>nrm(c.nome+' '+c.fant+' '+c.cidade+' '+c.cod+' '+(u.perfil==='externo'?docMask(c.cnpj):c.cnpj)).includes(q));
-  return l.length?l.map(c=>{const uc=ultCompra(c.id);return `<button class="card tap cli" data-a="cliAbrir" data-v="${c.id}">${capa(c)}<span class="tx"><span class="t">${esc(c.fant)}</span><span class="s">${esc(c.cidade)} · cód. ${esc(c.cod)}${uc?' · última compra '+dm(uc):''}</span></span></button>`}).join(''):'<div class="empty">Nenhum cliente encontrado.</div>'}
+  return l.length?l.map(c=>{const uc=ultCompra(c.id);return `<button class="card tap cli" data-a="cliAbrir" data-v="${c.id}">${capa(c)}<span class="tx"><span class="t">${esc(c.fant)}</span><span class="s">${esc(cidU(c))} · cód. ${esc(c.cod)}${uc?' · última compra '+dm(uc):''}</span></span></button>`}).join(''):'<div class="empty">Nenhum cliente encontrado.</div>'}
 /* ---------- rotas: ordem mais curta saindo da filial; abre no Google Maps (rota inteira) ou no Waze (uma parada) ---------- */
-const GEO={'Passo Fundo':[-28.262,-52.4064],Carazinho:[-28.2839,-52.7864],Sarandi:[-27.9437,-52.9231],Panambi:[-28.2925,-53.5017],'Santa Maria':[-29.6842,-53.8069],'Caxias do Sul':[-29.1678,-51.1794],Farroupilha:[-29.225,-51.3478],'Bento Gonçalves':[-29.1714,-51.5192],Vacaria:[-28.5079,-50.9339],Canoas:[-29.9178,-51.1839],Esteio:[-29.8616,-51.1794],'Ijuí':[-28.388,-53.9147],'Itajaí':[-26.9078,-48.6619],Navegantes:[-26.8989,-48.6542]};
+const GEO={'Passo Fundo':[-28.262,-52.4064],Carazinho:[-28.2839,-52.7864],Sarandi:[-27.9437,-52.9231],Panambi:[-28.2925,-53.5017],'Santa Maria':[-29.6842,-53.8069],'Caxias do Sul':[-29.1678,-51.1794],Farroupilha:[-29.225,-51.3478],'Bento Gonçalves':[-29.1714,-51.5192],Vacaria:[-28.5079,-50.9339],Canoas:[-29.9178,-51.1839],Esteio:[-29.8616,-51.1794],'Ijuí':[-28.388,-53.9147],'Itajaí':[-26.9078,-48.6619],Navegantes:[-26.8989,-48.6542],Pelotas:[-31.7649,-52.3371],'Içara':[-28.7132,-49.3087],Araquari:[-26.3754,-48.7188]};
 const MAXP=9;
 const baseDe=u=>cidGeo(u.filiais[0])||GEO['Passo Fundo'];
 /* sem endereço no cadastro, o cliente fica no centro da cidade, com um pequeno deslocamento fixo para não sobrepor */
@@ -624,7 +649,7 @@ function melhorRota(base,pts,volta){const n=pts.length;const P=i=>i<0?base:pts[i
   return best}
 const ll=g=>g[0].toFixed(5)+','+g[1].toFixed(5);
 /* sem origem no link: o Google Maps sai de onde o celular está */
-const linkGoogle=(base,par,volta)=>{const dest=volta?base:par[par.length-1];const way=volta?par:par.slice(0,-1);return 'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(ll(dest))+(way.length?'&waypoints='+encodeURIComponent(way.map(ll).join('|')):'')+'&travelmode=driving'};
+const linkGoogle=(base,par,volta,fil)=>{const dest=volta?filMapa(fil)||ll(base):ll(par[par.length-1]);const way=volta?par:par.slice(0,-1);return 'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(dest)+(way.length?'&waypoints='+encodeURIComponent(way.map(ll).join('|')):'')+'&travelmode=driving'};
 const linkG1=g=>'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(ll(g))+'&travelmode=driving';
 /* logos oficiais (pino do Google Maps e o Wazer do Waze), definidos uma vez no CSS */
 const LOGO={g:'<span class="lg-gm" aria-hidden="true"></span>',w:'<span class="lg-wz" aria-hidden="true"></span>'};
@@ -634,6 +659,9 @@ function rotaDe(u){S.rotas=S.rotas||{};return S.rotas[u.id]||(S.rotas[u.id]={sel
 /* ---------- mapa real: municípios e divisas do IBGE desenhados na página, com zoom e arraste ---------- */
 const MUNI={};for(const k in MAPA.c)MUNI[nrm(k.split('|')[0])]=MAPA.c[k];
 const cidGeo=n=>GEO[n]||MUNI[nrm(n)]||null;
+/* cidade com o estado (43 = RS, 42 = SC); nome que existe nos dois fica com o estado da filial do cliente */
+const CUF={};for(const k in MAPA.c){const [n,u]=k.split('|');(CUF[nrm(n)]=CUF[nrm(n)]||[]).push(u==='43'?'RS':'SC')}
+const cidU=c=>{const n=c.cidade||'',l=CUF[nrm(n)]||[],f=FILI[c.fil],uf=l.length===1?l[0]:l.length&&f?f.uf:'';return n+(uf?'/'+uf:'')};
 const proj=g=>[(g[1]-MAPA.x0)*MAPA.k*MAPA.q,(MAPA.y0-g[0])*MAPA.q];
 const MV={},MP={};
 function mapaReal(key,pts,opt){MP[key]={pts,opt:opt||{}};
@@ -676,18 +704,18 @@ function vRotas(u){const R=rotaDe(u);const cl=meusCli(u);const base=baseDe(u);co
     let ant=base,tot=0;const trechos=g.map(x=>{const d=dist(ant,x);ant=x;tot+=d;return d});const vk=R.volta&&g.length?dist(g[g.length-1],base):0;tot+=vk;
     return `${intro}<div class="kpis" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="kpi"><b>${par.length}</b><span>${par.length===1?'parada':'paradas'}</span></div><div class="kpi"><b>${dur(tot*60000)}</b><span>de estrada (estimado)</span></div></div>
     ${mapaReal('rr'+u.id,par.map((c,i)=>({g:g[i],id:c.id,nome:(i+1)+'. '+c.fant,cid:c.cidade,on:true,rot:String(i+1),a:'cliAbrir'})),{base,fil,rota:true,volta:R.volta})}
-    <div class="lbl" style="font-size:15px;padding-top:2px">Abrir a rota no</div><div class="navsel"><a class="nv" href="${linkGoogle(base,g,R.volta)}" target="_blank" rel="noopener" aria-label="Abrir a rota inteira no Google Maps">${LOGO.g}<span>Google Maps</span></a><a class="nv wzb" href="${linkWaze(g[0])}" target="_blank" rel="noopener" aria-label="Ir para a 1ª parada no Waze">${LOGO.w}<span>Waze</span></a></div>
+    <div class="lbl" style="font-size:15px;padding-top:2px">Abrir a rota no</div><div class="navsel"><a class="nv" href="${linkGoogle(base,g,R.volta,fil)}" target="_blank" rel="noopener" aria-label="Abrir a rota inteira no Google Maps">${LOGO.g}<span>Google Maps</span></a><a class="nv wzb" href="${linkWaze(g[0])}" target="_blank" rel="noopener" aria-label="Ir para a 1ª parada no Waze">${LOGO.w}<span>Waze</span></a></div>
     <div class="lbl">Ordem das visitas</div><ol class="rota">
-    <li class="pt"><span class="n f">F</span><span class="tx"><span class="t">Saída: filial ${esc(fil)}</span><span class="s">ou de onde você estiver</span></span><span class="acs"></span></li>
+    <li class="pt"><span class="n f">F</span><span class="tx"><span class="t">Saída: filial ${esc(fUF(fil))}</span><span class="s">${FILI[fil]?FILI[fil].end+' · ':''}ou de onde você estiver</span></span><span class="acs"></span></li>
     ${par.map((c,i)=>`<li class="pt"><span class="n">${i+1}</span><button class="tx" data-a="cliAbrir" data-v="${c.id}"><span class="t">${esc(c.fant)}</span><span class="s">${esc(c.cidade)} · ${dur(trechos[i]*60000)} de estrada</span></button><span class="acs">${icones(g[i],c.fant)}<button class="ic rm" data-a="rRem" data-v="${c.id}" aria-label="Tirar ${esc(c.fant)} da rota">−</button></span></li>`).join('')}
-    ${R.volta?`<li class="pt"><span class="n f">F</span><span class="tx"><span class="t">Volta para a filial</span><span class="s">${dur(vk*60000)} de estrada</span></span><span class="acs">${icones(base,'a filial')}<span class="ic vazio" aria-hidden="true"></span></span></li>`:''}</ol>
+    ${R.volta?`<li class="pt"><span class="n f">F</span><span class="tx"><span class="t">Volta para a filial</span><span class="s">${dur(vk*60000)} de estrada</span></span><span class="acs">${FILI[fil]?`<a class="ic g" href="${filG(fil)}" target="_blank" rel="noopener" aria-label="Voltar para a filial no Google Maps">${LOGO.g}</a><a class="ic w" href="${filW(fil)}" target="_blank" rel="noopener" aria-label="Voltar para a filial no Waze">${LOGO.w}</a>`:icones(base,'a filial')}<span class="ic vazio" aria-hidden="true"></span></span></li>`:''}</ol>
     <div class="s">No Google Maps a rota abre inteira, com todas as paradas em ordem. O Waze aceita um destino por vez: ao sair de um cliente, toque no símbolo do Waze da parada seguinte. Em cada parada, os dois símbolos abrem só aquele destino. A posição de cada cliente é o centro da cidade dele; com o endereço do cadastro do FOCCO a rota fica exata.</div>
     <div class="two"><button class="big out" data-a="rEditar">Mudar clientes</button><button class="big out" data-a="rLimpa">Nova rota</button></div>`}
   return `${intro}<div class="caixa"><div class="row"><span class="t" style="font-size:15px">Voltar para a filial no fim</span><button class="chip ${R.volta?'on':''}" data-a="rVolta" aria-pressed="${R.volta}">${R.volta?'Sim':'Não'}</button></div></div>
   ${mapaReal('rs'+u.id,cl.map(c=>{const n=R.sel.indexOf(c.id);return {g:geo(c),id:c.id,nome:c.fant+(n>=0?' (selecionado)':''),cid:c.cidade,on:n>=0,rot:n>=0?'✓':'',a:'rSel'}}),{base,fil})}
   <div class="s" style="margin-top:-6px">Toque nos pontos do mapa ou na lista para escolher.</div>
-  ${rotaSug(u,cl,R)}<div class="lbl">Clientes <small class="cont">${R.sel.length} de até ${MAXP}</small></div>
-  <div id="lista" style="display:flex;flex-direction:column">${cl.map(c=>{const n=R.sel.indexOf(c.id);return `<button class="card tap cli ${n>=0?'sel':''}" data-a="rSel" data-v="${c.id}" aria-pressed="${n>=0}">${capa(c)}<span class="tx"><span class="t">${esc(c.fant)}</span><span class="s">${esc(c.cidade)} · cód. ${esc(c.cod)}</span></span><span class="ck" aria-hidden="true">${n>=0?'✓':''}</span></button>`}).join('')||'<div class="empty">Nenhum cliente na sua filial.</div>'}</div>
+  ${filLista(u)}${rotaSug(u,cl,R)}<div class="lbl">Clientes <small class="cont">${R.sel.length} de até ${MAXP}</small></div>
+  <div id="lista" style="display:flex;flex-direction:column">${cl.map(c=>{const n=R.sel.indexOf(c.id);return `<button class="card tap cli ${n>=0?'sel':''}" data-a="rSel" data-v="${c.id}" aria-pressed="${n>=0}">${capa(c)}<span class="tx"><span class="t">${esc(c.fant)}</span><span class="s">${esc(cidU(c))} · cód. ${esc(c.cod)}</span></span><span class="ck" aria-hidden="true">${n>=0?'✓':''}</span></button>`}).join('')||'<div class="empty">Nenhum cliente na sua filial.</div>'}</div>
   <div class="rbar"><button class="big" data-a="rCalc" ${R.sel.length?'':'disabled'}>${R.sel.length?'Criar a melhor rota ('+R.sel.length+(R.sel.length>1?' clientes)':' cliente)'):'Selecione os clientes'}</button></div>`}
 function prateleira(u){const top=meusCli(u).map(c=>[c,fat12(c.id)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,8);
   return top.length?`<div class="lbl">Maiores clientes</div><div class="shelf">${top.map(([c,f])=>`<button class="tile" data-a="cliAbrir" data-v="${c.id}">${capa(c)}<b>${esc(c.fant)}</b><small>última compra ${dm(ultCompra(c.id))}</small></button>`).join('')}</div>`:''}
@@ -749,7 +777,7 @@ function vCliente(u){const c=S.cli.find(x=>x.id===S.sub.id);if(!c)return '';cons
   else{const l=obsDoCli(c.id,ana);
     corpo=`${ana?'':`<div class="caixa"><label class="lbl" for="nt">Nova observação <em>texto, áudio ou os dois</em></label><textarea id="nt" placeholder="Ex.: comprador volta de férias dia 15">${esc(S.nt||'')}</textarea>${audBox()}</div><div class="err" id="ne"></div><button class="big" data-a="notaSalvar">Salvar e enviar observação</button>`}
     <div class="lbl">Histórico de observações</div>${l.length?l.map(n=>`<div class="card note"><div class="row"><span class="t" style="font-size:14px">${esc(uname(n.uid))}</span><span class="s" style="white-space:nowrap">${dm(n.t)} ${hm(n.t)}</span></div><span class="s">${esc(n.tipo)}${n.aud?' · áudio'+(n.aud.dur?' de '+mmss(n.aud.dur):''):''}</span>${n.txt?`<p>${esc(n.txt)}</p>`:''}${n.aud?`${audTag(n.aud)}${ana||n.uid===u.id?iaBox(n.aud,n.k):''}`:''}</div>`).join(''):'<div class="empty">Nenhuma observação ainda.</div>'}`}
-  return `<div class="hero" style="--c:${corDe(c)}">${capa(c)}<div><span class="ey">Cliente</span><h2>${esc(c.fant)}</h2><div class="s">${esc(c.cidade)} · cód. ${esc(c.cod)}</div></div></div>${topo}
+  return `<div class="hero" style="--c:${corDe(c)}">${capa(c)}<div><span class="ey">Cliente</span><h2>${esc(c.fant)}</h2><div class="s">${esc(cidU(c))} · cód. ${esc(c.cod)}</div></div></div>${topo}
   <div class="chips" role="tablist">${[['resumo','Informações'],['obs','Observações']].map(([k,n])=>`<button class="chip ${ft===k?'on':''}" role="tab" aria-selected="${ft===k}" data-a="fTab" data-v="${k}">${n}</button>`).join('')}</div>${corpo}`}
 function vVisita(u){const t=ativa(u.id),v=aberta(t);if(!v)return vViagem(u);
   return `<h2>${esc(cname(v.cid))}</h2><div class="s">Check-in às ${hm(v.ent)} · <span data-dt="${v.ent}">${dur(now()-v.ent)}</span> no cliente</div>
@@ -781,9 +809,9 @@ function vDet(id,ana){const t0=S.trips.find(t=>t.id===id);if(!t0)return '';const
 function vis(t){return {...t,fim:t.fimEnv?t.fim:null,visitas:t.visitas.filter(v=>v.env).map(v=>v.saiEnv?v:{...v,sai:null})}}
 function minhas(u){const ok=S.users.filter(x=>x.perfil==='externo'&&x.filiais.some(f=>u.filiais.includes(f))).map(x=>x.id);return S.trips.filter(t=>t.env&&ok.includes(t.uid)).map(vis)}
 function vPainel(u){const l=minhas(u);const rua=l.filter(t=>!t.fim);const hoje=new Date().toDateString();const vh=l.flatMap(t=>t.visitas).filter(v=>new Date(v.ent).toDateString()===hoje).length;
-  return `<h2>Painel</h2><div class="s">${u.filiais.length===S.fil.length?'Todas as filiais':esc(u.filiais.join(', '))}</div>
+  return `<h2>Painel</h2><div class="s">${u.filiais.length===S.fil.length?'Todas as filiais':esc(u.filiais.map(fUF).join(', '))}</div>
   <div class="kpis"><div class="kpi"><b>${rua.length}</b><span>na rua</span></div><div class="kpi"><b>${vh}</b><span>visitas hoje</span></div><div class="kpi"><b>${rua.filter(t=>aberta(t)).length}</b><span>no cliente</span></div></div>
-  ${resCard(u)}${campCard(u)}<div class="lbl">Em viagem agora</div>${rua.length?rua.map(t=>{const v=aberta(t);const us=S.users.find(x=>x.id===t.uid);return `<button class="card tap" data-a="det" data-v="${t.id}"><span class="row"><span class="t">${esc(us.nome)}</span><span class="tag ${v?'ty':'tg'}">${v?'No cliente':'Rodando'}</span></span><span class="s">${esc(us.filiais[0])} · saiu ${hm(t.ini)} · ${pl(t.visitas.length,'visita','visitas')}</span>${v?`<span class="s" style="color:var(--fg)">Em ${esc(cname(v.cid))} desde ${hm(v.ent)}</span>`:''}<span class="s">${posTxt(t)}</span></button>`}).join(''):'<div class="empty">Ninguém em viagem agora.</div>'}
+  ${resCard(u)}${campCard(u)}<div class="lbl">Em viagem agora</div>${rua.length?rua.map(t=>{const v=aberta(t);const us=S.users.find(x=>x.id===t.uid);return `<button class="card tap" data-a="det" data-v="${t.id}"><span class="row"><span class="t">${esc(us.nome)}</span><span class="tag ${v?'ty':'tg'}">${v?'No cliente':'Rodando'}</span></span><span class="s">${esc(us.filiais[0])} · saiu ${hm(t.ini)} · ${pl(t.visitas.length,'visita','visitas')}</span>${v?`<span class="s" style="color:var(--fg)">Em ${esc(cname(v.cid))} desde ${hm(v.ent)}</span>`:''}<span class="s">${posTxt(t)}</span></button>`}).join(''):'<div class="empty">Ninguém em viagem agora.</div>'}${filLista(u)}
   <button class="big out" data-a="sync2">Atualizar</button>`}
 function vViagens(u){const d0=new Date();d0.setHours(0,0,0,0);const lim=d0.getTime()-(Number(S.per)-1)*864e5;const l=minhas(u).filter(t=>t.ini>=lim&&(S.flt==='todas'||S.users.find(x=>x.id===t.uid).filiais.includes(S.flt))).sort((a,b)=>b.ini-a.ini);
   return `<h2>Viagens</h2><div class="chips">${[['1','Hoje'],['7','7 dias'],['30','30 dias']].map(p=>`<button class="chip ${S.per===p[0]?'on':''}" data-a="per" data-v="${p[0]}">${p[1]}</button>`).join('')}</div>
@@ -809,7 +837,7 @@ function avisosV(t){const a=[];if(!t.visitas.some(v=>v.sai))a.push('Nenhuma visi
 const metaBar=(feito,meta)=>`<span class="hbt"><i style="width:${Math.min(100,feito/meta*100)}%"></i></span>`;
 function vEquipe(u){const ss=meusExt(u).map(x=>[x,situ(x)]);const al=alertas(u);const pa=pendAp(u).length;const orf=S.cli.filter(c=>u.filiais.includes(c.fil)&&c.uid&&!S.users.some(y=>y.id===c.uid&&y.ativo&&!y.apagado)).length;const semX=u.filiais.filter(f=>!S.users.some(y=>y.perfil==='externo'&&y.ativo&&!y.apagado&&y.filiais.includes(f)));
   const rua=ss.filter(([,s])=>s.t).length,vh=ss.reduce((a,[,s])=>a+s.vh.length,0),agT=ss.reduce((a,[,s])=>a+s.ag.length,0),agF=ss.reduce((a,[,s])=>a+s.feitos.length,0);
-  return `<h2>Minha equipe</h2><div class="s">${esc(u.filiais.join(', '))} · ${pl(ss.length,'externo','externos')}</div>
+  return `<h2>Minha equipe</h2><div class="s">${esc(u.filiais.map(fUF).join(', '))} · ${pl(ss.length,'externo','externos')}</div>
   <div class="kpis"><div class="kpi"><b>${rua}</b><span>na rua agora</span></div><div class="kpi"><b>${vh}</b><span>visitas hoje</span></div><div class="kpi"><b>${agT?agF+'/'+agT:'—'}</b><span>agenda de hoje</span></div></div>
   ${resCard(u)}${campCard(u)}
   ${al.length||pa||orf||semX.length?`<div class="lbl">Precisa de atenção</div><div class="card alr">${al.map(a=>`<button class="ali" data-a="ext" data-v="${a.uid}"><i aria-hidden="true">!</i><span>${esc(a.tx)}</span></button>`).join('')}${pa?`<button class="ali" data-a="tab" data-v="aprov"><i aria-hidden="true">!</i><span>${pl(pa,'viagem esperando','viagens esperando')} sua aprovação</span></button>`:''}${orf?`<div class="ali"><i aria-hidden="true">!</i><span>${pl(orf,'cliente sem externo','clientes sem externo')} (usuário excluído ou bloqueado). Peça ao TI para passar a carteira.</span></div>`:''}${semX.length?`<div class="ali"><i aria-hidden="true">!</i><span>Sem externo ativo em ${esc(semX.join(', '))}</span></div>`:''}</div>`:''}
@@ -818,14 +846,14 @@ function vEquipe(u){const ss=meusExt(u).map(x=>[x,situ(x)]);const al=alertas(u);
     return `<button class="card tap" data-a="ext" data-v="${x.id}"><span class="row"><span class="t">${esc(x.nome)}</span><span class="tag ${s.v?'ty':s.t?'tg':'tn'}">${s.v?'No cliente':s.t?'Rodando':'Sem viagem'}</span></span>
     <span class="s">${esc(x.filiais[0])} · ${s.v?'em '+esc(cname(s.v.cid))+' desde '+hm(s.v.ent):s.t?'saiu às '+hm(s.t.ini):s.ult?'última viagem '+dm(s.ult.ini):'sem viagens'}</span>
     <span class="s">Hoje: ${pl(s.vh.length,'visita','visitas')}${s.ag.length?' · agenda '+s.feitos.length+' de '+s.ag.length:' · sem agenda'}</span>
-    <span class="mt"><span>Meta da semana</span><span>${sem} de ${meta}</span></span>${metaBar(sem,meta)}</button>`}).join('')||'<div class="empty">Nenhum externo nas suas filiais.</div>'}`}
+    <span class="mt"><span>Meta da semana</span><span>${sem} de ${meta}</span></span>${metaBar(sem,meta)}</button>`}).join('')||'<div class="empty">Nenhum externo nas suas filiais.</div>'}${filLista(u)}`}
 function vExt(u){const x=S.users.find(y=>y.id===S.sub.id);if(!x)return '';const s=situ(x);const n=x.nome.split(' ')[0];const lim=now()-30*864e5;
   const ts=s.ts.filter(t=>t.ini>=lim);const vs=ts.flatMap(t=>t.visitas.filter(v=>v.sai));const vd=vs.filter(v=>v.res==='Venda').length;
   const cart=meusCli(x);const vist=new Set(vs.map(v=>v.cid));const cob=cart.filter(c=>vist.has(c.id)).length;
   const ult={};for(const t of s.ts)for(const v of t.visitas)ult[v.cid]=Math.max(ult[v.cid]||0,v.ent);
   const falta=cart.filter(c=>!vist.has(c.id)).map(c=>({c,f:fat12(c.id),ul:ult[c.id]||0})).sort((a,b)=>b.f-a.f);
   const meta=x.metaSem||15,mr=S.metaR&&S.metaR.id===x.id?S.metaR.m:meta,sem=visEntre(x.id,iniSem(),now()+864e5),semP=visEntre(x.id,iniSem(1),iniSem());
-  return `<h2>${esc(x.nome)}</h2><div class="s">Externo ${esc(x.filiais[0])} · representante ${esc(x.rep)}</div>
+  return `<h2>${esc(x.nome)}</h2><div class="s">Externo ${esc(fUF(x.filiais[0]))} · representante ${esc(x.rep)}</div>
   ${s.t?`<button class="card tap" data-a="det" data-v="${s.t.id}"><span class="row"><span class="t">${s.v?'No cliente agora':'Rodando agora'}</span><span class="tag ${s.v?'ty':'tg'}">desde ${hm(s.v?s.v.ent:s.t.ini)}</span></span><span class="s">${(s.v?esc(cname(s.v.cid))+' · há '+dur(now()-s.v.ent):'Saiu às '+hm(s.t.ini))+' · '+pl(s.t.visitas.filter(v=>v.sai).length,'visita','visitas')+' na viagem · ver detalhe'}</span></button>`
     :`<div class="card"><span class="t">Sem viagem agora</span><span class="s">${s.ult?'Última: '+dm(s.ult.ini)+' · '+pl(s.ult.visitas.length,'visita','visitas'):'Ainda não fez viagens.'}</span></div>`}
   <div class="lbl">Meta de visitas da semana</div>
@@ -1018,14 +1046,14 @@ function senCard(x){if(!senPode(x))return '';const n=SEN.id===x.id?SEN:{};
   return `<button class="usen" data-a="senEsq" data-v="${x.id}" aria-label="Esqueceu a senha? Gerar senha temporária para ${esc(x.nome)}">Esqueceu a senha?</button>`}
 /* mostra no card; se o TI já saiu da lista enquanto gerava, abre a janela para a senha não se perder */
 function senPronta(x,s){const d=Object.assign({senha:s,nome:x.nome},senLogin(x));if(document.getElementById('lista')&&!S.sub&&SEN.k===S.tab)SEN=Object.assign({id:x.id,f:'ok',k:S.tab},d);else{SEN={};S.sheet=d}}
-function listaUsu(){const q=S.q.toLowerCase();const ex=S.users.filter(x=>x.apagado).length;return S.users.filter(x=>(S.verEx||!x.apagado)&&(x.nome+' '+x.login).toLowerCase().includes(q)).map(x=>`<div class="card ucd"><button class="card tap" data-a="usuEd" data-v="${x.id}"><span class="row"><span class="t">${esc(x.nome)}</span><span class="tag ${x.apagado?'tn':x.ativo?(x.troca?'ty':'tg'):'tr'}">${x.apagado?'Excluído':x.ativo?(x.troca?'1º acesso':'Ativo'):'Bloqueado'}</span></span><span class="s">${esc(x.login)} · ${PERFIL[x.perfil]} · ${esc(x.filiais.join(', '))}</span></button>${senCard(x)}</div>`).join('')+(ex?`<button class="big out sm" data-a="verEx">${S.verEx?'Esconder':'Mostrar'} excluídos (${ex})</button>`:'')||'<div class="empty">Ninguém encontrado.</div>'}
+function listaUsu(){const q=S.q.toLowerCase();const ex=S.users.filter(x=>x.apagado).length;return S.users.filter(x=>(S.verEx||!x.apagado)&&(x.nome+' '+x.login).toLowerCase().includes(q)).map(x=>`<div class="card ucd"><button class="card tap" data-a="usuEd" data-v="${x.id}"><span class="row"><span class="t">${esc(x.nome)}</span><span class="tag ${x.apagado?'tn':x.ativo?(x.troca?'ty':'tg'):'tr'}">${x.apagado?'Excluído':x.ativo?(x.troca?'1º acesso':'Ativo'):'Bloqueado'}</span></span><span class="s">${esc(x.login)} · ${PERFIL[x.perfil]} · ${esc(x.filiais.map(fUF).join(', '))}</span></button>${senCard(x)}</div>`).join('')+(ex?`<button class="big out sm" data-a="verEx">${S.verEx?'Esconder':'Mostrar'} excluídos (${ex})</button>`:'')||'<div class="empty">Ninguém encontrado.</div>'}
 function vUsu(){const orf=S.users.filter(x=>x.apagado).concat(orfVirt()).map(x=>[x,cartDe(x)]).filter(([,k])=>k.cli.length);return `<h2>Usuários</h2>${campCard(me())}${(l=>l.length?`<div class="lbl">Externo sem carteira definida</div><div class="card alr">${l.map(x=>`<button class="ali" data-a="cart" data-v="${x.id}"><i aria-hidden="true">!</i><span><b>${esc(x.nome)}</b> vê todos os clientes da filial sem responsável · toque para definir a carteira</span></button>`).join('')}</div>`:'')(semCart())}${orf.length?`<div class="lbl">Carteira sem responsável</div><div class="card alr">${orf.map(([x,k])=>`<button class="ali" data-a="cartPassar" data-v="${x.id}"><i aria-hidden="true">!</i><span><b>${esc(x.virt?x.nome:x.login)}</b> (${x.virt?'removido':'excluído'} · ${PERFIL[x.perfil]||x.perfil}${x.filiais.length?' · '+esc(x.filiais.join(', ')):''}) · ${pl(k.cli.length,'cliente','clientes')} · toque para passar</span></button>`).join('')}</div>`:''}<button class="big" data-a="usuEd" data-v="novo">Novo usuário</button><input id="q" placeholder="Buscar por nome ou login" value="${esc(S.q)}"><div id="lista" style="display:flex;flex-direction:column">${listaUsu()}</div>`}
 function vUsuEd(){const novo=S.sub.id==='novo';const f=S.form;const x=S.users.find(u=>u.id===S.sub.id);
   return `<h2>${novo?'Novo usuário':esc(x.nome)}</h2>
   <label class="lbl" for="fl">Usuário (login)</label><input id="fl" value="${esc(f.login)}" ${novo?'':'disabled'} autocapitalize="none" placeholder="ex.: joao.silva">
   <label class="lbl" for="fn">Nome completo</label><input id="fn" value="${esc(f.nome)}">
   <div class="lbl">Perfil</div><div class="chips">${Object.entries(PERFIL).map(([k,n])=>`<button class="chip ${f.perfil===k?'on':''}" data-a="fp" data-v="${k}">${n}</button>`).join('')}</div>
-  <div class="lbl">${MULTI(f.perfil)?'Filiais que acompanha (uma ou mais)':'Filial'}</div><div class="chips">${S.fil.map(n=>`<button class="chip ${f.filiais.includes(n)?'on':''}" data-a="ff" data-v="${esc(n)}">${esc(n)}</button>`).join('')}</div>
+  <div class="lbl">${MULTI(f.perfil)?'Filiais que acompanha (uma ou mais)':'Filial'}</div><div class="chips">${S.fil.map(n=>`<button class="chip ${f.filiais.includes(n)?'on':''}" data-a="ff" data-v="${esc(n)}">${esc(fUF(n))}</button>`).join('')}</div>
   ${f.perfil==='externo'?`<label class="lbl" for="fr">Código de representante (FOCCO)</label><input id="fr" value="${esc(f.rep)}" inputmode="numeric">`:''}
   ${x&&x.perfil==='externo'&&f.perfil==='externo'&&!x.apagado?`<button class="big out" data-a="cart" data-v="${x.id}">Carteira de clientes (${cartProp(x).length})</button>`:''}<div class="err" id="fe"></div>${x&&x.apagado?'':`<button class="big" data-a="usuSalvar">${novo?'Criar usuário':'Salvar alterações'}</button>`}
   ${novo?'':`${x.apagado?'':`<div class="two"><button class="big out" style="min-height:52px;font-size:15px" data-a="usuSenha" ${x.id===S.me||x.id==='u7'?'disabled':''}>Redefinir senha</button>${x.ativo?`<button class="big outr" style="min-height:52px;font-size:15px" data-a="usuBloq" ${x.id===S.me?'disabled':''}>Bloquear</button>`:'<button class="big green" style="min-height:52px;font-size:15px" data-a="usuBloq">Reativar</button>'}</div>`}
@@ -1034,7 +1062,9 @@ function vUsuEd(){const novo=S.sub.id==='novo';const f=S.form;const x=S.users.fi
   </div>${x.apagado?`<div class="s" style="text-align:center">Usuário excluído em ${dm(x.apagado)}.</div>${(k=>k.cli.length?`<div class="card alr"><span class="s"><b>Ainda com ${pl(k.cli.length,'cliente','clientes')}</b>, sem ninguém cuidando.</span><button class="big sm" data-a="cartPassar">Passar a carteira</button></div>`:'')(cartDe(x))}`:`<button class="big red" data-a="usuApagar" ${x.id===S.me||x.perfil==='ti'&&S.users.filter(y=>y.perfil==='ti'&&!y.apagado).length<2?'disabled':''}>Excluir usuário</button><div class="s" style="text-align:center">${x.id===S.me?'Você não pode excluir o próprio usuário.':'Bloqueia o acesso na hora e apaga nome, senha, código, áudios e aparelhos. As viagens ficam guardadas sem o nome.'}</div>`}`}
   <div class="s" style="text-align:center">Todas as alterações ficam na auditoria.</div>`}
 
-function vFil(){const sem=S.fil.filter(f=>!S.users.some(u=>u.perfil==='externo'&&u.ativo&&!u.apagado&&u.filiais.includes(f)));return `<h2>Filiais</h2>${sem.length?'<div class="card alr"><div class="ali"><i aria-hidden="true">!</i><span><b>'+pl(sem.length,'filial sem externo ativo','filiais sem externo ativo')+'</b>: '+esc(sem.join(', '))+'</span></div></div>':''}${S.fil.map(f=>`<div class="card cell"><div class="row"><span class="t">${esc(f)}</span><span class="s">${pl(S.users.filter(u=>u.perfil==='externo'&&u.ativo&&!u.apagado&&u.filiais.includes(f)).length,'externo ativo','externos ativos')}</span></div></div>`).join('')}
+function vFil(){const sem=S.fil.filter(f=>!S.users.some(u=>u.perfil==='externo'&&u.ativo&&!u.apagado&&u.filiais.includes(f)));return `<h2>Filiais</h2>${sem.length?'<div class="card alr"><div class="ali"><i aria-hidden="true">!</i><span><b>'+pl(sem.length,'filial sem externo ativo','filiais sem externo ativo')+'</b>: '+esc(sem.map(fUF).join(', '))+'</span></div></div>':''}
+  <div class="s">${pl(FIL0.length,'unidade','unidades')} da Roni Chaves: matriz em Caxias do Sul/RS, ${pl(FIL0.filter(f=>FILI[f].uf==='RS').length-1,'filial','filiais')} no RS e ${FIL0.filter(f=>FILI[f].uf==='SC').length} em SC. Endereços e telefones da página oficial (ronichaves.com.br/LojasRoni), vistos em 22/12/2026.</div>
+  ${[['RS','Rio Grande do Sul'],['SC','Santa Catarina'],['','Outras']].map(([k,t])=>{const l=S.fil.filter(f=>(FILI[f]?FILI[f].uf:'')===k);return l.length?`<div class="lbl">${t} <small class="cont">${l.length}</small></div>`+l.map(f=>`<div class="card"><div class="row"><span class="t">${esc(fUF(f))}${FILI[f]&&FILI[f].mz?' <span class="tag tg">Matriz</span>':''}</span><span class="s" style="white-space:nowrap">${pl(S.users.filter(u=>u.perfil==='externo'&&u.ativo&&!u.apagado&&u.filiais.includes(f)).length,'externo ativo','externos ativos')}</span></div>${filEnd(f)}</div>`).join(''):''}).join('')}
   <label class="lbl" for="nf">Nova filial</label><input id="nf" placeholder="Nome da cidade"><button class="big" data-a="filAdd">Adicionar filial</button>`}
 /* descarte automático pelos prazos de guarda; roda ao abrir o app */
 function descarte(simula){const r=ret(),agora=now(),M=30.44*864e5;const lim={viag:agora-r.viag*M,aud:agora-r.aud*M,obs:agora-r.obs*M,aud2:agora-r.aud2*M};
@@ -1115,7 +1145,7 @@ addEventListener('resize',()=>{const p=ehPC();if(ULTPC!==null&&p!==ULTPC&&me())r
 const pcp=(t,h,cls)=>'<section class="pcp '+(cls||'')+'">'+(t?'<h3 class="pch">'+t+'</h3>':'')+h+'</section>';
 /* tela Início do PC: cada perfil vê o que mais usa, lado a lado */
 function vInicio(u){const h=new Date().getHours();
-  const ola='<div class="pchd"><h2>'+(h<12?'Bom dia':h<18?'Boa tarde':'Boa noite')+', '+esc(u.nome.split(' ')[0])+'</h2><span class="s">'+PERFIL[u.perfil]+(u.filiais&&u.filiais.length?' · '+esc(u.filiais.join(', ')):'')+' · '+new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long'})+'</span></div>';
+  const ola='<div class="pchd"><h2>'+(h<12?'Bom dia':h<18?'Boa tarde':'Boa noite')+', '+esc(u.nome.split(' ')[0])+'</h2><span class="s">'+PERFIL[u.perfil]+(u.filiais&&u.filiais.length?' · '+esc(u.filiais.map(fUF).join(', ')):'')+' · '+new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long'})+'</span></div>';
   const P={
     externo:()=>'<div class="pcd c2">'+pcp('',vViagem(u).replace(/^<h2>[^<]*<\/h2>/,''))+pcp('',vHist(u),'lim')+'</div>',
     gestor:()=>'<div class="pcd c2">'+pcp('',vEquipe(u))+pcp('',vAprov(u),'lim')+'</div>',
@@ -1371,7 +1401,7 @@ const A={
  senGera(v){const x=S.users.find(u=>u.id===v);if(!senPode(x)||SEN.f==='gera')return;fbEsqueceu(x.id)},
  senCopia(){const s=SEN.senha;if(s)(navigator.clipboard?navigator.clipboard.writeText(s):Promise.reject()).then(()=>toast('Senha copiada.')).catch(()=>toast('Não deu para copiar. Selecione a senha e copie.'));return 1},
  usuBloq(){if(me().perfil!=='ti')return;const x=S.users.find(u=>u.id===S.sub.id);x.ativo=!x.ativo;if(!x.ativo)S.dev.filter(d=>d.uid===x.id).forEach(d=>d.ativo=false);log((x.ativo?'Reativou ':'Bloqueou ')+lU(x));fbPerfil(x).catch(()=>toast('Sem resposta do servidor: o acesso muda assim que a internet voltar e o TI abrir o app.'));toast(x.ativo?'Usuário reativado.':'Usuário bloqueado e desconectado.')},
- filAdd(){const n=val('nf');if(n.length<2)return toast('Digite o nome da filial.');if(S.fil.some(f=>f.toLowerCase()===n.toLowerCase()))return toast('Essa filial já existe.');S.fil.push(n);log('Criou filial '+n);recibo('Filial salva',[n])},
+ filAdd(){const n=val('nf');if(n.length<2)return toast('Digite o nome da filial.');if(S.fil.some(f=>nrm(f)===nrm(n)))return toast('Essa filial já existe.');S.fil.push(n);log('Criou filial '+n);recibo('Filial salva',[n])},
  gpsM(v){S.gpsR=Number(v)===S.gpsMin?null:Number(v)},
  retM(v){const [k,m]=v.split('|');S.retR={...(S.retR||ret()),[k]:Number(m)};if(JSON.stringify(S.retR)===JSON.stringify(ret()))S.retR=null},
  retDesf(){S.retR=null},
@@ -1689,7 +1719,7 @@ async function fbEntrar(q,senha){if(!FB.ok){err('le','Sem conexão com o servido
     FB.pf=p.data();let st=await fbCarrega();
     if(st==='velho'){if(FB.pf.perfil!=='ti')return await volta('O app foi atualizado. O TI precisa entrar uma vez antes de liberar os outros acessos.');if(bt)bt.textContent='Atualizando o banco…';await fbMigra();st=await fbCarrega();if(st==='velho')throw {code:'app/migracao'}}
     const u=S.users.find(x=>x.id===FB.pf.usuario);if(!u||!u.ativo||u.apagado)return await volta('Usuário bloqueado. Fale com o TI.');
-    S.pre='';login(u);save();render();if(st==='ok')setTimeout(fbFaxina,3000)}
+    S.pre='';login(u);if(st==='ok'&&FB.pf.perfil==='ti')filAjusta();save();render();if(st==='ok')setTimeout(fbFaxina,3000)}
   catch(e){const c=e&&e.code||'';console.warn('login',e);await volta(/wrong-password|invalid-credential|user-not-found|invalid-email|invalid-login/.test(c)?'Usuário ou senha incorretos.':/too-many-requests/.test(c)?'Muitas tentativas. Espere alguns minutos e tente de novo.':/network|unavailable/.test(c)?'Sem internet. Tente de novo quando a conexão voltar.':'Não foi possível entrar agora ('+(c||'erro')+(e&&e.onde?' ao '+e.onde:'')+').')}
   finally{FB.entrando=false}}
 /* primeiro acesso: troca a senha provisória no próprio Firebase. "trocou" repete a data da senha provisória: só a pessoa grava o dela */
@@ -1728,7 +1758,7 @@ if(FB.ok)firebase.auth().onAuthStateChanged(async us=>{if(FB.entrando||FB.saindo
   if(!FB.abre){firebase.auth().signOut().catch(()=>{});return}
   try{await FB.guardaP;const p=await FB.db.collection('perfis').doc(us.uid).get();if(!p.exists||!p.data().ativo)return fbFora(true,'Seu acesso foi encerrado pelo TI.');
     FB.pf=p.data();const st=await fbCarrega();if(st==='velho')return fbFora(true,'O app foi atualizado. Entre de novo.');const u=S.users.find(x=>x.id===FB.pf.usuario);if(!u||!u.ativo||u.apagado)return fbFora(true,'Seu acesso foi encerrado pelo TI.');
-    voltaUi(UI0.me===u.id?UI0:{me:u.id,tab:null,sub:null});FB.abre=false;save();render();if(st==='ok')setTimeout(fbFaxina,3000)}
+    voltaUi(UI0.me===u.id?UI0:{me:u.id,tab:null,sub:null});FB.abre=false;if(st==='ok'&&FB.pf.perfil==='ti')filAjusta();save();render();if(st==='ok')setTimeout(fbFaxina,3000)}
   catch(e){console.warn('abrir',e);FB.erro=/network|unavailable|offline/i.test((e&&e.code||'')+(e&&e.message||''))?'Sem internet. O que faltava enviar continua guardado neste aparelho.':'O servidor não respondeu ('+(e&&e.code||'erro')+').';render()}});
 
 /* ---------- aviso de versão nova ----------
