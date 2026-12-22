@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="script-src 'sha256-V7+O+iZqRbNZ23Gf7QMMPIxHK9gc4LZgWCwH33/FXgo=' https://www.gstatic.com/firebasejs/ https://www.gstatic.com/recaptcha/ https://www.google.com/recaptcha/ https://cdnjs.cloudflare.com/ajax/libs/xlsx/; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'sha256-yzV17l0v58LhjmpkJBMex8YOfXYQuSBtO5xI57gnmMk=' https://www.gstatic.com/firebasejs/ https://www.gstatic.com/recaptcha/ https://www.google.com/recaptcha/ https://cdnjs.cloudflare.com/ajax/libs/xlsx/; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">
 <title>Viagens Externos</title><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><meta name="robots" content="noindex,nofollow">
@@ -1548,8 +1548,8 @@ function fbEnvia(){if(!FB.pronto||!S.me||!firebase.auth().currentUser)return;con
   vai('pessoal',eu,eu,fbPesF());for(const d of S.dev)vai('aparelhos',d.id,d.uid,fbDevF(d));
   for(const a of S.audit){const id=audId(a);if(FB.aud.has(id)||a.uid!==eu)continue;FB.aud.add(id);fbFila('auditoria/'+id,'',FB.db.doc('auditoria/'+id).set({t:a.t,uid:eu,j:FJ(a)}))}FB.tag=0}
 window.__fbp=fbEnvia;
-/* apaga documentos, em lotes */
-function fbApaga(ps){const l=[...new Set(ps)],r=[];for(let i=0;i<l.length;i+=400){const b=FB.db.batch();for(const p of l.slice(i,i+400)){b.delete(FB.db.doc(p));delete FB.base[p]}r.push(fbFila('apaga','',b.commit()))}return Promise.all(r).then(x=>x.every(Boolean))}
+/* apaga documentos, em lotes pequenos: o Firebase recusa o lote que passa de 20 consultas de permissão */
+function fbApaga(ps){const l=[...new Set(ps)],r=[];for(let i=0;i<l.length;i+=10){const b=FB.db.batch();for(const p of l.slice(i,i+10)){b.delete(FB.db.doc(p));delete FB.base[p]}r.push(fbFila('apaga','',b.commit()))}return Promise.all(r).then(x=>x.every(Boolean))}
 
 /* aplica o que chegou do servidor na tela; com um campo em edição ou uma janela aberta, espera e aplica assim que liberar */
 function fbAplica(){const u=me();if(!u||!u.ativo||u.apagado){FB.sujo=false;render();return}const a=document.activeElement;
@@ -1637,7 +1637,7 @@ function fbCarrega(){fbPara();return new Promise((ok,er)=>{const L=fbFontes(),ch
     /* envios de uma sessão anterior que ficaram guardados neste aparelho */
     const e={p:'velho',l:'Registros guardados neste aparelho',c:0,t:now()};let foi=false;FB.db.waitForPendingWrites().then(()=>{foi=true;FB.pend=FB.pend.filter(y=>y!==e);if(!FB.pend.length)fbSolta();fbPinta()}).catch(()=>{});setTimeout(()=>{if(!foi&&FB.pronto){FB.pend.push(e);fbPinta()}},2500)};
   const t1=setTimeout(()=>tenta(true),7000),t2=setTimeout(()=>{if(!fim){fbPara();acaba(er,{code:'network'})}},30000);
-  L.forEach(x=>fbOuve(x,qs=>{if(fim)return false;ch.set(x,qs);tenta(navigator.onLine===false);return true},e=>{if(fim)return false;fbPara();acaba(er,e);return true}))})}
+  L.forEach(x=>fbOuve(x,qs=>{if(fim)return false;ch.set(x,qs);tenta(navigator.onLine===false);return true},e=>{if(fim)return false;fbPara();acaba(er,{code:e&&e.code,onde:'ler '+x.c});return true}))})}
 /* se a escuta cair (rede, limite), volta sozinha em 5 s, sem perder o que está neste aparelho */
 function fbOuve(x,antes,erro){const vez=FB.vez,solta=x.q.onSnapshot({includeMetadataChanges:true},qs=>{if(vez!==FB.vez||antes&&antes(qs)||!FB.pronto)return;let m=0;if(x.c==='estado'&&!qs.metadata.fromCache)FB.srv=true;
     if(x.c==='auditoria')m=fbPoeAud(qs.docChanges().filter(c=>c.type!=='removed').map(c=>c.doc));
@@ -1647,21 +1647,25 @@ function fbOuve(x,antes,erro){const vez=FB.vez,solta=x.q.onSnapshot({includeMeta
     console.warn('Firebase: escuta caiu, reconectando',e);setTimeout(()=>{if(vez===FB.vez&&FB.pronto&&firebase.auth().currentUser)fbOuve(x)},5000)});FB.ouve.push(solta)}
 function fbPara(){FB.vez=(FB.vez||0)+1;FB.ouve.forEach(f=>f());FB.ouve=[];FB.pronto=false}
 /* 22/12: passa o banco do formato antigo (uma lista por documento) para o novo. Roda uma vez, no primeiro acesso do TI.
-   A marca estado/esq só é gravada no fim: se parar no meio, o próximo acesso do TI recomeça. */
+   A marca estado/esq só é gravada no fim: se parar no meio, o próximo acesso do TI recomeça. Grava um documento por vez
+   (6 ao mesmo tempo), não em lote: o Firebase recusa o lote que passa de 20 consultas de permissão. */
 async function fbMigra(){const db=FB.db,o={source:'server'},[e,v,a]=await Promise.all(['estado','viagens','auditoria'].map(c=>db.collection(c).get(o)));
   const E={};e.forEach(d=>{const x=d.data();E[d.id]=x.j!==undefined?FP(x.j):x.i?(FBI[d.id]?Object.values(fbItens(fbPlano(x))):fbItens(fbPlano(x))):undefined});
   if(!e.empty&&!E.users)throw {code:'app/banco-incompleto'};
   for(const k in E)if(E[k]!==undefined&&(k==='notas'||k!=='metas'&&(k in FBI||FBJ.includes(k))))S[k]=E[k];S.trips=[];v.forEach(d=>{const x=d.data();if(x.j!==undefined)S.trips.push(FP(x.j))});
   S.notas=S.notas||[];S.dev=[];S.rotas={};if(E.metas)for(const u of S.users)if(E.metas[u.id])u.metaSem=E.metas[u.id];campDe();lancDe();ret();
   for(const [x,uid,de,t] of fbAuds())if(!x.id)x.id='m'+uid+'-'+de+t;/* sempre o mesmo, se a atualização recomeçar */
-  const ops=[];for(const u of S.users){const f={},r=E.rotas&&E.rotas[u.id];if(u.aceite)f.aceite=FJ(u.aceite);if(u.resVisto)f.resVisto=FJ(u.resVisto);if(r)f.rotas=FJ(r);if(Object.keys(f).length)ops.push(b=>b.set(db.doc('pessoal/'+u.id),{uid:u.id,f}))}
-  for(const [x,uid,de] of fbAuds())if(x.ia)ops.push(b=>b.set(db.doc('resumos/'+x.id),fbResF(x,uid,de)));
-  for(const k of [...Object.keys(FBI),...FBJ]){const f=fbEstado(k);if(f){const n=fbNinho(f);if(!('j' in n))n.i=n.i||{};ops.push(b=>b.set(db.doc('estado/'+k),n))}}
-  for(const t of S.trips){const n=fbNinho(fbTripF(t));n.v=n.v||{};ops.push(b=>b.set(db.doc('viagens/'+t.id),n))}for(const n of S.notas)ops.push(b=>b.set(db.doc('notas/'+n.id),fbNotaF(n)));
-  a.forEach(d=>{const x=d.data();if(x.t)return;const y=FP(x.j);ops.push(b=>b.update(d.ref,{t:y.t,uid:y.uid||(S.users.find(u=>u.nome===y.quem)||{}).id||''}))});
-  for(const [x,uid,de,t] of fbAuds()){if(x.src)await db.doc('audios/'+x.id).set({uid,de,t,dur:x.dur||0,src:x.src})}
-  for(let i=0;i<ops.length;i+=100){const b=db.batch();ops.slice(i,i+100).forEach(f=>f(b));await b.commit()}
-  const b=db.batch();for(const k of ['notas','dev','rotas'])if(k in E)b.delete(db.doc('estado/'+k));b.set(db.doc('estado/esq'),{j:'2'});await b.commit()}
+  const ops=[],antes=[],grava=(p,n,m)=>()=>db.doc(p).set(n,{merge:!!m}).catch(er=>{throw {code:er&&er.code,onde:'gravar '+p}});
+  const roda=async l=>{for(let i=0;i<l.length;i+=6)await Promise.all(l.slice(i,i+6).map(f=>f()))};
+  /* antes de tudo, o que sai da lista de usuários: se parar no meio, nada disso se perde */
+  for(const u of S.users){const f={},r=E.rotas&&E.rotas[u.id];if(u.aceite)f.aceite=FJ(u.aceite);if(u.resVisto)f.resVisto=FJ(u.resVisto);if(r)f.rotas=FJ(r);if(Object.keys(f).length)antes.push(grava('pessoal/'+u.id,{uid:u.id,f},1))}
+  for(const [x,uid,de] of fbAuds())if(x.ia)antes.push(grava('resumos/'+x.id,fbResF(x,uid,de)));
+  for(const k of [...Object.keys(FBI),...FBJ]){const f=fbEstado(k);if(f){const n=fbNinho(f);if(!('j' in n))n.i=n.i||{};(k==='metas'?antes:ops).push(grava('estado/'+k,n))}}
+  for(const t of S.trips){const n=fbNinho(fbTripF(t));n.v=n.v||{};ops.push(grava('viagens/'+t.id,n))}for(const n of S.notas)ops.push(grava('notas/'+n.id,fbNotaF(n)));
+  a.forEach(d=>{const x=d.data();if(x.t)return;const y=FP(x.j);ops.push(()=>d.ref.update({t:y.t,uid:y.uid||(S.users.find(u=>u.nome===y.quem)||{}).id||''}).catch(er=>{throw {code:er&&er.code,onde:'gravar auditoria'}}))});
+  for(const [x,uid,de,t] of fbAuds()){if(x.src)await grava('audios/'+x.id,{uid,de,t,dur:x.dur||0,src:x.src})()}
+  await roda(antes);await roda(ops);
+  const b=db.batch();for(const k of ['notas','dev','rotas'])if(k in E)b.delete(db.doc('estado/'+k));b.set(db.doc('estado/esq'),{j:'2'});await b.commit().catch(er=>{throw {code:er&&er.code,onde:'gravar estado/esq'}})}
 /* faxina do TI, ao entrar e a cada 12 horas: descarte dos vencidos, acessos que deviam estar desligados e exclusões que ficaram pela metade */
 async function fbFaxina(){if(!FB.pronto||!me()||FB.pf.perfil!=='ti'||navigator.onLine===false)return;try{descarte();save();
   const q=await FB.db.collection('perfis').get({source:'server'}),b=FB.db.batch();let n=0;q.forEach(d=>{const x=d.data(),u=S.users.find(y=>y.id===x.usuario);if(x.ativo&&(!u||!u.ativo||u.apagado)){b.update(d.ref,{ativo:false});n++}});if(n)await b.commit();
@@ -1686,7 +1690,7 @@ async function fbEntrar(q,senha){if(!FB.ok){err('le','Sem conexão com o servido
     if(st==='velho'){if(FB.pf.perfil!=='ti')return await volta('O app foi atualizado. O TI precisa entrar uma vez antes de liberar os outros acessos.');if(bt)bt.textContent='Atualizando o banco…';await fbMigra();st=await fbCarrega();if(st==='velho')throw {code:'app/migracao'}}
     const u=S.users.find(x=>x.id===FB.pf.usuario);if(!u||!u.ativo||u.apagado)return await volta('Usuário bloqueado. Fale com o TI.');
     S.pre='';login(u);save();render();if(st==='ok')setTimeout(fbFaxina,3000)}
-  catch(e){const c=e&&e.code||'';console.warn('login',e);await volta(/wrong-password|invalid-credential|user-not-found|invalid-email|invalid-login/.test(c)?'Usuário ou senha incorretos.':/too-many-requests/.test(c)?'Muitas tentativas. Espere alguns minutos e tente de novo.':/network|unavailable/.test(c)?'Sem internet. Tente de novo quando a conexão voltar.':'Não foi possível entrar agora ('+(c||'erro')+').')}
+  catch(e){const c=e&&e.code||'';console.warn('login',e);await volta(/wrong-password|invalid-credential|user-not-found|invalid-email|invalid-login/.test(c)?'Usuário ou senha incorretos.':/too-many-requests/.test(c)?'Muitas tentativas. Espere alguns minutos e tente de novo.':/network|unavailable/.test(c)?'Sem internet. Tente de novo quando a conexão voltar.':'Não foi possível entrar agora ('+(c||'erro')+(e&&e.onde?' ao '+e.onde:'')+').')}
   finally{FB.entrando=false}}
 /* primeiro acesso: troca a senha provisória no próprio Firebase. "trocou" repete a data da senha provisória: só a pessoa grava o dela */
 async function fbTrocar(a){const u=me();try{await firebase.auth().currentUser.updatePassword(a);FB.trocou=u.trocaT||1;u.troca=false;S.audit.unshift({t:now(),uid:u.id,txt:'Trocou a senha no primeiro acesso'});entrou(u);save();render()}
