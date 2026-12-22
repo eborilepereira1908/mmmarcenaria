@@ -116,6 +116,11 @@ input,textarea,select{width:100%;min-height:48px;border:0;border-radius:8px;padd
 textarea{min-height:120px;padding:12px 14px;line-height:1.45;resize:none;font-size:16px}
 input::placeholder,textarea::placeholder{color:#8a8a88}
 input:disabled{background:var(--b3);color:var(--mut)}
+/* card do usuário na lista do TI: abre a ficha em cima e "Esqueceu a senha?" embaixo */
+.card.ucd{padding:0;gap:0;overflow:hidden}.card.ucd>.card.tap{background:transparent;border-radius:0;box-shadow:none}.card.ucd>.card.tap:hover{background:var(--b2)}
+.usen{align-self:flex-start;min-height:44px;padding:0 16px 4px;border:0;background:none;color:#c9d3ea;font:600 14px Montserrat,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}.usen:hover{color:#fff}
+.uss{display:flex;flex-direction:column;gap:10px;padding:12px 16px 16px;border-top:1px solid var(--b3)}.uss p{margin:0;font-size:14px;line-height:1.45}.uss .two .big{min-height:48px;font-size:15px;display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none}
+.uss .cod{font-size:28px;font-weight:900;letter-spacing:3px;color:#fff;user-select:all}.uss .usen{padding:0;align-self:center}
 /* senha com botão de mostrar/ocultar (o olho do próprio Edge sai para não ficarem dois) */
 .sen{position:relative}.sen input{padding-right:56px}.sen input::-ms-reveal,.sen input::-ms-clear{display:none}
 .olho{position:absolute;top:0;right:0;width:48px;height:100%;min-height:48px;display:grid;place-items:center;padding:0;border:0;border-radius:8px;background:none;color:#c9d3ea;cursor:pointer}.olho:hover{color:#fff}.olho svg{width:22px;height:22px}
@@ -467,7 +472,7 @@ window.addEventListener('storage',e=>{if(window.__fbp)return;if(e.key!=='viagens
   const a=document.activeElement;if(S.sheet||a&&/INPUT|TEXTAREA/.test(a.tagName))return;try{keepTxt();keep()}catch(x){}render()});
 setTimeout(()=>{descarte();save()},0);
 let saveAvisou=false;
-const save=()=>{setTimeout(()=>window.__fbp&&window.__fbp(),0);if(S.me){const d=S.dev.find(x=>x.uid===S.me);if(d&&d.ativo)d.ult=now()}try{sessionStorage.setItem('vx-ui',JSON.stringify({me:S.me,tab:S.tab,sub:S.sub}))}catch(e){}const grava=()=>localStorage.setItem('viagens-externos-v3',JSON.stringify(S));try{grava()}catch(e){if(!/quota/i.test(e&&e.name||''))return;
+const save=()=>{setTimeout(()=>window.__fbp&&window.__fbp(),0);if(S.me){const d=S.dev.find(x=>x.uid===S.me);if(d&&d.ativo)d.ult=now()}try{sessionStorage.setItem('vx-ui',JSON.stringify({me:S.me,tab:S.tab,sub:S.sub}))}catch(e){}const grava=()=>localStorage.setItem('viagens-externos-v3',JSON.stringify(S.sheet&&S.sheet.senha?Object.assign({},S,{sheet:null}):S));try{grava()}catch(e){if(!/quota/i.test(e&&e.name||''))return;
   const com=S.notas.filter(n=>n.aud).map(n=>[n.t,n]).concat(S.trips.flatMap(t=>t.visitas).filter(v=>v.aud).map(v=>[v.sai||v.ent,v])).sort((a,b)=>a[0]-b[0]);
   for(const [,x] of com){x.aud=null;try{grava();if(!saveAvisou){saveAvisou=true;toast('A memória deste navegador encheu: os áudios mais antigos foram apagados.')}return}catch(e2){}}}};
 const me=()=>S.users.find(u=>u.id===S.me);
@@ -952,7 +957,20 @@ function vRel(u){const dias=Number(S.rper||'30');const d0=new Date();d0.setHours
   <div class="lbl">Clientes mais visitados no período</div><div class="card" style="gap:12px">${ac.map(([id,n])=>`<div class="hb hbw" data-tip="${esc(cname(id))}: ${pl(n,'visita','visitas')}"><span class="hbn">${esc(cname(id))}<small>${esc((S.cli.find(c=>c.id===id)||{}).cidade||'')}</small></span><span class="hbt"><i style="width:${n/mc*100}%"></i></span><span class="hbv">${n}</span></div>`).join('')||'<div class="s">Sem dados.</div>'}</div>
   <button class="big" data-a="excel">Exportar para Excel</button>`}
 
-function listaUsu(){const q=S.q.toLowerCase();const ex=S.users.filter(x=>x.apagado).length;return S.users.filter(x=>(S.verEx||!x.apagado)&&(x.nome+' '+x.login).toLowerCase().includes(q)).map(x=>`<button class="card tap" data-a="usuEd" data-v="${x.id}"><span class="row"><span class="t">${esc(x.nome)}</span><span class="tag ${x.apagado?'tn':x.ativo?(x.troca?'ty':'tg'):'tr'}">${x.apagado?'Excluído':x.ativo?(x.troca?'1º acesso':'Ativo'):'Bloqueado'}</span></span><span class="s">${esc(x.login)} · ${PERFIL[x.perfil]} · ${esc(x.filiais.join(', '))}</span></button>`).join('')+(ex?`<button class="big out sm" data-a="verEx">${S.verEx?'Esconder':'Mostrar'} excluídos (${ex})</button>`:'')||'<div class="empty">Ninguém encontrado.</div>'}
+const waAc=s=>`https://wa.me/?text=${encodeURIComponent('Seu acesso ao app Viagens dos Externos\n'+(s.rep?'Código: ':'Usuário: ')+s.login+'\nSenha provisória: '+s.senha+'\nEntre em '+location.origin+location.pathname+'\nNo primeiro acesso o app pede para trocar a senha.')}`;
+/* "Esqueceu a senha?" no card: confirma, gera e mostra a senha temporária ali mesmo. Fica só na memória (SEN):
+   não vai para os dados do app e some ao sair da tela. A senha do administrador principal (u7) é a do e-mail dele. */
+let SEN={};
+const senPode=x=>me()&&me().perfil==='ti'&&x&&x.ativo&&!x.apagado&&x.id!==S.me&&x.id!=='u7';
+const senLogin=x=>x.perfil==='externo'&&x.rep?{login:x.rep,rep:true}:{login:x.login,rep:false};
+function senCard(x){if(!senPode(x))return '';const n=SEN.id===x.id?SEN:{};
+  if(n.f==='conf')return `<div class="uss"><p>Gerar uma senha temporária para <b>${esc(x.nome)}</b>? A senha atual para de valer na hora.</p><div class="two"><button class="big" data-a="senGera" data-v="${x.id}">Gerar senha</button><button class="big out" data-a="senNao">Cancelar</button></div></div>`;
+  if(n.f==='gera')return '<div class="uss" role="status"><p>Gerando a senha temporária…</p></div>';
+  if(n.f==='ok')return `<div class="uss" role="status"><p>Senha temporária</p><span class="cod">${esc(n.senha)}</span><span class="s">${n.rep?'Entra com o código de representante: ':'Usuário: '}${esc(n.login)}. No próximo acesso o app pede para criar outra senha.</span><div class="two"><button class="big" data-a="senCopia">Copiar</button><a class="big out" href="${waAc(n)}" target="_blank" rel="noopener">WhatsApp</a></div><button class="usen" data-a="senNao">Já passei, esconder</button></div>`;
+  return `<button class="usen" data-a="senEsq" data-v="${x.id}" aria-label="Esqueceu a senha? Gerar senha temporária para ${esc(x.nome)}">Esqueceu a senha?</button>`}
+/* mostra no card; se o TI já saiu da lista enquanto gerava, abre a janela para a senha não se perder */
+function senPronta(x,s){const d=Object.assign({senha:s,nome:x.nome},senLogin(x));if(document.getElementById('lista')&&!S.sub&&SEN.k===S.tab)SEN=Object.assign({id:x.id,f:'ok',k:S.tab},d);else{SEN={};S.sheet=d}}
+function listaUsu(){const q=S.q.toLowerCase();const ex=S.users.filter(x=>x.apagado).length;return S.users.filter(x=>(S.verEx||!x.apagado)&&(x.nome+' '+x.login).toLowerCase().includes(q)).map(x=>`<div class="card ucd"><button class="card tap" data-a="usuEd" data-v="${x.id}"><span class="row"><span class="t">${esc(x.nome)}</span><span class="tag ${x.apagado?'tn':x.ativo?(x.troca?'ty':'tg'):'tr'}">${x.apagado?'Excluído':x.ativo?(x.troca?'1º acesso':'Ativo'):'Bloqueado'}</span></span><span class="s">${esc(x.login)} · ${PERFIL[x.perfil]} · ${esc(x.filiais.join(', '))}</span></button>${senCard(x)}</div>`).join('')+(ex?`<button class="big out sm" data-a="verEx">${S.verEx?'Esconder':'Mostrar'} excluídos (${ex})</button>`:'')||'<div class="empty">Ninguém encontrado.</div>'}
 function vUsu(){const orf=S.users.filter(x=>x.apagado).concat(orfVirt()).map(x=>[x,cartDe(x)]).filter(([,k])=>k.cli.length);return `<h2>Usuários</h2>${campCard(me())}${orf.length?`<div class="lbl">Carteira sem responsável</div><div class="card alr">${orf.map(([x,k])=>`<button class="ali" data-a="cartPassar" data-v="${x.id}"><i aria-hidden="true">!</i><span><b>${esc(x.virt?x.nome:x.login)}</b> (${x.virt?'removido':'excluído'} · ${PERFIL[x.perfil]||x.perfil}${x.filiais.length?' · '+esc(x.filiais.join(', ')):''}) · ${pl(k.cli.length,'cliente','clientes')} · toque para passar</span></button>`).join('')}</div>`:''}<button class="big" data-a="usuEd" data-v="novo">Novo usuário</button><input id="q" placeholder="Buscar por nome ou login" value="${esc(S.q)}"><div id="lista" style="display:flex;flex-direction:column">${listaUsu()}</div>`}
 function vUsuEd(){const novo=S.sub.id==='novo';const f=S.form;const x=S.users.find(u=>u.id===S.sub.id);
   return `<h2>${novo?'Novo usuário':esc(x.nome)}</h2>
@@ -962,7 +980,7 @@ function vUsuEd(){const novo=S.sub.id==='novo';const f=S.form;const x=S.users.fi
   <div class="lbl">${MULTI(f.perfil)?'Filiais que acompanha (uma ou mais)':'Filial'}</div><div class="chips">${S.fil.map(n=>`<button class="chip ${f.filiais.includes(n)?'on':''}" data-a="ff" data-v="${esc(n)}">${esc(n)}</button>`).join('')}</div>
   ${f.perfil==='externo'?`<label class="lbl" for="fr">Código de representante (FOCCO)</label><input id="fr" value="${esc(f.rep)}" inputmode="numeric">`:''}
   <div class="err" id="fe"></div>${x&&x.apagado?'':`<button class="big" data-a="usuSalvar">${novo?'Criar usuário':'Salvar alterações'}</button>`}
-  ${novo?'':`${x.apagado?'':`<div class="two"><button class="big out" style="min-height:52px;font-size:15px" data-a="usuSenha" ${x.id===S.me?'disabled':''}>Redefinir senha</button>${x.ativo?`<button class="big outr" style="min-height:52px;font-size:15px" data-a="usuBloq" ${x.id===S.me?'disabled':''}>Bloquear</button>`:'<button class="big green" style="min-height:52px;font-size:15px" data-a="usuBloq">Reativar</button>'}</div>`}
+  ${novo?'':`${x.apagado?'':`<div class="two"><button class="big out" style="min-height:52px;font-size:15px" data-a="usuSenha" ${x.id===S.me||x.id==='u7'?'disabled':''}>Redefinir senha</button>${x.ativo?`<button class="big outr" style="min-height:52px;font-size:15px" data-a="usuBloq" ${x.id===S.me?'disabled':''}>Bloquear</button>`:'<button class="big green" style="min-height:52px;font-size:15px" data-a="usuBloq">Reativar</button>'}</div>`}
   <div class="lbl">Dados pessoais (LGPD)</div><div class="card"><span class="s">${x.aceite?'Aceitou o termo (versão '+esc(x.aceite.v)+') em '+dm(x.aceite.t)+' às '+hm(x.aceite.t)+'.':'Ainda não aceitou o termo de uso.'}</span>
   <div class="two"><button class="big out sm" data-a="usuDados">Cópia dos dados</button></div>
   </div>${x.apagado?`<div class="s" style="text-align:center">Usuário excluído em ${dm(x.apagado)}.</div>${(k=>k.cli.length?`<div class="card alr"><span class="s"><b>Ainda com ${pl(k.cli.length,'cliente','clientes')}</b>, sem ninguém cuidando.</span><button class="big sm" data-a="cartPassar">Passar a carteira</button></div>`:'')(cartDe(x))}`:`<button class="big red" data-a="usuApagar" ${x.id===S.me||x.perfil==='ti'&&S.users.filter(y=>y.perfil==='ti'&&!y.apagado).length<2?'disabled':''}>Excluir usuário</button><div class="s" style="text-align:center">${x.id===S.me?'Você não pode excluir o próprio usuário.':'Bloqueia o acesso na hora e apaga nome, senha, código, áudios e aparelhos. As viagens ficam guardadas sem o nome.'}</div>`}`}
@@ -1027,7 +1045,7 @@ function vSheet(){const s=S.sheet;if(!s)return '';const u=me();
     return `<div class="ov" data-a="fechar"><div class="sheet" data-stop role="alertdialog" aria-labelledby="apT"><h2 id="apT">Excluir ${esc(x.nome.split(' ')[0])}?</h2>${cart}
     <div class="card" style="gap:4px"><span class="s" style="color:var(--fg)">Bloqueia o acesso na hora e apaga: nome, senha, código de representante, áudios e aparelhos.</span><span class="s" style="color:var(--fg)">Fica guardado sem o nome: viagens e visitas, até o fim do prazo de guarda.</span><span class="s" style="color:var(--fg)">Não dá para desfazer.</span></div>
     <button class="big red" data-a="usuApagarOk" ${tem&&H.length&&!m?'disabled':''}>Excluir usuário</button><button class="big out" data-a="fechar">Cancelar</button></div></div>`}
-  if(s.senha)return `<div class="ov" data-a="fechar"><div class="sheet" data-stop><h2>Senha provisória</h2><div class="s">Passe para ${esc(s.nome)}. No primeiro acesso o app pede para trocar.</div><div class="card" style="align-items:center"><span style="font-size:30px;font-weight:900;letter-spacing:3px;color:#fff">${esc(s.senha)}</span><span class="s">${s.rep?'entra com o código de representante: ':'usuário: '}${esc(s.login)}</span></div><a class="big out" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="https://wa.me/?text=${encodeURIComponent('Seu acesso ao app Viagens dos Externos\n'+(s.rep?'Código: ':'Usuário: ')+s.login+'\nSenha provisória: '+s.senha+'\nEntre em '+location.origin+location.pathname+'\nNo primeiro acesso o app pede para trocar a senha.')}" target="_blank" rel="noopener">Enviar por WhatsApp</a><span class="s" style="text-align:center">O WhatsApp abre com a mensagem pronta: escolha a pessoa e envie.</span><button class="big" data-a="fechar">Entendi</button></div></div>`;
+  if(s.senha)return `<div class="ov" data-a="fechar"><div class="sheet" data-stop><h2>Senha provisória</h2><div class="s">Passe para ${esc(s.nome)}. No primeiro acesso o app pede para trocar.</div><div class="card" style="align-items:center"><span style="font-size:30px;font-weight:900;letter-spacing:3px;color:#fff">${esc(s.senha)}</span><span class="s">${s.rep?'entra com o código de representante: ':'usuário: '}${esc(s.login)}</span></div><a class="big out" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="${waAc(s)}" target="_blank" rel="noopener">Enviar por WhatsApp</a><span class="s" style="text-align:center">O WhatsApp abre com a mensagem pronta: escolha a pessoa e envie.</span><button class="big" data-a="fechar">Entendi</button></div></div>`;
   return ''}
 
 let lastKey=null;
@@ -1045,7 +1063,7 @@ function vInicio(u){const h=new Date().getHours();
     analista:()=>'<div class="pcd c2">'+pcp('',vPainel(u))+pcp('',vViagens(u),'lim')+'</div>'+pcp('',vRel(u),'pcw'),
     ti:()=>'<div class="pcd c2">'+pcp('',vUsu(u))+'<div class="pcc">'+pcp('',vApa(u),'lim')+pcp('',vAud(u),'lim')+'</div></div>'};
   return ola+(P[u.perfil]?P[u.perfil]():'')}
-function render(){const a=document.getElementById('app');a.className='';ULTPC=ehPC();let u=me();if(u&&u.ativo&&!u.apagado)saidaTI='';
+function render(){const a=document.getElementById('app');if(SEN.id&&SEN.f!=='gera'&&(!S.me||S.sub||SEN.k!==S.tab))SEN={};a.className='';ULTPC=ehPC();let u=me();if(u&&u.ativo&&!u.apagado)saidaTI='';
   if(S.me&&(!u||!u.ativo||u.apagado)){S.me=null;S.tab=null;S.sub=null;S.sheet=null;u=null;if(window.__fbSai)window.__fbSai();saidaTI='Seu acesso foi encerrado pelo TI.'}
   if(!u)document.querySelectorAll('.quick button').forEach(b=>{b.classList.remove('on');b.setAttribute('aria-pressed',false)});
   if(!u){a.innerHTML=vLogin();return}
@@ -1124,7 +1142,7 @@ let gestConf=null;
 function baixa(blob,nome){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
 /* SheetJS só carrega quando alguém exporta */
 function xlsxLib(){if(window.XLSX)return Promise.resolve(window.XLSX);return new Promise((ok,er)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=()=>window.XLSX?ok(window.XLSX):er(new Error('xlsx'));s.onerror=er;document.head.appendChild(s)})}
-const tmp=()=>{const c='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<6;i++)s+=c[Math.floor(Math.random()*c.length)];return s};
+const tmp=()=>{const c='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<6;i++)s+=c[crypto.getRandomValues(new Uint32Array(1))[0]%c.length];return s};
 
 const A={
  /* mostra ou esconde só este campo, sem redesenhar a tela (o que foi digitado fica) */
@@ -1270,8 +1288,12 @@ const A={
   if(f.perfil==='externo'&&!f.rep)return err('fe','Externo precisa do código de representante.');if(f.perfil==='externo'&&!/^[A-Za-z0-9]{2,12}$/.test(f.rep))return err('fe','Código de representante: só letras e números, de 2 a 12 caracteres (ex.: 12007).');if(f.perfil==='externo'&&S.users.some(y=>y.id!==S.sub.id&&!y.apagado&&y.rep&&y.rep.toLowerCase()===f.rep.toLowerCase()))return err('fe','Esse código de representante já é de outro usuário.');
   if(f.perfil==='gestor'){const ja=S.users.filter(y=>y.id!==S.sub.id&&y.ativo&&y.perfil==='gestor'&&y.filiais.some(z=>f.filiais.includes(z)));const ck=f.filiais.join(',');if(ja.length&&gestConf!==ck){gestConf=ck;return err('fe',ja.map(y=>y.filiais.filter(z=>f.filiais.includes(z)).join(', ')+' já tem o gestor '+y.nome).join('; ')+'. As viagens vão aparecer para os dois. Toque em Salvar de novo para confirmar.')}}gestConf=null;
   if(novo){const s=tmp();const nu={id:'u'+now(),login:f.login,nome:f.nome,perfil:f.perfil,filiais:f.filiais,rep:f.perfil==='externo'?f.rep:'',ativo:true,troca:true};S.users.push(nu);log('Criou usuário '+f.login+' ('+PERFIL[f.perfil]+')');S.sub=null;fbNovaSenha(nu,s,true)}
-  else{const x=S.users.find(u=>u.id===S.sub.id);const mud=[];if(x.nome!==f.nome)mud.push('nome '+x.nome+' → '+f.nome);if(x.perfil!==f.perfil)mud.push('perfil '+PERFIL[x.perfil]+' → '+PERFIL[f.perfil]);if(x.filiais.join(', ')!==f.filiais.join(', '))mud.push('filiais '+x.filiais.join(', ')+' → '+f.filiais.join(', '));const nr=f.perfil==='externo'?f.rep:'';if((x.rep||'')!==nr)mud.push('código de representante '+(x.rep||'vazio')+' → '+(nr||'vazio'));const em0=emailDe(x);Object.assign(x,{nome:f.nome,perfil:f.perfil,filiais:f.filiais,rep:nr});const novoLogin=emailDe(x)!==em0;log('Editou usuário '+x.login+': '+(mud.join('; ')||'sem mudanças'));S.sub=null;if(novoLogin){log('O login de '+x.nome+' mudou para '+emailDe(x).replace(DOM,'')+': gerou acesso novo com senha provisória');fbTrocaLogin(x,tmp())}else{fbPerfil(x).catch(()=>{});recibo('Usuário salvo',[x.nome+' ('+x.login+')',PERFIL[x.perfil]+' · '+x.filiais.join(', ')])}}},
- usuSenha(){if(me().perfil!=='ti')return;const x=S.users.find(u=>u.id===S.sub.id);if(x.id===S.me)return;const s=tmp();log('Gerou senha provisória para '+x.login);fbNovaSenha(x,s,false)},
+  else{const x=S.users.find(u=>u.id===S.sub.id);const mud=[];if(x.nome!==f.nome)mud.push('nome '+x.nome+' → '+f.nome);if(x.perfil!==f.perfil)mud.push('perfil '+PERFIL[x.perfil]+' → '+PERFIL[f.perfil]);if(x.filiais.join(', ')!==f.filiais.join(', '))mud.push('filiais '+x.filiais.join(', ')+' → '+f.filiais.join(', '));const nr=f.perfil==='externo'?f.rep:'';if((x.rep||'')!==nr)mud.push('código de representante '+(x.rep||'vazio')+' → '+(nr||'vazio'));const em0=emailDe(x),ant={perfil:x.perfil,rep:x.rep};Object.assign(x,{nome:f.nome,perfil:f.perfil,filiais:f.filiais,rep:nr});const novoLogin=emailDe(x)!==em0;log('Editou usuário '+x.login+': '+(mud.join('; ')||'sem mudanças'));S.sub=null;if(novoLogin){log('O login de '+x.nome+' mudou para '+emailDe(x).replace(DOM,'')+': gerou acesso novo com senha provisória');fbTrocaLogin(x,tmp(),ant)}else{fbPerfil(x,true).catch(()=>{});recibo('Usuário salvo',[x.nome+' ('+x.login+')',PERFIL[x.perfil]+' · '+x.filiais.join(', ')])}}},
+ usuSenha(){if(me().perfil!=='ti')return;const x=S.users.find(u=>u.id===S.sub.id);if(x.id===S.me||x.id==='u7')return;fbNovaSenha(x,tmp(),false)},
+ senEsq(v){if(SEN.f==='gera'){toast('Espere terminar a senha que está sendo gerada.');return 1}SEN={id:v,f:'conf',k:S.tab}},
+ senNao(){SEN={}},
+ senGera(v){const x=S.users.find(u=>u.id===v);if(!senPode(x)||SEN.f==='gera')return;fbEsqueceu(x.id)},
+ senCopia(){const s=SEN.senha;if(s)(navigator.clipboard?navigator.clipboard.writeText(s):Promise.reject()).then(()=>toast('Senha copiada.')).catch(()=>toast('Não deu para copiar. Selecione a senha e copie.'));return 1},
  usuBloq(){if(me().perfil!=='ti')return;const x=S.users.find(u=>u.id===S.sub.id);x.ativo=!x.ativo;if(!x.ativo)S.dev.filter(d=>d.uid===x.id).forEach(d=>d.ativo=false);log((x.ativo?'Reativou ':'Bloqueou ')+x.login);fbPerfil(x).catch(()=>toast('Não foi possível atualizar o acesso no servidor.'));toast(x.ativo?'Usuário reativado.':'Usuário bloqueado e desconectado.')},
  filAdd(){const n=val('nf');if(n.length<2)return toast('Digite o nome da filial.');if(S.fil.some(f=>f.toLowerCase()===n.toLowerCase()))return toast('Essa filial já existe.');S.fil.push(n);log('Criou filial '+n);recibo('Filial salva',[n])},
  gpsM(v){S.gpsR=Number(v)===S.gpsMin?null:Number(v)},
@@ -1339,6 +1361,13 @@ const FBK=['agenda','agEnv','camp','cli','compras','dev','fil','gpsMin','lanc','
 const FB={pronto:false,db:null,base:{},ouve:[],ok:typeof firebase!=='undefined'};
 const DOM='@viagens-externos.app';
 const emailDe=u=>((u.perfil==='externo'&&u.rep?u.rep:u.login)+'').trim().toLowerCase()+DOM;
+/* número do acesso: 0 = 1234@..., 2 = 1234+2@... O app não pode trocar a senha de outra pessoa no Firebase; então
+   "Esqueceu a senha?" cria o acesso seguinte e desliga o anterior. acessos/<login> = {n} diz qual está valendo: a tela
+   de entrada lê só esse número, antes do login (a regra não deixa listar e só o TI grava). */
+const contaDe=(b,n)=>b+(n?'+'+n:'')+DOM;
+const acRef=b=>FB.db.collection('acessos').doc(encodeURIComponent(b));
+async function acNum(b){let t;try{const d=await Promise.race([acRef(b).get(),new Promise((_,r)=>{t=setTimeout(()=>r({code:'network'}),8000)})]);return d.exists?Number(d.data().n)||0:0}
+  catch(e){const c=e&&e.code||'';if(/unavailable|network/.test(c))throw {code:'network'};if(/permission-denied|invalid-argument/.test(c))return 0;throw e}finally{clearTimeout(t)}}
 const audId=a=>String(a.t)+'-'+[...(a.quem+'|'+a.txt)].reduce((h,c)=>(h*31+c.charCodeAt(0))|0,7).toString(36).replace('-','n');
 if(FB.ok){firebase.initializeApp(FBC);FB.db=firebase.firestore();firebase.auth().setPersistence(firebase.auth.Auth.Persistence.SESSION).catch(()=>{})}
 /* aplica o que chegou do servidor na tela; com um campo em edição ou uma janela aberta, espera e aplica assim que liberar */
@@ -1427,7 +1456,7 @@ function fbPara(){FB.ouve.forEach(f=>f());FB.ouve=[];FB.pronto=false;FB.base={}}
 async function fbEntrar(q,senha){if(!FB.ok){err('le','Sem conexão com o servidor. Verifique a internet.');return}
   const bt=document.querySelector('[data-a=entrar]');if(bt){bt.disabled=true;bt.textContent='Entrando…'}
   const volta=m=>{if(bt){bt.disabled=false;bt.textContent='Entrar'}err('le',m)};
-  try{const email=q.includes('@')?q:q+DOM;const cr=await firebase.auth().signInWithEmailAndPassword(email,senha);
+  try{const email=q.includes('@')?q:contaDe(q,await acNum(q));const cr=await firebase.auth().signInWithEmailAndPassword(email,senha);
     const p=await FB.db.collection('perfis').doc(cr.user.uid).get();
     if(!p.exists||!p.data().ativo){await firebase.auth().signOut();return volta(p.exists?'Usuário bloqueado. Fale com o TI.':'Acesso ainda não liberado pelo TI.')}
     await fbCarrega();const u=S.users.find(x=>x.id===p.data().usuario);
@@ -1437,28 +1466,42 @@ async function fbEntrar(q,senha){if(!FB.ok){err('le','Sem conexão com o servido
 /* primeiro acesso: troca a senha provisória no próprio Firebase */
 async function fbTrocar(a){const u=me();try{await firebase.auth().currentUser.updatePassword(a);u.troca=false;S.audit.unshift({t:now(),quem:u.nome,txt:'Trocou a senha no primeiro acesso'});entrou(u);save();render()}
   catch(e){err('le',/requires-recent-login/.test(e.code||'')?'Por segurança, saia e entre de novo com a senha provisória.':'Não foi possível salvar a senha ('+(e.code||'erro')+').')}}
-/* TI cria o acesso no Firebase com a senha provisória, sem sair da própria conta */
-async function fbConta(u,senha){const app2=firebase.apps.find(a=>a.name==='cadastro')||firebase.initializeApp(FBC,'cadastro');
-  const cr=await app2.auth().createUserWithEmailAndPassword(emailDe(u),senha);
-  await FB.db.collection('perfis').doc(cr.user.uid).set({usuario:u.id,perfil:u.perfil,ativo:!!u.ativo});await app2.auth().signOut()}
-async function fbPerfil(u){const q=await FB.db.collection('perfis').where('usuario','==',u.id).get();const b=FB.db.batch();q.forEach(d=>b.update(d.ref,{perfil:u.perfil,ativo:!!u.ativo}));await b.commit()}
-function fbNovaSenha(u,s,novo){S.sheet=null;fbConta(u,s).then(()=>{u.troca=true;save();S.sheet={senha:s,nome:u.nome,login:emailDe(u).replace(DOM,''),rep:u.perfil==='externo'&&!!u.rep};render()})
-  .catch(e=>{const c=e&&e.code||'';if(novo){S.users=S.users.filter(x=>x!==u)}save();render();
-    toast(/email-already-in-use/.test(c)?(novo?'Já existe um acesso com esse usuário ou código.':'Esse usuário já tem acesso. Para gerar senha nova, apague o acesso dele no console do Firebase (Authentication > Usuários) e toque de novo.'):/weak-password/.test(c)?'Senha provisória fraca, tente de novo.':'Não foi possível criar o acesso ('+c+').')})}
-/* mudou o perfil ou o código de representante e, com isso, o login: cria o acesso novo e desliga o antigo */
-async function fbTrocaLogin(u,s){S.sheet=null;let velhos;try{velhos=await FB.db.collection('perfis').where('usuario','==',u.id).get();await fbConta(u,s)}
-  catch(e){const c=e&&e.code||'';save();render();toast(/email-already-in-use/.test(c)?'Já existe um acesso com o login novo ('+emailDe(u).replace(DOM,'')+'). Apague esse acesso no console do Firebase e salve de novo.':'Não foi possível criar o acesso novo ('+c+'). O login antigo continua valendo.');return}
-  const b=FB.db.batch();velhos.forEach(d=>b.delete(d.ref));await b.commit().catch(()=>{});u.troca=true;save();S.sheet={senha:s,nome:u.nome,login:emailDe(u).replace(DOM,''),rep:u.perfil==='externo'&&!!u.rep};render()}
+/* TI cria ou troca o acesso de alguém, sem sair da própria conta: cria a conta (a primeira livre: 1234, 1234+1...) e, numa
+   gravação só, liga a nova e desliga as antigas. Se a gravação falhar, apaga a conta nova e a senha antiga continua valendo.
+   perfil: quando o TI não está mudando o perfil, vale o que já está no servidor, e não o da lista de usuários. */
+async function fbTemp(u,s,perfil){const db=FB.db,b=emailDe(u).replace(DOM,'');
+  if(S.users.some(y=>y.id!==u.id&&!y.apagado&&emailDe(y)===emailDe(u)))throw {code:'app/em-uso'};
+  const velhos=await db.collection('perfis').where('usuario','==',u.id).get();let n=await acNum(b),cr,pf=perfil;velhos.forEach(d=>{pf=pf||d.data().perfil});
+  const app2=firebase.apps.find(a=>a.name==='cadastro')||firebase.initializeApp(FBC,'cadastro');
+  for(let i=0;;i++,n++){try{cr=await app2.auth().createUserWithEmailAndPassword(contaDe(b,n),s);break}catch(e){if(!/email-already-in-use/.test(e&&e.code||'')||i>=30)throw e}}
+  try{const l=db.batch();velhos.forEach(d=>l.delete(d.ref));l.set(db.collection('perfis').doc(cr.user.uid),{usuario:u.id,perfil:pf||u.perfil,ativo:!!u.ativo});if(n)l.set(acRef(b),{n});await l.commit()}
+  catch(e){await cr.user.delete().catch(()=>{});throw e}
+  await app2.auth().signOut().catch(()=>{})}
+const fbTempErro=e=>{console.warn('senha temporária',e);const c=e&&e.code||'';toast(/network|unavailable/.test(c)?'Sem internet. A senha antiga continua valendo.':/too-many/.test(c)?'Muitas senhas geradas agora. Espere alguns minutos.':'Não foi possível gerar a senha ('+(c||'erro')+'). A antiga continua valendo.')};
+function fbEsqueceu(id){const x=S.users.find(u=>u.id===id),s=tmp();SEN={id,f:'gera',k:S.tab};
+  fbTemp(x,s).then(()=>{if(!me())return;const y=S.users.find(u=>u.id===id)||x;y.troca=true;log('Gerou senha temporária para '+y.login+' (esqueceu a senha)');senPronta(y,s);save();render()},e=>{SEN={};fbTempErro(e);render()})}
+/* bloqueio, reativação e exclusão mexem só no "ativo"; o perfil só vai junto quando o TI salva a ficha */
+async function fbPerfil(u,comPerfil){const q=await FB.db.collection('perfis').where('usuario','==',u.id).get();const b=FB.db.batch();q.forEach(d=>b.update(d.ref,comPerfil?{perfil:u.perfil,ativo:!!u.ativo}:{ativo:!!u.ativo}));await b.commit()}
+const fbMostra=(u,s)=>{u.troca=true;save();S.sheet={senha:s,nome:u.nome,login:emailDe(u).replace(DOM,''),rep:u.perfil==='externo'&&!!u.rep};render()};
+function fbNovaSenha(u,s,novo){const id=u.id,at=()=>S.users.find(x=>x.id===id)||u;S.sheet=null;fbTemp(u,s,novo?u.perfil:'').then(()=>{if(!me())return;const y=at();if(!novo)log('Gerou senha provisória para '+y.login);fbMostra(y,s)},
+  e=>{const c=e&&e.code||'';if(!novo){fbTempErro(e);save();render();return}S.users=S.users.filter(x=>x.id!==id);save();render();
+    toast(/em-uso/.test(c)?'Já existe um acesso com esse usuário ou código.':'Não foi possível criar o acesso ('+c+'). Tente de novo.')})}
+/* mudou o perfil ou o código de representante e, com isso, o login: troca o acesso; se falhar, volta o cadastro ao que era */
+async function fbTrocaLogin(u,s,ant){const id=u.id,at=()=>S.users.find(x=>x.id===id)||u;S.sheet=null;
+  try{await fbTemp(u,s,u.perfil)}catch(e){const c=e&&e.code||'';Object.assign(at(),ant);if(me())log('O login de '+u.nome+' não mudou: a troca falhou');save();render();
+    toast((/em-uso/.test(c)?'Outro usuário já entra com esse login.':'Não foi possível trocar o login ('+c+').')+' O perfil e o código antigos continuam valendo.');return}
+  if(me())fbMostra(at(),s)}
 /* aba recarregada com a sessão ainda aberta: volta a carregar os dados */
-if(FB.ok)firebase.auth().onAuthStateChanged(async us=>{if(us&&S.me&&!FB.pronto){try{S.online=true;await fbCarrega();if(!S.users.some(x=>x.id===S.me&&x.ativo)){S.me=null;await firebase.auth().signOut();fbPara()}fbAplica()}catch(e){console.warn(e)}}
+if(FB.ok)firebase.auth().onAuthStateChanged(async us=>{if(us&&S.me&&!FB.pronto){try{S.online=true;await fbCarrega();if(!S.users.some(x=>x.id===S.me&&x.ativo)){S.me=null;await firebase.auth().signOut();fbPara()}fbAplica()}catch(e){if(e&&e.code==='permission-denied')fbCaiu(e);else console.warn(e)}}
   else if(!us&&S.me){S.me=null;S.tab=null;S.sub=null;render()}});
 
 /* ---------- aviso de versão nova ----------
    Uma aba aberta continua com a versão em que foi carregada. Compara a data do arquivo desta aba com a do que está
-   no ar (a cada 5 min e ao voltar para a aba) e mostra uma faixa no topo. Só recarrega quando a pessoa toca. */
+   no ar (a cada 5 min e ao voltar para a aba) e mostra uma faixa no topo. Só recarrega quando a pessoa toca.
+   Margem de 1 min: os servidores do GitHub dão a data da mesma versão com alguns segundos de diferença. */
 const NV_URL=location.pathname,NV_T=Date.parse(document.lastModified);let nvOn=false,nvUlt=0;
 async function nvVe(){if(nvOn||document.hidden||navigator.onLine===false||now()-nvUlt<30000)return;nvUlt=now();
-  try{const r=await fetch(NV_URL,{method:'HEAD',cache:'no-store'});const t=Date.parse(r.headers.get('last-modified')||'');if(r.ok&&t>NV_T+1000)nvMostra()}catch(e){}}
+  try{const r=await fetch(NV_URL,{method:'HEAD',cache:'no-store'});const t=Date.parse(r.headers.get('last-modified')||'');if(r.ok&&t>NV_T+60000)nvMostra()}catch(e){}}
 function nvMostra(){if(nvOn)return;nvOn=true;const b=document.createElement('button');b.id='nvv';b.type='button';b.innerHTML='<b>Saiu uma versão nova</b><span>Toque para atualizar</span>';
   b.addEventListener('click',()=>nvVai(b));const a=document.createElement('div');a.setAttribute('role','status');a.append(b);document.body.prepend(a);document.body.classList.add('faixa-versao')}
 /* guarda o que está digitado e espera o servidor receber o que falta antes de recarregar */
