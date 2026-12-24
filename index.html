@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="script-src 'sha256-LMx5TPGb8S/zeDpgXj8EviJwmDk/bEhlijTG86qUjIo=' https://www.gstatic.com/firebasejs/ https://www.gstatic.com/recaptcha/ https://www.google.com/recaptcha/ https://cdnjs.cloudflare.com/ajax/libs/xlsx/; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'sha256-bsjoQFXrqBOkD7nOV61sgx3oOUfeQeGfyLALRZou5rQ=' https://www.gstatic.com/firebasejs/ https://www.gstatic.com/recaptcha/ https://www.google.com/recaptcha/ https://cdnjs.cloudflare.com/ajax/libs/xlsx/; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">
 <title>Externos Roni Chaves</title><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><meta name="robots" content="noindex,nofollow">
@@ -146,6 +146,7 @@ input:disabled{background:var(--b3);color:var(--mut)}
 .rc{align-items:stretch}.rci{align-self:center;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-size:34px;font-weight:900;background:#16a34a;color:#fff}.rci.off{background:#f2b705;color:#1d1d1b}.tok{background:#16a34a;color:#fff}
 .salvo{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:#7bd88f}.salvo.pend{color:#f2b705}
 .apv{display:flex;flex-direction:column}.apv>div{display:flex;flex-direction:column;gap:4px;padding:10px 0;border-top:1px solid var(--b3)}.apv b{font-size:15px;min-width:0;overflow-wrap:anywhere}.apv .tag{flex:none}.apo{font-size:14px;line-height:1.45;color:var(--fg);overflow-wrap:anywhere;white-space:pre-line}.apl{align-self:flex-start;min-height:44px;padding:0;border:0;background:none;color:var(--fg);font:inherit;font-size:14px;font-weight:700;text-decoration:underline;text-align:left;cursor:pointer}
+.impc{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.impc label{display:flex;flex-direction:column;gap:4px;font-size:13px;min-width:0}.impc select{min-height:42px;font-size:14px;padding:0 10px;text-overflow:ellipsis}.big.arq{display:flex;align-items:center;justify-content:center;cursor:pointer;text-align:center}.arq:focus-within{outline:2px solid var(--az);outline-offset:2px}
 .barsalva{position:sticky;bottom:-24px;margin:0 -16px -24px;padding:12px 16px;background:var(--b1);border-top:1px solid var(--b3);display:flex;flex-direction:column;gap:8px;z-index:2}
 .toast{position:absolute;left:16px;right:16px;bottom:90px;background:#006bac;color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;font-weight:700;z-index:6;animation:up .25s ease}
 @keyframes up{from{transform:translateY(12px);opacity:0}}
@@ -494,9 +495,9 @@ S.sheet=null;S.retR=null;S.ct=null;S.form=null;
 for(const d of S.dev||[])if(!d.id)d.id=d.uid+'~'+d.modelo;
 for(const t of S.trips)for(const v of t.visitas)if(v.aud&&!v.aud.id)v.aud.id=audNovo();for(const n of S.notas)if(n.aud&&!n.aud.id)n.aud.id=audNovo();
 /* cada aba guarda o próprio login (sessionStorage); os dados continuam compartilhados no navegador */
-const voltaUi=ui=>{S.me=ui.me;S.tab=ui.tab;S.sub=ui.sub&&!['usuEd','cart','campEd','lancEd'].includes(ui.sub.k)?ui.sub:null;S.ras=ui.ras||null;if(S.sub&&S.sub.k==='visita'&&S.ras){S.res=S.ras.res;S.obs=S.ras.obs}};
+const voltaUi=ui=>{S.me=ui.me;S.tab=ui.tab;S.sub=ui.sub&&!['usuEd','cart','imp','campEd','lancEd'].includes(ui.sub.k)?ui.sub:null;S.ras=ui.ras||null;if(S.sub&&S.sub.k==='visita'&&S.ras){S.res=S.ras.res;S.obs=S.ras.obs}};
 let UI0=null;try{UI0=JSON.parse(sessionStorage.getItem('vx-ui')||'null')}catch(e){}S.me=null;S.tab=null;S.sub=null;
-const DADOS=['agenda','agEnv','audit','camp','cli','compras','dev','fil','gpsMin','lanc','notas','pAud','plano','ret','rotas','trips','users','v'];
+const DADOS=['agenda','agEnv','audit','camp','cli','compras','cp','cpRef','dev','fil','gpsMin','lanc','notas','pAud','plano','ret','rotas','trips','users','v'];
 window.addEventListener('storage',e=>{if(window.__fbp)return;if(e.key!=='viagens-externos-v3'||!e.newValue)return;let n;try{n=JSON.parse(e.newValue)}catch(x){return}if(!n||n.v!==S.v)return;
   for(const k of DADOS){if(k in n)S[k]=n[k];else delete S[k]}if(S.me&&!S.users.some(x=>x.id===S.me)){S.me=null;S.tab=null;S.sub=null}
   const a=document.activeElement;if(S.sheet||a&&/INPUT|TEXTAREA/.test(a.tagName))return;try{keepTxt();keep()}catch(x){}render()});
@@ -548,7 +549,7 @@ const agOb=k=>{const o=(S.agObR||{})[k]||agObSv(k),n={};for(const id of agSel(k)
 const agMud=k=>!!(S.agRasc&&S.agRasc[k])||JSON.stringify(agOb(k))!==JSON.stringify(agObSv(k));
 const agObDe=(uid,d,cid)=>{const x=agObSv(uid+'|'+d)[cid];return x?'<span class="s ago">Observação do gestor: '+esc(String(x))+'</span>':''};
 const uname=id=>(S.users.find(u=>u.id===id)||{}).nome||'Sem responsável';
-const cname=id=>{const c=S.cli.find(c=>c.id===id)||{};return c.fant||c.nome||'Cliente removido'};
+const cname=id=>{const c=S.cli.find(c=>c.id===id)||{};return c.fant||c.nome||(window.__fbp&&S.me&&me().perfil!=='ti'?'Cliente fora da sua carteira':'Cliente removido')};
 const ativa=uid=>S.trips.find(t=>t.uid===uid&&!t.fim);
 /* no site, o app abre com os últimos 2 meses (window.__desde) e busca o resto quando a tela precisa ou a pessoa pede.
    O externo recebe sempre todas as viagens dele. No protótipo tudo já está aqui */
@@ -673,13 +674,36 @@ const meusCli=u=>{const l=S.cli.filter(c=>u.filiais.includes(c.fil));if(u.perfil
 /* as notas só viram objetos quando a ficha do cliente abre; data = dias desde 01/12/2025 */
 const PFC={};const pfDe=cid=>/^p\d+$/.test(cid)?PFR.c[+cid.slice(1)]:null;const diaPF=d=>new Date(2025,11,1+d,10).getTime();
 const comprasDe=cid=>{const l=S.compras.filter(c=>c.cid===cid);const p=pfDe(cid);return p?l.concat(PFC[cid]??=p.nfs.map(([nf,d,its])=>({cid,t:diaPF(d),nf,itens:its.map(([k,q,v])=>({cod:PFR.d[k][0],desc:PFR.d[k][1],qtd:q,vu:v/q}))}))):l};
-const ultCompra=cid=>{const p=pfDe(cid);return p?(p.nfs.length?diaPF(Math.max(...p.nfs.map(n=>n[1]))):0):Math.max(0,...comprasDe(cid).map(c=>c.t))};
+const ultCompra=cid=>{const k=cpDe(cid);if(k){for(let i=k.d.length-1;i>=0;i--)if(k.d[i][1]>0)return diaPF(k.d[i][0]);return 0}const p=pfDe(cid);return p?(p.nfs.length?diaPF(Math.max(...p.nfs.map(n=>n[1]))):0):Math.max(0,...comprasDe(cid).map(c=>c.t))};
 /* informações do cliente: potencial, limite de crédito, última compra, itens que mais compra e garantia/devolução (valor negativo) */
-const devEntre=(cid,a,b)=>{const p=pfDe(cid);return p&&p.dev?p.dev.reduce((s,[d,v])=>{const t=diaPF(d);return t>=a&&t<b?s+v:s},0):S.compras.filter(x=>x.cid===cid&&x.t>=a&&x.t<b).reduce((s,x)=>s+x.itens.reduce((q,i)=>q+Math.min(0,i.qtd*i.vu),0),0)};
-const fatEntre=(cid,a,b)=>{const p=pfDe(cid);return p?p.nfs.reduce((s,[,d,its])=>{const t=diaPF(d);return t>=a&&t<b?s+its.reduce((q,i)=>q+i[2],0):s},0):S.compras.filter(x=>x.cid===cid&&x.t>=a&&x.t<b).reduce((s,x)=>s+x.itens.reduce((q,i)=>q+Math.max(0,i.qtd*i.vu),0),0)};
-const itensTop=(cid,n)=>{const ag={};for(const x of comprasDe(cid))if(x.t>=now()-365*864e5)for(const i of x.itens){const a=ag[i.cod]||(ag[i.cod]={cod:i.cod,desc:i.desc,qtd:0,tot:0});a.qtd+=i.qtd;a.tot+=i.qtd*i.vu}return Object.values(ag).filter(a=>a.tot>0).sort((a,b)=>b.tot-a.tot).slice(0,n)};
+const devEntre=(cid,a,b)=>{const k=cpDe(cid);if(k)return cpSoma(k,2,a,b);const p=pfDe(cid);return p&&p.dev?p.dev.reduce((s,[d,v])=>{const t=diaPF(d);return t>=a&&t<b?s+v:s},0):S.compras.filter(x=>x.cid===cid&&x.t>=a&&x.t<b).reduce((s,x)=>s+x.itens.reduce((q,i)=>q+Math.min(0,i.qtd*i.vu),0),0)};
+const fatEntre=(cid,a,b)=>{const k=cpDe(cid);if(k)return cpSoma(k,1,a,b);const p=pfDe(cid);return p?p.nfs.reduce((s,[,d,its])=>{const t=diaPF(d);return t>=a&&t<b?s+its.reduce((q,i)=>q+i[2],0):s},0):S.compras.filter(x=>x.cid===cid&&x.t>=a&&x.t<b).reduce((s,x)=>s+x.itens.reduce((q,i)=>q+Math.max(0,i.qtd*i.vu),0),0)};
+const itensTop=(cid,n)=>{const k=cpDe(cid);if(k)return k.it.slice(0,n).map(([cod,desc,qtd,tot])=>({cod,desc,qtd,tot}));const ag={};for(const x of comprasDe(cid))if(x.t>=now()-365*864e5)for(const i of x.itens){const a=ag[i.cod]||(ag[i.cod]={cod:i.cod,desc:i.desc,qtd:0,tot:0});a.qtd+=i.qtd;a.tot+=i.qtd*i.vu}return Object.values(ag).filter(a=>a.tot>0).sort((a,b)=>b.tot-a.tot).slice(0,n)};
 function cliInfo(c){const uc=ultCompra(c.id),dv=devEntre(c.id,now()-365*864e5,now()+864e5);
   return {pot:c.pot?brl(c.pot)+' por mês':'não informado',td:tend(c),lim:c.lim==null||c.lim===''?'não informado':brl(c.lim),ult:uc?new Date(uc).toLocaleDateString('pt-BR'):'nenhuma nas notas do BI',dev:dv<0?brl(dv):'nenhuma',neg:dv<0}}
+/* ---------- compras importadas pelo TI ----------
+   S.cp = {cliente:{d:[[dia,faturado,devolvido]],it:[[código,descrição,quantidade,valor]]}}, já somado (dia = dias desde 01/12/2025).
+   S.cpRef = {ate,em,meses:{'2026-12':{ini,ate,em}}}: quais meses já entraram e até que dia */
+const cpDe=cid=>S.cp&&S.cp[cid];
+const cpSoma=(k,n,a,b)=>k.d.reduce((s,x)=>{const t=diaPF(x[0]);return t>=a&&t<b?s+x[n]:s},0);
+const cpMudou=()=>{for(const k in F12)delete F12[k];TDC.k=''};
+const mesMais=(k,n)=>mesK(new Date(+k.slice(0,4),+k.slice(5)-1+n,1));
+/* mês inteiro: começou até o dia 6 e foi até os últimos dias (o mês mais recente pode estar no meio) */
+const cpMesOk=k=>{const R=S.cpRef,m=R&&R.meses[k];return !!m&&new Date(m.ini).getDate()<=6&&(k===mesK(R.ate)||new Date(+k.slice(0,4),+k.slice(5),1)-m.ate<=5*864e5)};
+/* cliente que entrou depois de um mês importado não tem as compras daquele mês */
+const cpCobre=(c,a,b)=>{for(let k=mesK(a);k<=mesK(b);k=mesMais(k,1))if(!cpMesOk(k)||S.cpRef.meses[k].em<(c.cri||0))return false;return true};
+const cent=n=>Math.round(n*100)/100;
+/* junta os meses {mês:{cliente:{d:{dia:[faturado,devolvido]},it:{código:[descrição,quantidade,valor]}}}} no resumo de cada cliente */
+function cpMonta(H){const o={},ks=Object.keys(H).sort(),i12=ks.length?mesMais(ks[ks.length-1],-11):'';
+  for(const k of ks)for(const cid in H[k]){const x=H[k][cid],c=o[cid]||(o[cid]={d:[],m:Object.create(null)}),n0=Math.round((Date.UTC(+k.slice(0,4),+k.slice(5)-1,1)-Date.UTC(2025,11,1))/864e5)-1;
+    for(const n in x.d)c.d.push([n0+Number(n),cent(x.d[n][0]),cent(x.d[n][1])]);
+    if(k>=i12)for(const i in x.it){const [ds,q,v]=x.it[i],a=c.m[i]||(c.m[i]=[i,'',0,0]);a[2]+=q;a[3]+=v;if(ds)a[1]=ds}}
+  for(const cid in o){const c=o[cid];c.d.sort((a,b)=>a[0]-b[0]);c.it=Object.values(c.m).filter(a=>a[3]>0).sort((a,b)=>b[3]-a[3]).slice(0,15).map(a=>[a[0],a[1],cent(a[2]),cent(a[3])]);delete c.m}return o}
+/* documento de cada cliente no servidor: um por externo e filial (os sem externo, em 8 partes), para cada um só ler o que é dele */
+const cliG=c=>{const f=nrm(c.fil||'sem filial').replace(/[^a-z0-9]+/g,'-');return c.uid?c.uid+'~'+f:'livre~'+f+'~'+cliH(c.id)};
+const cliH=(id,n=8)=>[...String(id)].reduce((h,x)=>(h*31+x.charCodeAt(0))%9973,7)%n;
+const cpG=c=>c.uid?cliG(c)+'~'+cliH(c.id,4):cliG(c);
+const cartNao=()=>{const m=window.__cartPode?window.__cartPode():'';if(m)toast(m);return !!m};
 /* capa do cliente: iniciais sobre degradê de uma das cores da marca */
 const SOBRA=/^(LTDA|EIRELI|ME|SA|S\.A\.?|DE|DA|DO|DOS|E|CIA|COMERCIO|COMÉRCIO|&)$/i;
 const ini=n=>{const p=String(n).replace(/[^\p{L}\d& ]/gu,' ').split(/\s+/).filter(w=>w&&!SOBRA.test(w));return ((p[0]||'?')[0]+((p[1]||'')[0]||(p[0]||'')[1]||'')).toUpperCase()};
@@ -687,7 +711,7 @@ const CORES=['#006bac','#002479','#5b5b5b'];
 const corDe=c=>CORES[[...String(c.cod)].reduce((s,ch)=>s+ch.charCodeAt(0),0)%CORES.length];
 const capa=(c,cls)=>`<span class="th${cls?' '+cls:''}" style="--c:${corDe(c)}" aria-hidden="true">${esc(ini(c.fant))}</span>`;
 const F12={};
-const fat12=cid=>{if(cid in F12)return F12[cid];const lim=now()-365*864e5;const p=pfDe(cid);
+const fat12=cid=>{if(cid in F12)return F12[cid];const lim=now()-365*864e5;if(cpDe(cid))return F12[cid]=cpSoma(cpDe(cid),1,lim,now()+864e5);const p=pfDe(cid);
   return F12[cid]=p?p.nfs.reduce((s,[,d,its])=>diaPF(d)>=lim?s+its.reduce((a,i)=>a+i[2],0):s,0):comprasDe(cid).filter(x=>x.t>=lim).reduce((s,x)=>s+x.itens.reduce((a,i)=>a+i.qtd*i.vu,0),0)};
 /* ---------- potencial atingido e tendência ----------
    % = compra dos últimos 30 dias ÷ potencial mensal. Cor = esses 30 dias contra a média mensal dos 6 meses anteriores:
@@ -696,7 +720,8 @@ const TDM=.1,PFREF=PFR.c.reduce((m,p)=>p.nfs.reduce((q,n)=>Math.max(q,n[1]),m),-
 let TDC={k:'',m:new Map()};
 function tend(c){const k=S.compras.length+'|'+S.cli.length+'|'+dKey(now());if(TDC.k!==k)TDC={k,m:new Map(),r:S.compras.reduce((m,x)=>x.t<=now()?Math.max(m,x.t):m,0)};
   const kc=c.id+'|'+(c.pot||0);if(TDC.m.has(kc))return TDC.m.get(kc);
-  const f=(pfDe(c.id)?diaPF(PFREF):TDC.r)+1,D=864e5,cur=fatEntre(c.id,f-30*D,f),med=fatEntre(c.id,f-210*D,f-30*D)/6;let o=null;
+  const D=864e5,cp=S.cpRef&&cpDe(c.id),f=(cp?S.cpRef.ate:pfDe(c.id)?diaPF(PFREF):TDC.r)+1;if(cp&&!cpCobre(c,f-210*D,f)){TDC.m.set(kc,null);return null}/* faltam meses: a comparação sairia errada */
+  const cur=fatEntre(c.id,f-30*D,f),med=fatEntre(c.id,f-210*D,f-30*D)/6;let o=null;
   if(f>1&&(cur>0||med>0)){const v=med>0?cur/med-1:1,d=v>TDM?1:v<-TDM?-1:0;
     o={d,cur,med,pct:c.pot>0?Math.round(cur/c.pot*100):null,tx:d>0?'Cresceu'+(med>0?' '+fmt(Math.round(v*100))+'%':''):d<0?'Caiu '+fmt(Math.round(-v*100))+'%':'Manteve'}}
   TDC.m.set(kc,o);return o}
@@ -1098,6 +1123,172 @@ function vCart(){const x=S.users.find(y=>y.id===S.sub.id);if(!x)return '';const 
   <input id="ctq" placeholder="Buscar cliente, cidade ou código" value="${esc(S.ctq||'')}"><div class="chips">${[['todos','Todos'],['livres','Sem responsável'],['dele','Desta carteira']].map(([k,t])=>chp((S.ctf||'todos')===k,'ctF',k,t)).join('')}</div>
   <button class="big out sm" data-a="ctTodos">Marcar os sem responsável desta lista</button><div id="ctl">${ctLista(x)}</div>
   <div class="barsalva">${mud?`<span class="salvo pend">Alterações não salvas · ${pl(mud,'cliente','clientes')}</span><div class="two"><button class="big out sm" data-a="ctDesf">Desfazer</button><button class="big sm" data-a="ctSalvar">Salvar carteira</button></div>`:'<span class="salvo">✓ Carteira salva</span>'}</div>`}
+/* ---------- importar carteira e compras (só o TI) ----------
+   IMP fica fora de S: nada vai para o servidor antes de o TI conferir e confirmar. Só são lidas as colunas que o app usa.
+   Leitor próprio de .xlsx, .csv e do relatório do FOCCO (.xls que é uma página): a biblioteca usada para exportar tem falha
+   conhecida ao abrir planilha de terceiros */
+let IMP=null,impTk=0;
+const CPM={};/* só no protótipo: meses importados nesta aba. No site eles ficam no servidor (__cpMes) */
+const impEr=m=>Object.assign(new Error(m),{pt:m});
+const impTexto=b=>{try{return new TextDecoder('utf-8',{fatal:true}).decode(b)}catch(e){return new TextDecoder('windows-1252').decode(b)}};
+const impXml=s=>s.replace(/&(?:#x([\da-f]+)|#(\d+)|(\w+));/gi,(m,h,d,n)=>{const c=h?parseInt(h,16):d?+d:0;return h||d?(c>0&&c<0x110000?String.fromCodePoint(c):''):({amp:'&',lt:'<',gt:'>',quot:'"',apos:"'"})[n]||m});
+function impCsv(t){const c=t.slice(0,4000).split(/\r?\n/).slice(0,5).join('\n'),s=[';','\t',','].map(x=>[x,c.split(x).length]).sort((a,b)=>b[1]-a[1])[0][0],R=[],n=t.length;let r=[],i=0;
+  while(i<n){let v='';if(t[i]==='"'){i++;for(;;){const j=t.indexOf('"',i);if(j<0){v+=t.slice(i);i=n;break}v+=t.slice(i,j);if(t[j+1]==='"'){v+='"';i=j+2}else{i=j+1;break}}while(i<n&&t[i]!==s&&t[i]!=='\n'&&t[i]!=='\r')i++}
+    else{let j=i;while(j<n&&t[j]!==s&&t[j]!=='\n'&&t[j]!=='\r')j++;v=t.slice(i,j);i=j}
+    r.push(v.trim());if(t[i]===s){i++;if(i<n)continue;r.push('')}if(t[i]==='\r')i++;if(t[i]==='\n')i++;if(r.length>1||r[0])R.push(r);r=[]}return R}
+function impZip(b){const v=new DataView(b.buffer,b.byteOffset,b.length),m=new Map();let e=b.length-22;while(e>=0&&v.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw impEr('O arquivo está incompleto ou danificado.');
+  for(let n=v.getUint16(e+10,true),p=v.getUint32(e+16,true);n--;){const a=v.getUint16(p+28,true);m.set(new TextDecoder().decode(b.subarray(p+46,p+46+a)),{f:v.getUint16(p+10,true),c:v.getUint32(p+20,true),d:v.getUint32(p+24,true),o:v.getUint32(p+42,true)});p+=46+a+v.getUint16(p+30,true)+v.getUint16(p+32,true)}
+  return async nm=>{const x=m.get(nm);if(!x)return '';if(x.d>4e8)throw impEr('A planilha é grande demais para abrir aqui. Salve como .csv e tente de novo.');const h=x.o+30+v.getUint16(x.o+26,true)+v.getUint16(x.o+28,true),d=b.subarray(h,h+x.c);
+    if(!x.f)return new TextDecoder().decode(d);if(!window.DecompressionStream)throw impEr('Este navegador não abre .xlsx. Atualize o navegador ou salve a planilha como .csv.');return new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()}}
+const impTs=x=>impXml([...x.replace(/<(?:\w+:)?rPh[\s\S]*?<\/(?:\w+:)?rPh>/g,'').matchAll(/<(?:\w+:)?t(?:\s[^>]*)?>([^<]*)</g)].map(m=>m[1]).join(''));
+async function impXlsx(b){const le=impZip(b),at=(s,n)=>impXml((new RegExp('(?:^|\\s)'+n+'="([^"]*)"').exec(s)||[])[1]||''),wb=await le('xl/workbook.xml');if(!wb)throw impEr('Este arquivo não é uma planilha do Excel.');
+  const rel=new Map([...(await le('xl/_rels/workbook.xml.rels')).matchAll(/<(?:\w+:)?Relationship\s([^>]*)>/g)].map(m=>[at(m[1],'Id'),at(m[1],'Target')])),ss=[...(await le('xl/sharedStrings.xml')).matchAll(/<(?:\w+:)?si(?:\s[^>]*)?>([\s\S]*?)<\/(?:\w+:)?si>/g)].map(m=>impTs(m[1])),out=[];
+  for(const m of wb.matchAll(/<(?:\w+:)?sheet\s([^>]*)>/g)){const g=(rel.get(at(m[1],'\\w+:id'))||'').replace(/^\//,''),x=await le(g.startsWith('xl/')?g:'xl/'+g);if(!x)continue;const L=[];
+    for(const rw of x.matchAll(/<(?:\w+:)?row(?:\s[^>]*)?>([\s\S]*?)<\/(?:\w+:)?row>/g)){const r=[];let n=0;
+      for(const c of rw[1].matchAll(/<(?:\w+:)?c(\s[^>]*?)?(?:\/>|>([\s\S]*?)<\/(?:\w+:)?c>)/g)){const a=c[1]||'',q=/\sr="([A-Z]{1,3})\d/.exec(a),tp=(/\st="(\w+)"/.exec(a)||[])[1];if(q)n=[...q[1]].reduce((s,h)=>s*26+h.charCodeAt(0)-64,0)-1;
+        const d=c[2]||'',v=(/<(?:\w+:)?v(?:\s[^>]*)?>([^<]*)</.exec(d)||[])[1];while(r.length<n)r.push('');r[n++]=tp==='s'?ss[+v]||'':tp==='inlineStr'?impTs(d).trim():v===undefined?'':tp==='str'||tp==='e'||tp==='d'?impXml(v).trim():Number(v)}
+      if(r.some(v=>v!==''))L.push(r)}
+    out.push({nome:at(m[1],'name'),l:L})}
+  return out}
+async function impLe(f){if(f.size>8e7)throw impEr('Arquivo grande demais (máximo 80 MB).');const b=new Uint8Array(await f.arrayBuffer());if(b[0]===0x50&&b[1]===0x4b)return impXlsx(b);
+  if(b[0]===0xd0&&b[1]===0xcf)throw impEr('Este .xls é do Excel antigo. Abra no Excel, salve como .xlsx e tente de novo.');const t=impTexto(b).replace(/^\ufeff/,'');
+  if(/^\s*</.test(t))return [{nome:'Relatório',l:[...new DOMParser().parseFromString(t,'text/html').querySelectorAll('tr')].map(r=>[...r.cells].map(c=>c.textContent.replace(/\s+/g,' ').trim())).filter(r=>r.some(Boolean))}];return [{nome:'Planilha',l:impCsv(t)}]}
+/* colunas: o app reconhece pelo título; na carteira o TI pode trocar. A primeira expressão que achar uma coluna vale */
+const IMPC={cart:{cod:['Código do cliente',/^(cod|codigo)( d[eo])?( cliente| cli)?$|^cliente cod(igo)?$/],nome:['Nome do cliente',/^(desc(ricao)? cliente|razao( social)?|nome( d[eo])?( cliente)?|clientes?)$/],fant:['Nome fantasia',/fantasia/],cidade:['Cidade',/^(cidade|municipio)/],fil:['Filial',/^(nome )?(filial|loja|unidade)$/,/^(desc(ricao)? )?emp(resa)?$/],
+    extc:['Código do externo',/^cod(igo)? (d[eo] )?externo( novo)?$/,/^cod(igo)? (d[eo] )?(rep\w*|vendedor)( novo)?$/],extn:['Nome do externo',/^(nome |desc(ricao)? )?(d[eo] )?(vendedor )?externo( novo)?$/,/^(nome |desc(ricao)? )?(d[eo] )?rep\w*$/],pot:['Potencial',/novo.*potencial|potencial.*novo/,/^potencial(?!.*(antigo|atual|%))/,/^potencial/],lim:['Limite de crédito',/^limite/],ativo:['Ativo',/^(emp cli )?ativo$/]},
+  comp:{cod:['Código do cliente',/^(cod|codigo)( d[eo])?( cliente| cli)?$/],emi:['Emissão',/^(data (d[ae] )?)?emissao$/,/^data$/],val:['Receita',/^(vlr |valor )?(d[ae] )?receita$/],ic:['Código do item',/^cod(igo)? (d[eo] )?item$/],id:['Item',/^(desc(ricao)? (d[eo] )?)?item$/],qt:['Quantidade',/^(qtde?|quantidade)$/]}};
+const impT=s=>nrm(s).replace(/[^a-z0-9%]+/g,' ').trim();
+/* acha a linha de títulos (nas 20 primeiras de cada aba) com mais colunas conhecidas */
+function impTit(abas,k){let o=null;for(const a of abas)for(let i=0;i<Math.min(20,a.l.length);i++){const h=a.l[i].map(impT),c={};let n=0;
+    for(const x in IMPC[k]){c[x]=-1;for(const re of IMPC[k][x].slice(1)){const j=h.findIndex((y,q)=>re.test(y)&&!Object.keys(c).some(z=>z!==x&&c[z]===q));if(j>=0){c[x]=j;n++;break}}}
+    if(c.cod>=0&&(!o||n>o.n))o={n,c,aba:a.nome,h:a.l[i].map(String),l:a.l.slice(i+1)}}return o}
+const codN=v=>String(v===undefined||v===null?'':v).trim().replace(/[.,]0+$/,'').replace(/^0+(?=.)/,'');
+/* número escrito como texto: a coluna inteira diz se o ponto é de milhar (2.000) ou decimal (86.9) */
+function numCol(L,j){const T=[];for(const r of L)if(typeof r[j]==='string'&&r[j])T.push(r[j].replace(/[^\d.,-]/g,''));const vg=T.some(x=>/,\d{1,2}$/.test(x)),pt=T.filter(x=>x.includes('.')),mil=vg||pt.length>0&&pt.every(x=>/^-?\d{1,3}(\.\d{3})+$/.test(x));
+  return v=>{if(typeof v==='number')return v;const x=String(v===undefined?'':v).replace(/[^\d.,-]/g,'');if(!/\d/.test(x))return null;const n=Number(mil?x.replace(/\./g,'').replace(',','.'):x.replace(/,/g,''));return isFinite(n)?n:null}}
+const dataN=v=>{let d=null,m;if(typeof v==='number'&&v>4e4&&v<7e4)d=new Date(1899,11,30+Math.floor(v),10);else if(m=/^(\d{4})-(\d\d)-(\d\d)/.exec(v))d=new Date(+m[1],m[2]-1,+m[3],10);else if(m=/^(\d\d?)\/(\d\d?)\/(\d{4})/.exec(v))d=new Date(+m[3],m[2]-1,+m[1],10);return d&&d.getFullYear()>=2020&&d.getTime()<now()+2*864e5?d:null};
+const filAcha=v=>{const n=nrm(v||'').trim();if(!n)return '';const l=[...new Set(S.fil.concat(FIL0))];return l.find(f=>nrm(f)===n)||l.find(f=>n.includes(nrm(f)))||(/\bmatriz\b/.test(n)&&FIL0.includes('Caxias do Sul')?'Caxias do Sul':'')};
+let CIDN=null;const cidCerta=v=>{const s=String(v||'').trim();if(!CIDN){CIDN={};for(const k in MAPA.c){const n=k.split('|')[0];CIDN[nrm(n)]=n}}return CIDN[nrm(s)]||s};
+const impVendas=(ab,t)=>{const v=impTit(ab.filter(a=>a.nome!==t.aba),'comp');return v&&v.c.emi>=0&&v.c.val>=0&&v.l.length?v:null};
+const impCods=()=>new Map(S.cli.map(c=>[codN(c.cod),c.id]));
+/* a carteira foi gravada (ou não mudou): segue para conferir as vendas da mesma planilha */
+function impSegue(v,arq){const I={k:'comp',arqs:[],M:{},R:{},av:[]};impSoma(v,impCods(),I,arq);IMP=Object.keys(I.R).length?I:{k:'comp',erro:'A aba de vendas não tem nenhuma nota com data.'}}
+async function impAbreArq(k,fs){const tk=++impTk;IMP={k,lendo:fs.map(f=>f.name).join(', ')};render();await new Promise(r=>setTimeout(r,60));
+  try{if(k==='cart'){const ab=await impLe(fs[0]),t=impTit(ab,k),v=t&&impVendas(ab,t);if(!t)throw impEr('Não achei a coluna com o código do cliente. Confira se a primeira linha da planilha tem os títulos.');if(tk!==impTk)return;IMP={k,arq:fs[0].name,t,c:t.c,so:true,fil:'',tira:false,v}}
+    else{const cods=impCods(),I={k,arqs:[],M:{},R:{},av:[]};
+      for(const f of fs){const t=impTit(await impLe(f),k);if(tk!==impTk)return;if(!t||t.c.emi<0||t.c.val<0)throw impEr(f.name+': não achei as colunas de código do cliente, emissão e receita. Use o "Relatório de Vendas Detalhado NF".');impSoma(t,cods,I,f.name)}
+      if(!Object.keys(I.R).length)throw impEr('Nenhuma nota com data foi encontrada.');IMP=I}}
+  catch(e){if(tk!==impTk)return;console.warn('importar',e);IMP={k,erro:e&&e.pt||'Não consegui ler este arquivo. Salve como .xlsx ou .csv e tente de novo.'}}if(me())render()}
+/* soma as notas por mês, cliente, dia e item. O mesmo mês em dois arquivos: vale só o que vai até mais tarde */
+function impSoma(t,cods,I,arq){const c=t.c,nv=numCol(t.l,c.val),nq=numCol(t.l,c.qt),M={},R={};
+  for(const r of t.l){const cod=codN(r[c.cod]),d=dataN(r[c.emi]);if(!cod||!d)continue;const k=mesK(d),T=d.getTime(),x=R[k]||(R[k]={ini:T,ate:T,n:0,nc:0,arq});x.ini=Math.min(x.ini,T);x.ate=Math.max(x.ate,T);x.n++;const id=cods.get(cod);if(!id)continue;x.nc++;
+    const v=nv(r[c.val])||0,q=c.qt<0?0:nq(r[c.qt])||0,m=M[k]||(M[k]={}),o=m[id]||(m[id]={d:{},it:Object.create(null)}),n=d.getDate(),y=o.d[n]||(o.d[n]=[0,0]);y[v<0?1:0]+=v;
+    const ic=c.ic<0?'':String(r[c.ic]===undefined?'':r[c.ic]).trim().slice(0,30);if(ic){const z=o.it[ic]||(o.it[ic]=[String(c.id<0?'':r[c.id]||'').slice(0,70),0,0]);z[1]+=q;z[2]+=v}}
+  I.arqs.push(arq);for(const k in R){const a=I.R[k];if(a){I.av.push(mesNm(k)+' está em mais de um arquivo: usei só o que vai até mais tarde.');if(a.ate>R[k].ate||a.ate===R[k].ate&&a.n>=R[k].n)continue}I.R[k]=R[k];I.M[k]=M[k]||{}}}
+const mesNm=k=>k.slice(5)+'/'+k.slice(0,4);
+/* compara a planilha com o que está no app. Campo vazio na planilha nunca apaga o que já existe */
+function impCalc(){if(IMP.res)return IMP.res;const {t,c}=IMP,V=(r,f)=>c[f]<0||r[c[f]]===undefined?'':typeof r[c[f]]==='string'?r[c[f]].trim():r[c[f]],ex=S.users.filter(x=>x.perfil==='externo'&&x.ativo&&!x.apagado),pc=new Map(ex.filter(x=>x.rep).map(x=>[codN(x.rep).toLowerCase(),x])),pn=new Map(ex.map(x=>[impT(x.nome),x])),nP=numCol(t.l,c.pot),nL=numCol(t.l,c.lim),m=new Map(),R={nov:[],mud:[],ig:0,semCod:0,inat:0,dois:0,semFil:0,semNome:0,fora:0,nx:new Map(),por:new Map(),fd:0};
+  for(const r of t.l){const cod=codN(V(r,'cod'));if(!/^\w{1,20}$/.test(cod)||!/\d/.test(cod)){R.semCod++;continue}if(c.ativo>=0&&/^(0|n|nao|inativo)$/.test(impT(V(r,'ativo')))){R.inat++;continue}
+    const o=m.get(cod)||{cod};m.set(cod,o);for(const f of ['nome','fant','cidade','fil'])if(V(r,f)!=='')o[f]=String(V(r,f)).slice(0,120);const p=nP(V(r,'pot')),l=nL(V(r,'lim'));if(c.pot>=0&&p!==null)o.pot=cent(p);if(c.lim>=0&&l!==null)o.lim=cent(l);
+    const ec=codN(V(r,'extc')).toLowerCase(),en=String(V(r,'extn')),x=pc.get(ec)||pn.get(impT(en))||pn.get(impT(en.split(/\s+-\s+/)[0]));if(x){if(o.x&&o.x!==x)R.dois++;else o.x=x}else if(ec||en)o.nx=[ec,en].filter(Boolean).join(' · ')}
+  const por=new Map(S.cli.map(e=>[codN(e.cod),e]));
+  for(const o of m.values()){const e=por.get(o.cod),uid=o.x?o.x.id:e&&e.uid;if(!uid&&!e&&IMP.so){R.fora++;if(o.nx)R.nx.set(o.nx,(R.nx.get(o.nx)||0)+1);continue}if(!e&&!o.nome&&!o.fant){R.semNome++;continue}
+    const fil=filAcha(o.fil)||e&&e.fil||o.x&&o.x.filiais[0]||IMP.fil;if(!fil){R.semFil++;continue}const n={fil};if(o.nome)n.nome=o.nome;if(o.fant||!e)n.fant=o.fant||o.nome;if(o.cidade)n.cidade=cidCerta(o.cidade);if(o.pot!==undefined)n.pot=o.pot;if(o.lim!==undefined)n.lim=o.lim;if(uid)n.uid=uid;
+    const y=uid&&S.users.find(z=>z.id===uid);if(y&&!y.filiais.includes(fil))R.fd++;if(uid)R.por.set(uid,(R.por.get(uid)||0)+1);
+    if(!e)R.nov.push({id:'k'+o.cod,real:true,cod:o.cod,nome:o.nome||o.fant,cidade:'',cnpj:'',end:'',tel:'',comprador:'',iqc:'',seg:'',vend:'',ext:'',inat:0,...n});else{const d=Object.keys(n).filter(f=>JSON.stringify(n[f])!==JSON.stringify(e[f]));if(d.length)R.mud.push({e,n,d});else R.ig++}}
+  R.falta=S.cli.filter(e=>!m.has(codN(e.cod)));return IMP.res=R}
+/* carteira inteira de uma pessoa cabe em um documento de até 1 MB no servidor */
+function cartGrava(R,arq,tira){const T=now(),mu=new Map(R.mud.map(y=>[y.e.id,y])),L=S.cli.filter(e=>!tira.has(e.id)).map(e=>{const x=mu.get(e.id);return x?{...e,...x.n,mt:T}:e}).concat(R.nov.map(c=>({...c,cri:T,mt:T}))),g={};
+  for(const c of L){const k=cliG(c);g[k]=(g[k]||0)+JSON.stringify(c).length+30}if(Object.values(g).some(n=>n>9e5))throw impEr('Uma carteira passou do tamanho que o servidor aceita. Divida os clientes entre mais externos ou importe só os que têm externo.');
+  S.cli=L;if(S.cp)for(const i of tira)delete S.cp[i];cpMudou();log('Importou a carteira ('+arq+'): '+pl(R.nov.length,'cliente novo','clientes novos')+', '+pl(R.mud.length,'alterado','alterados')+(tira.size?', '+pl(tira.size,'retirado','retirados'):''))}
+function impGrava(){if(me().perfil!=='ti'||!IMP||!IMP.t)return;if(cartNao())return 1;IMP.res=null;/* confere de novo: a carteira pode ter mudado em outro aparelho */const R=impCalc(),tira=new Set(IMP.tira?R.falta.map(e=>e.id):[]),{v,arq}=IMP;
+  if(!R.nov.length&&!R.mud.length&&!tira.size){if(v){impSegue(v,arq);return}toast('A planilha não traz nada de novo.');return 1}
+  try{cartGrava(R,arq,tira)}catch(e){toast(e&&e.pt||'A carteira não foi gravada.');return 1}
+  if(v){impSegue(v,arq);toast('Carteira gravada: '+pl(R.nov.length,'cliente novo','clientes novos')+' e '+pl(R.mud.length,'alterado','alterados')+'. Agora confira as vendas.');return}IMP=null;
+  recibo('Carteira importada',[pl(R.nov.length,'cliente novo','clientes novos'),R.mud.length?pl(R.mud.length,'cliente alterado','clientes alterados'):'',tira.size?pl(tira.size,'cliente retirado','clientes retirados'):'',pl(S.cli.length,'cliente','clientes')+' no app agora'],true,R.nov.length?'Agora importe as compras: sem elas a ficha mostra só o cadastro, o potencial e o limite.':'Cada externo vê só os clientes dele.')}
+/* grava os meses lidos e refaz o resumo de cada cliente. T0 = quando a leitura começou */
+async function compGrava(I,T0){const quem=S.me,lim=mesMais(mesK(now()),-12),ks=Object.keys(I.R).filter(k=>k>=lim).sort();if(!ks.length)throw impEr('Estas notas têm mais de 13 meses. O app usa só os últimos 13.');const novo=Object.fromEntries(ks.map(k=>[k,I.M[k]]));let H;
+  if(window.__cpMes){await window.__cpMes.grava(novo,lim);H=await window.__cpMes.le(lim)}else{Object.assign(CPM,novo);H=CPM}if(!me()||S.me!==quem)return null;
+  const vivos=new Set(S.cli.map(c=>c.id)),cp=cpMonta(H),ms={};for(const k in cp)if(!vivos.has(k))delete cp[k];for(const k in (S.cpRef||{}).meses||{})if(k>=lim)ms[k]=S.cpRef.meses[k];for(const k of ks)ms[k]={ini:I.R[k].ini,ate:I.R[k].ate,em:T0};
+  S.cp=cp;S.cpRef={ate:Math.max(...Object.values(ms).map(m=>m.ate)),em:now(),meses:ms};cpMudou();log('Importou as compras de '+ks.map(mesNm).join(', '));return {ks,n:Object.keys(cp).length}}
+async function impCompGrava(){if(me().perfil!=='ti'||!IMP||IMP.k!=='comp'||IMP.vai||cartNao())return;const I=IMP;I.vai=1;render();
+  try{const r=await compGrava(I,now());if(!r)return;IMP=null;recibo('Compras importadas',[r.ks.map(mesNm).join(', '),pl(r.n,'cliente','clientes')+' com compra','Notas até '+dma(S.cpRef.ate)],true,impFalta().length?'Para o ícone de crescimento e os itens do ano, ainda faltam meses: a tela Importar mostra quais.':'Os 12 meses estão completos.');save();render()}
+  catch(e){console.warn('compras',e);if(IMP===I)I.vai=0;toast(e&&e.pt||'As compras não foram gravadas. Confira a internet e tente de novo.');if(me())render()}}
+/* meses que faltam (ou estão pela metade) nos últimos 12 */
+const impFalta=()=>{const f=mesK(S.cpRef?S.cpRef.ate:now()),l=[];for(let i=-11;i<=0;i++){const k=mesMais(f,i);if(!cpMesOk(k))l.push(k)}return l};
+const impAtras=()=>S.cpRef?S.cli.filter(c=>Object.values(S.cpRef.meses).some(m=>m.em<(c.cri||0))).length:0;
+function impRes(){const sem=S.cli.filter(c=>!c.uid).length,sp=S.cli.filter(c=>c.pot==null).length,sl=S.cli.filter(c=>c.lim==null||c.lim==='').length,at=impAtras(),fa=S.cpRef?impFalta():[],kv=(a,b)=>'<div class="kv"><span>'+a+'</span><b>'+b+'</b></div>',dd=S.cpRef?Math.floor((now()-S.cpRef.ate)/864e5):0;
+  return '<div class="card" style="gap:0;padding-block:4px">'+kv('Clientes no app',fmt(S.cli.length))+(S.cli.length?kv('Sem externo',fmt(sem))+kv('Sem potencial',fmt(sp))+kv('Sem limite de crédito',fmt(sl)):'')+kv('Compras até',S.cpRef?dma(S.cpRef.ate):'nenhuma importada')+'</div>'
+    +(fa.length||at||dd>7?'<div class="card">'+(dd>7?'<span class="s"><b class="vel">Há '+pl(dd,'dia','dias')+' sem compra nova.</b> Importe o mês atual.</span>':'')+(fa.length?'<span class="s"><b>Meses de compras que faltam ou estão incompletos:</b> '+fa.map(mesNm).join(', ')+'. Sem os últimos 8 meses o ícone de crescimento não aparece.</span>':'')+(at?'<span class="s"><b>'+pl(at,'cliente entrou','clientes entraram')+' depois das compras.</b> Importe de novo os 12 meses para trazer o histórico deles.</span>':'')+'</div>':'')}
+/* ---------- atualização automática pela pasta do BI (só o TI, Chrome ou Edge do computador) ----------
+   O navegador guarda neste computador a permissão de LER a pasta das vendas e o Excel da carteira. Nada é gravado neles.
+   Só relê o que mudou desde a última vez; clientes novos fazem reler os meses, para trazer o histórico deles */
+const BI={de:'',dir:null,plan:null,planM:0,pede:false,roda:'',msg:'',conf:false,t:0},BIMES=/^(\d\d)\s*-\s*\S+\s+(\d{4})\b.*\.(csv|xlsx)$/i;
+const biPode=()=>!!(window.showDirectoryPicker&&window.indexedDB);
+const biDb=(m,f)=>new Promise((ok,er)=>{const r=indexedDB.open('externos-bi',1);r.onupgradeneeded=()=>r.result.createObjectStore('h');r.onerror=()=>er(r.error);r.onsuccess=()=>{const d=r.result,x=d.transaction('h',m),q=f(x.objectStore('h'));x.oncomplete=()=>{d.close();ok(q&&q.result)};x.onerror=x.onabort=()=>{d.close();er(x.error)}}});
+const biGuarda=()=>biDb('readwrite',o=>o.put({dir:BI.dir,plan:BI.plan,planM:BI.planM},S.me)).catch(e=>console.warn('pasta do BI não ficou guardada',e));
+/* o que já foi lido do Excel: a data do arquivo e os externos do app. Externo novo faz ler de novo, porque os clientes dele ficaram de fora antes */
+const biK=f=>f.lastModified+'|'+S.users.filter(x=>x.perfil==='externo'&&x.ativo&&!x.apagado).map(x=>x.id+x.nome+(x.rep||'')).sort().join();
+const biTi=()=>{const u=me();return !!u&&u.perfil==='ti'&&biPode()};
+async function biCarrega(){const id=S.me;if(!biTi()||BI.de===id)return;let r=null;try{r=await biDb('readonly',o=>o.get(id))}catch(e){}if(S.me!==id||BI.de===id)return;Object.assign(BI,{de:id,dir:r&&r.dir||null,plan:r&&r.plan||null,planM:r&&r.planM||0,pede:false,msg:'',conf:false,t:0});await biPerm(false);biPinta()}
+/* pedir = dentro de um toque: o navegador pode mostrar a pergunta dele */
+async function biPerm(pedir){let ok=true;for(const h of [BI.dir,BI.plan])if(h&&h.queryPermission){let p=await h.queryPermission({mode:'read'});if(p!=='granted'&&pedir)p=await h.requestPermission({mode:'read'});if(p!=='granted')ok=false}BI.pede=!ok;return ok}
+function biPinta(){const a=document.activeElement;if(!me()||S.sheet||a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;if((S.sub&&S.sub.k==='imp'&&!IMP)||(!S.sub&&['usu','gps','inicio'].includes(S.tab)))render()}
+/* os arquivos "MM - MMM AAAA ..." da pasta e das pastas de ano dentro dela */
+async function biArqs(){const m={};const ve=async(d,n)=>{for await(const h of d.values()){if(h.kind==='directory'){if(!n&&/^\d{4}$/.test(h.name))await ve(h,1)}else{const x=BIMES.exec(h.name);if(x)(m[x[2]+'-'+x[1]]=m[x[2]+'-'+x[1]]||[]).push(await h.getFile())}}};await ve(BI.dir,0);return m}
+async function biRoda(auto){if(BI.roda||!biTi()||IMP&&(IMP.t||IMP.R||IMP.lendo)||!BI.dir&&!BI.plan)return;const quem=S.me,nao=window.__cartPode?window.__cartPode():'';if(nao){if(!auto)toast(nao);return}
+  const fala=x=>{BI.roda=x;biPinta()},sai=()=>S.me!==quem||!me();BI.msg='';BI.conf=false;BI.t=now();fala('Procurando arquivos novos…');const feito=[];
+  try{if(!await biPerm(!auto)){BI.msg='O navegador precisa da sua permissão para ler a pasta de novo.';return}if(sai())return;
+    if(BI.plan){const f=await BI.plan.getFile(),fk=biK(f);if(fk!==BI.planM){fala('Lendo '+f.name+'…');const ab=await impLe(f),t=impTit(ab,'cart');if(sai())return;if(!t)throw impEr(f.name+': não achei a coluna com o código do cliente.');if(IMP&&(IMP.t||IMP.R||IMP.lendo))return;
+      const g=IMP;IMP={k:'cart',arq:f.name,t,c:t.c,so:true,fil:'',tira:false};let R;try{R=impCalc()}finally{IMP=g}
+      /* mudança grande demais de uma vez costuma ser coluna trocada: quem confere é o TI */
+      if(S.cli.length?R.mud.length>Math.max(20,S.cli.length*.3)||R.nov.length>Math.max(50,S.cli.length*.3):R.nov.length>0){BI.conf=true;BI.msg='O Excel da carteira traz '+pl(R.nov.length,'cliente novo','clientes novos')+' e '+pl(R.mud.length,'mudança','mudanças')+'. Confira antes de gravar.'}
+      else{if(R.nov.length||R.mud.length){cartGrava(R,f.name,new Set());save();feito.push(pl(R.nov.length,'cliente novo','clientes novos')+' e '+pl(R.mud.length,'alterado','alterados'))}if(!S.cli.length&&R.nx.size)BI.msg='Nenhum cliente entrou: crie os usuários dos externos com o mesmo nome que está no Excel.';BI.planM=fk;await biGuarda()}}}
+    if(sai())return;if(BI.dir){if(!S.cli.length){if(!BI.msg)BI.msg='Grave a carteira primeiro: o app guarda só as vendas dos clientes dela.';return}
+      const T0=now(),A=await biArqs(),lim=mesMais(mesK(T0),-12),cri=Math.max(0,...S.cli.map(c=>c.cri||0)),ref=S.cpRef&&S.cpRef.meses||{},ks=Object.keys(A).filter(k=>k>=lim&&k<=mesK(T0)&&(!ref[k]||ref[k].em<cri||A[k].some(f=>f.lastModified>ref[k].em))).sort(),I={arqs:[],M:{},R:{},av:[]},cods=impCods();
+      if(!Object.keys(A).length)throw impEr('Não achei nesta pasta nenhum arquivo de vendas com nome como "12 - DEZ 2026 - PARCIAL.csv". Escolha a pasta VENDA A VENDA.');
+      for(const k of ks){const J={arqs:[],M:{},R:{},av:[]};for(const f of A[k]){fala('Lendo '+f.name+' ('+(ks.indexOf(k)+1)+' de '+ks.length+')…');await new Promise(r=>setTimeout(r,30));const t=impTit(await impLe(f),'comp');if(sai())return;if(!t||t.c.emi<0||t.c.val<0)throw impEr(f.name+': não achei as colunas de código do cliente, emissão e receita.');impSoma(t,cods,J,f.name)}
+        /* do arquivo do mês vale só o próprio mês, e nunca volta para uma data mais antiga */
+        if(J.R[k]&&!(ref[k]&&J.R[k].ate<ref[k].ate)){I.R[k]=J.R[k];I.M[k]=J.M[k]}}
+      if(Object.keys(I.R).length){fala('Gravando as vendas…');const r=await compGrava(I,T0);if(!r)return;save();feito.push('vendas até '+dma(S.cpRef.ate))}}
+    if(feito.length||!auto)toast(feito.length?'Atualizado pelo BI: '+feito.join('; ')+'.':'Nada novo: o app já está com os arquivos mais recentes.')}
+  catch(e){console.warn('pasta do BI',e);BI.msg=e&&e.pt||(e&&e.name==='NotFoundError'?'A pasta ou o Excel mudou de lugar. Escolha de novo.':e&&e.name==='NotReadableError'?'O arquivo está em uso ou ainda não foi baixado do SharePoint. O app tenta de novo daqui a pouco.':'Não consegui atualizar pela pasta. Confira a internet e tente de novo.')}
+  finally{BI.roda='';biPinta()}}
+async function biEscolhe(o){try{const h=o==='dir'?await window.showDirectoryPicker({id:'externos-bi',mode:'read'}):(await window.showOpenFilePicker({id:'externos-cart',types:[{description:'Planilha',accept:{'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':['.xlsx'],'text/csv':['.csv']}}]}))[0];if(!biTi()||!h)return;BI[o]=h;if(o==='plan')BI.planM=0;BI.msg='';BI.conf=false;await biGuarda();biRoda(false)}
+  catch(e){if(e&&e.name==='AbortError')return;console.warn('escolher pasta',e);toast(e&&e.name==='SecurityError'?'O navegador não deixa escolher pasta nesta página. Abra o site direto no Chrome ou no Edge.':'Não consegui abrir esse item. Tente de novo.')}}
+async function biConfere(){if(!BI.plan||BI.roda)return;const f=await BI.plan.getFile();BI.planM=biK(f);BI.msg='';BI.conf=false;BI.t=0;await biGuarda();S.sub={k:'imp'};impAbreArq('cart',[f])}
+function biCard(curto){if(!biPode())return curto?'':'<div class="card"><span class="t">Atualização automática</span><span class="s">Funciona no Chrome ou no Edge do computador. Aqui, use a importação abaixo.</span></div>';const lig=BI.dir||BI.plan;if(curto&&!(lig&&(BI.pede||BI.msg||BI.roda)))return '';
+  const li=(h,a,b)=>'<div class="kv"><span>'+a+'</span><b>'+(h?esc(h.name):b)+'</b></div>',at=x=>'<div class="ali"><i aria-hidden="true">!</i><span>'+esc(x)+'</span></div>';
+  return '<div class="card'+(BI.msg?' alr':'')+'"><span class="t">Atualização automática pelo BI</span>'+(curto||lig?'':'<span class="s">Escolha uma vez a pasta VENDA A VENDA, onde o BI grava as vendas todo dia às 7h, e o Excel da carteira. Depois, sempre que alguém do TI abrir o app neste computador, ele lê o que mudou sozinho.</span>')
+    +(curto?'':'<div>'+li(BI.dir,'Pasta das vendas','não escolhida')+li(BI.plan,'Excel da carteira','não escolhido')+'</div>')
+    +(BI.roda?'<span class="s" role="status"><b>'+esc(BI.roda)+'</b> Não feche o app.</span>':BI.msg?at(BI.msg):BI.pede?at('O navegador pede a sua permissão para ler a pasta. Se aparecer "Permitir em todas as visitas", escolha essa opção.'):lig&&BI.t?'<span class="s">Última conferência às '+hm(BI.t)+'. O app confere de novo a cada 30 minutos enquanto estiver aberto.</span>':'')
+    +(BI.conf&&!BI.roda?'<button class="big sm" data-a="biConf">Conferir a carteira</button>':lig?'<button class="big sm" data-a="biJa" '+(BI.roda?'disabled':'')+'>Atualizar agora</button>':'')
+    +(curto?'':'<div class="two"><button class="big out sm" data-a="biDir" '+(BI.roda?'disabled':'')+'>'+(BI.dir?'Trocar a pasta':'Escolher a pasta')+'</button><button class="big out sm" data-a="biPlan" '+(BI.roda?'disabled':'')+'>'+(BI.plan?'Trocar o Excel':'Escolher o Excel')+'</button></div>'+(lig?'<button class="lnk" data-a="biTira" '+(BI.roda?'disabled':'')+'>Desligar neste computador</button>':''))+'</div>'}
+setInterval(()=>{if(document.hidden||!biTi())return;if(BI.de!==S.me){biCarrega();return}if((BI.dir||BI.plan)&&!BI.pede&&!BI.roda&&now()-BI.t>18e5&&!(window.__cartPode&&window.__cartPode()))biRoda(true)},5000);
+function vImp(){const I=IMP,arq=(id,tx,mais,cls)=>`<label class="big arq ${cls||''}">${tx}<input type="file" id="${id}" class="vh" accept=".xlsx,.xls,.csv,.txt" ${mais||''}></label>`;
+  if(I&&I.lendo)return `<h2>Importar</h2><div class="card" role="status"><span class="t">Lendo ${esc(I.lendo)}…</span><span class="s">Planilha grande pode levar cerca de um minuto. Não feche esta tela.</span></div>`;
+  if(I&&I.t)return vImpCart();if(I&&I.R)return vImpComp();
+  return `<h2>Importar</h2>${biCard()}${I&&I.erro?`<div class="card alr"><div class="ali" role="alert"><i aria-hidden="true">!</i><span>${esc(I.erro)}</span></div></div>`:''}${impRes()}
+  <div class="card"><span class="t">1. Carteira de clientes, ou o Excel único</span><span class="s">O Excel único (abas CARTEIRA e VENDAS) entra aqui: o app grava os clientes e em seguida mostra as vendas. Em qualquer planilha, precisa do código do cliente. O app também lê nome, cidade, filial, externo (código ou nome), potencial e limite de crédito, e pode ser em mais de uma planilha: cada uma completa a anterior pelo código. Serve o relatório "Representantes x Clientes" do FOCCO. CNPJ, telefone e endereço não são lidos.</span>${arq('impF','Escolher planilha')}</div>
+  <div class="card"><span class="t">2. Compras</span><span class="s">"Relatório de Vendas Detalhado NF", um arquivo por mês. Na primeira vez, escolha os últimos 12 meses de uma vez; depois, só o mês atual. O app guarda apenas as compras dos clientes da carteira.</span>${S.cli.length?arq('impC','Escolher arquivos de vendas','multiple','out'):'<span class="s"><b>Importe a carteira primeiro.</b></span>'}</div>`}
+function vImpCart(){const {t,c}=IMP,R=impCalc(),kv=(a,b)=>b?`<div class="kv"><span>${a}</span><b>${fmt(b)}</b></div>`:'',n=R.nov.length+R.mud.length,am=R.nov.concat(R.mud.map(x=>({...x.e,...x.n}))).slice(0,5),av=[];
+  if(R.fd)av.push('<b>'+pl(R.fd,'cliente está','clientes estão')+' em filial diferente da do externo.</b> O externo só vê depois que você acrescentar essa filial no usuário dele.');if(R.dois)av.push('<b>'+pl(R.dois,'cliente aparece','clientes aparecem')+' com dois externos.</b> Vale o primeiro da planilha.');if(R.semFil)av.push('<b>'+pl(R.semFil,'cliente ficou','clientes ficaram')+' de fora sem filial.</b> Escolha a filial abaixo.');if(R.semNome)av.push('<b>'+pl(R.semNome,'cliente ficou','clientes ficaram')+' de fora sem nome.</b> Eles ainda não estão no app e a planilha não traz o nome.');
+  if(R.fora)av.push('<b>'+pl(R.fora,'cliente ficou','clientes ficaram')+' de fora: o externo não está no app.</b>'+(R.nx.size?' '+[...R.nx].sort((a,b)=>b[1]-a[1]).slice(0,6).map(([k,q])=>esc(k)+' ('+fmt(q)+')').join(', ')+(R.nx.size>6?' e mais '+(R.nx.size-6):'')+'. Crie o usuário com o código de representante e importe de novo.':' A planilha não diz quem é o externo deles.'));
+  return `<h2>Conferir a carteira</h2><div class="s">${esc(IMP.arq)}${t.aba&&t.aba!=='Planilha'?' · '+esc(t.aba):''} · ${pl(t.l.length,'linha','linhas')}. Nada foi gravado ainda.${IMP.v?' A planilha traz também '+pl(IMP.v.l.length,'linha','linhas')+' de vendas: elas aparecem no próximo passo.':''}</div>
+  <div class="card" style="gap:0;padding-block:4px"><div class="kv"><span>Clientes novos</span><b>${fmt(R.nov.length)}</b></div><div class="kv"><span>Clientes que mudam</span><b>${fmt(R.mud.length)}</b></div>${kv('Sem mudança',R.ig)}${kv('Linhas sem código, ignoradas',R.semCod)}${kv('Linhas de cadastro inativo, ignoradas',R.inat)}</div>
+  ${av.length?'<div class="card alr">'+av.map(x=>'<div class="ali"><i aria-hidden="true">!</i><span>'+x+'</span></div>').join('')+'</div>':''}
+  <details class="card fd" ${n?'':'open'}><summary>Colunas reconhecidas</summary><div class="impc">${Object.keys(IMPC.cart).map(f=>`<label>${IMPC.cart[f][0]}<select data-imp="${f}"><option value="-1">não tem</option>${t.h.map((h,j)=>`<option value="${j}" ${c[f]===j?'selected':''}>${esc(h||'coluna '+(j+1))}</option>`).join('')}</select></label>`).join('')}</div></details>
+  ${c.fil<0||R.semFil||IMP.fil?`<label class="lbl" for="impFil">Filial de quem vier sem filial</label><select id="impFil"><option value="">nenhuma</option>${S.fil.map(f=>`<option ${IMP.fil===f?'selected':''}>${esc(f)}</option>`).join('')}</select>`:''}
+  <div class="chips"><button class="chip ${IMP.so?'on':''}" data-a="impSo" aria-pressed="${IMP.so}">Só clientes com externo no app</button>${R.falta.length?`<button class="chip ${IMP.tira?'on':''}" data-a="impTira" aria-pressed="${IMP.tira}">Retirar ${pl(R.falta.length,'cliente que não está','clientes que não estão')} na planilha</button>`:''}</div>${IMP.tira?'<div class="s">Os retirados somem da carteira. As visitas deles continuam guardadas, sem o nome do cliente.</div>':''}
+  ${R.por.size?`<div class="lbl">Por externo</div><div class="card" style="gap:0;padding-block:4px">${[...R.por].sort((a,b)=>b[1]-a[1]).map(([u,q])=>`<div class="kv"><span>${esc(uname(u))}</span><b>${pl(q,'cliente','clientes')}</b></div>`).join('')}</div>`:''}
+  ${am.length?`<div class="lbl">Amostra</div><div class="card" style="padding-block:4px">${am.map(x=>`<div class="trk sem"><span class="tx"><span class="t">${esc(x.fant||x.nome)}</span><span class="s">cód. ${esc(x.cod)} · ${esc([x.cidade,x.fil,x.uid?uname(x.uid):'sem externo'].filter(Boolean).join(' · '))}</span><span class="s">Potencial ${x.pot==null?'não informado':brl(x.pot)} · limite ${x.lim==null||x.lim===''?'não informado':brl(x.lim)}</span></span></div>`).join('')}</div>`:''}
+  <div class="barsalva"><div class="two"><button class="big out sm" data-a="impCanc">Cancelar</button><button class="big sm" data-a="impOk" ${n||IMP.tira||IMP.v?'':'disabled'}>${!n&&!IMP.tira&&IMP.v?'Seguir para as vendas':IMP.tira?(n?'Gravar '+fmt(n)+' e retirar ':'Retirar ')+fmt(R.falta.length):'Gravar '+pl(n,'cliente','clientes')}</button></div></div>`}
+function vImpComp(){const I=IMP,ks=Object.keys(I.R).sort(),nc=ks.reduce((s,k)=>s+I.R[k].nc,0),lim=mesMais(mesK(now()),-12);
+  const av=[...new Set(I.av)].concat(ks.filter(k=>k<lim).map(k=>mesNm(k)+' tem mais de 13 meses e não será gravado.'),ks.filter(k=>new Date(I.R[k].ini).getDate()>6).map(k=>mesNm(k)+' começa no dia '+new Date(I.R[k].ini).getDate()+': o que já havia desse mês será trocado por este arquivo.'));if(!nc)av.push('Nenhuma nota é de cliente da carteira. Confira se a carteira foi importada.');
+  return `<h2>Conferir as compras</h2><div class="s">${pl(I.arqs.length,'arquivo','arquivos')} · ${pl(nc,'linha','linhas')} de clientes da carteira. Nada foi gravado ainda. Cada mês importado substitui o mesmo mês no app.</div>
+  <div class="card" style="gap:0;padding-block:4px">${ks.map(k=>`<div class="kv"><span>${mesNm(k)} <small>de ${dm(I.R[k].ini)} a ${dm(I.R[k].ate)}</small></span><b>${pl(I.R[k].nc,'linha','linhas')}</b></div>`).join('')}</div>
+  ${av.length?'<div class="card alr">'+av.map(x=>'<div class="ali"><i aria-hidden="true">!</i><span>'+esc(x)+'</span></div>').join('')+'</div>':''}
+  <div class="barsalva"><div class="two"><button class="big out sm" data-a="impCanc" ${I.vai?'disabled':''}>Cancelar</button><button class="big sm" data-a="impCompOk" ${nc&&!I.vai?'':'disabled'}>${I.vai?'Gravando…':'Gravar compras'}</button></div></div>`}
 function cartDe(x){return {cli:x.perfil==='externo'?S.cli.filter(c=>c.uid===x.id):[]}}
 const herdeiros=x=>S.users.filter(y=>y.id!==x.id&&y.perfil===x.perfil&&y.ativo&&!y.apagado&&y.filiais.some(f=>x.filiais.includes(f)));
 /* quem fica com cada item: uma pessoa, ou dividido pela equipe (cada cidade inteira vai para quem tem menos) */
@@ -1109,7 +1300,7 @@ function planoCart(x,her){const c=cartDe(x),H=herdeiros(x),tudo=c.cli,m=new Map(
   return m.size?m:null}
 const planoTxt=(m,cod)=>{const n={};for(const [,u] of m)n[u]=(n[u]||0)+1;return Object.entries(n).map(([u,k])=>(cod?nU(u):uname(u))+': '+pl(k,'cliente','clientes'))};
 function passaCart(x,m){const her=new Map([...m].map(([o,u])=>[o.id,u]));const uni=new Set(m.values()).size===1?[...m.values()][0]:null;
-  for(const [o,uid] of m){o.uid=uid;o.ext=uname(uid)}
+  for(const [o,uid] of m){o.uid=uid;o.ext=uname(uid);o.mt=now()}
   for(const k of Object.keys(S.agenda||{})){const [uid,d]=agKD(k);if(uid!==x.id)continue;if(d<hoje0())continue;const ids=S.agenda[k],ob=agObSv(k);delete S.agenda[k];if(S.agEnv)delete S.agEnv[k+'|obs'];for(const id of ids){const p=her.get(id)||uni;if(!p)continue;agAdd(p,d,id);if(ob[id]){const q=p+'|'+dKey(d)+'|obs';S.agEnv=S.agEnv||{};S.agEnv[q]={...(S.agEnv[q]||{}),[id]:ob[id]}}}}
   for(const k of Object.keys(S.plano||{})){const [uid,d]=agKD(k);if(uid!==x.id||d<hoje0())continue;const l=S.plano[k];delete S.plano[k];for(const o of l){const p=her.get(o.id)||uni;if(p)agAdd(p,d,o.id)}}
   log('Passou a carteira de '+lU(x)+' ('+pl(m.size,'cliente','clientes')+'): '+planoTxt(m,1).join('; '))}
@@ -1177,7 +1368,7 @@ function senCard(x){if(!senPode(x))return '';const n=SEN.id===x.id?SEN:{};
 /* mostra no card; se o TI já saiu da lista enquanto gerava, abre a janela para a senha não se perder */
 function senPronta(x,s){const d=Object.assign({senha:s,nome:x.nome},senLogin(x));if(document.getElementById('lista')&&!S.sub&&SEN.k===S.tab)SEN=Object.assign({id:x.id,f:'ok',k:S.tab},d);else{SEN={};S.sheet=d}}
 function listaUsu(){const q=S.q.toLowerCase();const ex=S.users.filter(x=>x.apagado).length;return S.users.filter(x=>(S.verEx||!x.apagado)&&(x.nome+' '+x.login).toLowerCase().includes(q)).map(x=>`<div class="card ucd"><button class="card tap" data-a="usuEd" data-v="${x.id}"><span class="row"><span class="t">${esc(x.nome)}</span><span class="tag ${x.apagado?'tn':x.ativo?(x.troca?'ty':'tg'):'tr'}">${x.apagado?'Excluído':x.ativo?(x.troca?'1º acesso':'Ativo'):'Bloqueado'}</span></span><span class="s">${esc(x.login)}${x.perfil==='externo'&&x.rep?' ou '+esc(x.rep):''} · ${PERFIL[x.perfil]} · ${esc(x.filiais.map(fUF).join(', '))}</span></button>${senCard(x)}</div>`).join('')+(ex?`<button class="big out sm" data-a="verEx">${S.verEx?'Esconder':'Mostrar'} excluídos (${ex})</button>`:'')||'<div class="empty">Ninguém encontrado.</div>'}
-function vUsu(){const orf=S.users.filter(x=>x.apagado).concat(orfVirt()).map(x=>[x,cartDe(x)]).filter(([,k])=>k.cli.length);return `<h2>Usuários</h2>${campCard(me())}${(l=>l.length?`<div class="lbl">Externo sem carteira definida</div><div class="card alr">${l.map(x=>`<button class="ali" data-a="cart" data-v="${x.id}"><i aria-hidden="true">!</i><span><b>${esc(x.nome)}</b> vê todos os clientes da filial sem responsável · toque para definir a carteira</span></button>`).join('')}</div>`:'')(semCart())}${orf.length?`<div class="lbl">Carteira sem responsável</div><div class="card alr">${orf.map(([x,k])=>`<button class="ali" data-a="cartPassar" data-v="${x.id}"><i aria-hidden="true">!</i><span><b>${esc(x.virt?x.nome:x.login)}</b> (${x.virt?'removido':'excluído'} · ${PERFIL[x.perfil]||x.perfil}${x.filiais.length?' · '+esc(x.filiais.join(', ')):''}) · ${pl(k.cli.length,'cliente','clientes')} · toque para passar</span></button>`).join('')}</div>`:''}<button class="big" data-a="usuEd" data-v="novo">Novo usuário</button><input id="q" placeholder="Buscar por nome ou login" value="${esc(S.q)}"><div id="lista" style="display:flex;flex-direction:column">${listaUsu()}</div>`}
+function vUsu(){const orf=S.users.filter(x=>x.apagado).concat(orfVirt()).map(x=>[x,cartDe(x)]).filter(([,k])=>k.cli.length);return `<h2>Usuários</h2>${campCard(me())}${biCard(true)}${S.cli.length?'':'<div class="card alr"><button class="ali" data-a="impAbre"><i aria-hidden="true">!</i><span><b>Nenhum cliente no app</b> · toque para importar a carteira</span></button></div>'}${(l=>l.length?`<div class="lbl">Externo sem carteira definida</div><div class="card alr">${l.map(x=>`<button class="ali" data-a="cart" data-v="${x.id}"><i aria-hidden="true">!</i><span><b>${esc(x.nome)}</b> ${window.__fbp?'não vê nenhum cliente':'vê todos os clientes da filial sem responsável'} · toque para definir a carteira</span></button>`).join('')}</div>`:'')(semCart())}${orf.length?`<div class="lbl">Carteira sem responsável</div><div class="card alr">${orf.map(([x,k])=>`<button class="ali" data-a="cartPassar" data-v="${x.id}"><i aria-hidden="true">!</i><span><b>${esc(x.virt?x.nome:x.login)}</b> (${x.virt?'removido':'excluído'} · ${PERFIL[x.perfil]||x.perfil}${x.filiais.length?' · '+esc(x.filiais.join(', ')):''}) · ${pl(k.cli.length,'cliente','clientes')} · toque para passar</span></button>`).join('')}</div>`:''}<button class="big" data-a="usuEd" data-v="novo">Novo usuário</button><input id="q" placeholder="Buscar por nome ou login" value="${esc(S.q)}"><div id="lista" style="display:flex;flex-direction:column">${listaUsu()}</div>`}
 function vUsuEd(){const novo=S.sub.id==='novo';const f=S.form;const x=S.users.find(u=>u.id===S.sub.id);
   return `<h2>${novo?'Novo usuário':esc(x.nome)}</h2>
   <label class="lbl" for="fl">Usuário (login)</label><input id="fl" value="${esc(f.login)}" ${novo?'':'disabled'} autocapitalize="none" placeholder="ex.: joao.silva">
@@ -1221,16 +1412,16 @@ function dadosDe(x,audX){const ts=S.trips.filter(t=>t.uid===x.id);return {usuari
   aprovacoes:ts.filter(t=>t.apr||(t.aprH||[]).length).map(t=>({viagem:new Date(t.ini).toISOString(),historico:(t.aprH||[]).concat(t.apr||[]).filter(Boolean).map(a=>({situacao:a.st==='ok'?'aprovada':'ajuste pedido',por:uname(a.por),em:a.t?new Date(a.t).toISOString():null,texto:a.txt||''}))})),
   aparelhos:S.dev.filter(d=>d.uid===x.id).map(d=>({modelo:d.modelo,ultimoAcesso:new Date(d.ult).toISOString()})),
   auditoria:(audX||S.audit).filter(a=>a.uid===x.id||!a.uid&&a.quem===x.nome).map(a=>({data:new Date(a.t).toISOString(),acao:audTx(a.txt)}))}}
-function biBox(){const D=864e5;let ult=0,n7=0;for(const c of S.cli){const p=pfDe(c.id);if(p){for(const f of p.nfs){const t=diaPF(f[1]);if(t>ult)ult=t;if(t>now()-7*D)n7++}}}
+function biBox(){if(S.cpRef||window.__fbp)return '<h2>Clientes e compras</h2>'+impRes()+'<button class="big out sm" data-a="impAbre">Importar carteira e compras</button>';const D=864e5;let ult=0,n7=0;for(const c of S.cli){const p=pfDe(c.id);if(p){for(const f of p.nfs){const t=diaPF(f[1]);if(t>ult)ult=t;if(t>now()-7*D)n7++}}}
   for(const x of S.compras){if(x.t>ult)ult=x.t;if(x.t>now()-7*D)n7++}const dd=ult?Math.floor((now()-ult)/D):0;
-  return '<h2 style="margin-top:14px">BI</h2><div class="s">A última compra, os itens que mais compra e a devolução dos clientes dependem das notas que chegam do BI.</div><div class="card"><span class="t">Nota mais recente: '+(ult?dm(ult):'nenhuma')+'</span><span class="s">'+pl(n7,'nota','notas')+' nos últimos 7 dias.</span>'+(!ult||dd>3?'<span class="s"><b class="vel">'+(ult?'Há '+pl(dd,'dia','dias')+' sem nota nova.':'Nenhuma nota lida.')+'</b> Confira se a leitura do BI está rodando.</span>':'<span class="salvo">✓ Notas em dia</span>')+'</div>'}
+  return '<h2 style="margin-top:14px">BI</h2><div class="s">A última compra, os itens que mais compra e a devolução dos clientes dependem das notas que chegam do BI.</div><div class="card"><span class="t">Nota mais recente: '+(ult?dm(ult):'nenhuma')+'</span><span class="s">'+pl(n7,'nota','notas')+' nos últimos 7 dias.</span>'+(!ult||dd>3?'<span class="s"><b class="vel">'+(ult?'Há '+pl(dd,'dia','dias')+' sem nota nova.':'Nenhuma nota lida.')+'</b> Confira se a leitura do BI está rodando.</span>':'<span class="salvo">✓ Notas em dia</span>')+'</div><button class="big out sm" data-a="impAbre">Importar carteira e compras</button>'}
 function vGps(){const r=S.retR||ret();const mud=!!S.retR;const prev=descarte(true);
   const op=(k,l,ops)=>`<div class="lbl">${l}</div><div class="chips">${ops.map(m=>`<button class="chip ${r[k]===m?'on':''}" data-a="retM" data-v="${k}|${m}">${meses(m)}</button>`).join('')}</div>`;
-  return `<h2>Prazos de guarda (LGPD)</h2><div class="s">Depois do prazo o app apaga sozinho: confere uma vez por dia, quando alguém do TI está com o app aberto. [Jurídico: confirmar os prazos. Registros de viagem costumam ser guardados por 5 anos por causa de prazos trabalhistas e fiscais.]</div>
+  return `${biBox()}<h2 style="margin-top:14px">Prazos de guarda (LGPD)</h2><div class="s">Depois do prazo o app apaga sozinho: confere uma vez por dia, quando alguém do TI está com o app aberto. [Jurídico: confirmar os prazos. Registros de viagem costumam ser guardados por 5 anos por causa de prazos trabalhistas e fiscais.]</div>
   ${op('viag','Viagens e visitas',[24,36,60])}${op('aud','Áudios das observações',[3,6,12])}${op('obs','Observações sobre clientes',[24,36,60])}${op('aud2','Auditoria',[24,36,60])}
   ${mud?`<div class="two"><button class="big out sm" data-a="retDesf">Desfazer</button><button class="big sm" data-a="retSalvar">Salvar prazos</button></div>`:`<span class="salvo">✓ Prazos salvos</span>`}
   <div class="card"><span class="s">${prev.viag+prev.aud+prev.obs+prev.aud2?'Vencido e a apagar no próximo descarte: '+[prev.viag&&pl(prev.viag,'viagem','viagens'),prev.aud&&pl(prev.aud,'áudio','áudios'),prev.obs&&pl(prev.obs,'observação','observações'),prev.aud2&&pl(prev.aud2,'registro de auditoria','registros de auditoria')].filter(Boolean).join(', ')+'.'+(window.__desde?' Esta conta é só do que está aberto aqui: o descarte confere o banco inteiro, também os registros antigos.':''):window.__desde?'Uma vez por dia o app confere o banco inteiro, também os registros antigos, e apaga o que passou do prazo.':'Pelos prazos salvos, não há nada vencido para apagar hoje.'}</span></div>
-  ${biBox()}<h2 style="margin-top:14px">GPS</h2>` + vGpsInt()}
+  <h2 style="margin-top:14px">GPS</h2>` + vGpsInt()}
 function vGpsInt(){return `<div class="s">De quanto em quanto tempo o app grava a posição do externo. Só funciona com a viagem aberta e o app na tela: com o celular bloqueado ou em outro app, o navegador não deixa.</div>
   <div class="two">${[1,5,10,15].map(m=>`<button class="chip ${(S.gpsR||S.gpsMin)===m?'on':''}" style="min-height:60px;border-radius:14px;font-size:16px" data-a="gpsM" data-v="${m}">${m} min</button>`).join('')}</div>
   ${S.gpsR?`<div class="two"><button class="big out sm" data-a="gpsM" data-v="${S.gpsMin}">Desfazer</button><button class="big sm" data-a="gpsSalvar">Salvar intervalo</button></div>`:`<span class="salvo">✓ Salvo: a cada ${S.gpsMin} min</span>`}
@@ -1317,6 +1508,7 @@ function render(){const a=document.getElementById('app');if(SEN.id&&SEN.f!=='ger
   else if(sub&&sub.k==='usuEd')body=vUsuEd();
   else if(sub&&sub.k==='cliente')body=vCliente(u);
   else if(sub&&sub.k==='cart'&&u.perfil==='ti')body=vCart();
+  else if(sub&&sub.k==='imp'&&u.perfil==='ti')body=vImp();
   else if(sub&&sub.k==='camp')body=vCamp(u);
   else if(sub&&sub.k==='campEd'&&u.perfil==='ti')body=vCampEd();
   else if(sub&&sub.k==='lancEd'&&u.perfil==='ti')body=vLancEd();
@@ -1328,7 +1520,7 @@ function render(){const a=document.getElementById('app');if(SEN.id&&SEN.f!=='ger
   const key=S.tab+'|'+(sub?sub.k+(sub.id||''):'');const ob=a.querySelector('.body');const oldTop=ob?ob.scrollTop:0;
   const tabNome=(tabs.find(t=>t[0]===S.tab)||['','Voltar'])[1];
   const voltaA=esc(sub&&sub.back?sub.back.k==='visita'?'Visita':sub.back.k==='camp'?'Campanhas':uname(sub.back.id).split(' ')[0]:tabNome);
-  const subT=sub?({det:'Viagem',visita:'Visita',cliente:'Cliente',ci:'Check-in',plEd:'Marcar clientes',ext:'Externo',cart:'Carteira',termos:'Termos',camp:'Campanhas',campEd:'Campanha',lancEd:'Lançamentos',resumo:'Resumo do mês',usuEd:sub.id==='novo'?'Novo usuário':'Usuário'})[sub.k]:'';
+  const subT=sub?({det:'Viagem',visita:'Visita',cliente:'Cliente',ci:'Check-in',plEd:'Marcar clientes',ext:'Externo',cart:'Carteira',imp:'Importar',termos:'Termos',camp:'Campanhas',campEd:'Campanha',lancEd:'Lançamentos',resumo:'Resumo do mês',usuEd:sub.id==='novo'?'Novo usuário':'Usuário'})[sub.k]:'';
   const top=sub?`<div class="top nav"><button class="bk" data-a="voltar" aria-label="Voltar para ${voltaA}">‹ ${voltaA}</button><b class="ttl">${subT}</b><span style="width:44px"></span></div>`
     :`<div class="top"><img class="sym" src="data:image/png;base64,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" alt=""><div style="flex:1"><span>${PERFIL[u.perfil]}</span><b>${esc(u.nome)}</b></div><button class="tm" data-a="termos">Termos</button><button data-a="sair">Sair</button></div>`;
   const bdg={};if(u.perfil==='externo'){const t0=ativa(u.id);if(t0&&aberta(t0))bdg[tabs[0][0]]='•'}
@@ -1387,6 +1579,10 @@ function xlsxLib(){if(window.XLSX)return Promise.resolve(window.XLSX);return new
 const tmp=()=>{const c='abcdefghjkmnpqrstuvwxyz23456789';let s='';for(let i=0;i<6;i++)s+=c[crypto.getRandomValues(new Uint32Array(1))[0]%c.length];return s};
 
 const A={
+ /* importar carteira e compras (só o TI) */
+ impAbre(){if(me().perfil!=='ti')return;IMP=null;S.sub={k:'imp'}},impCanc(){IMP=null},
+ impSo(){IMP.so=!IMP.so;IMP.res=null},impTira(){IMP.tira=!IMP.tira},biDir(){biEscolhe('dir');return 1},biPlan(){biEscolhe('plan');return 1},biJa(){biRoda(false);return 1},biConf(){biConfere();return 1},biTira(){Object.assign(BI,{dir:null,plan:null,planM:0,pede:false,msg:'',conf:false,t:0});biGuarda();toast('Desligado neste computador. O que já foi gravado continua no app.')},
+ impOk(){return impGrava()},impCompOk(){impCompGrava();return 1},
  /* mostra ou esconde só este campo, sem redesenhar a tela (o que foi digitado fica) */
  verS(id){const i=document.getElementById(id),b=i&&i.parentNode.querySelector('.olho');if(!b)return 1;const on=i.type==='password',p=i.selectionStart;i.type=on?'text':'password';b.innerHTML=OLHO(on);const r=on?'Ocultar senha':'Mostrar senha';b.setAttribute('aria-label',r);b.title=r;i.focus();try{i.setSelectionRange(p,p)}catch(e){}return 1},
  aceitar(){const c=document.getElementById('tck');if(!c||!c.checked)return err('te','Marque que leu e entendeu para continuar.');const u=me();u.aceite={v:TERMO_V,t:now()};S.audit.unshift({t:now(),uid:u.id,txt:'Aceitou o termo de uso e privacidade (versão '+TERMO_V+')'})},
@@ -1409,7 +1605,7 @@ const A={
  ctT(v){const x=S.users.find(y=>y.id===S.sub.id),c=S.cli.find(y=>y.id===v);if(!x||!c)return;const q=!ctTem(c,x);S.ct=S.ct||{};if(q===(c.uid===x.id))delete S.ct[v];else S.ct[v]=q},
  ctTodos(){const x=S.users.find(y=>y.id===S.sub.id);let n=0;S.ct=S.ct||{};for(const c of ctVe(x))if(!c.uid&&!S.ct[c.id]){S.ct[c.id]=true;n++}toast(n?pl(n,'cliente marcado','clientes marcados')+'. Toque em Salvar carteira.':'Nenhum cliente sem responsável nesta lista.')},
  ctDesf(){S.ct={}},
- ctSalvar(){if(me().perfil!=='ti')return;const x=S.users.find(y=>y.id===S.sub.id);let a=0,b=0;for(const id of Object.keys(S.ct||{})){const c=S.cli.find(y=>y.id===id);if(!c)continue;if(S.ct[id]){c.uid=x.id;c.ext='';a++}else if(c.uid===x.id){delete c.uid;c.ext='';b++}}S.ct={};log('Mudou a carteira de '+nU(x)+': '+pl(a,'cliente entrou','clientes entraram')+', '+pl(b,'saiu','saíram'));const n=cartProp(x).length;recibo('Carteira salva',[x.nome,pl(n,'cliente','clientes')+' na carteira',a?'Entraram: '+a:'',b?'Saíram: '+b:''],true,'O externo já vê a carteira nova.')},
+ ctSalvar(){if(me().perfil!=='ti')return;if(cartNao())return 1;const x=S.users.find(y=>y.id===S.sub.id);let a=0,b=0;for(const id of Object.keys(S.ct||{})){const c=S.cli.find(y=>y.id===id);if(!c)continue;if(S.ct[id]){c.uid=x.id;c.ext='';c.mt=now();a++}else if(c.uid===x.id){delete c.uid;c.ext='';c.mt=now();b++}}S.ct={};log('Mudou a carteira de '+nU(x)+': '+pl(a,'cliente entrou','clientes entraram')+', '+pl(b,'saiu','saíram'));const n=cartProp(x).length;recibo('Carteira salva',[x.nome,pl(n,'cliente','clientes')+' na carteira',a?'Entraram: '+a:'',b?'Saíram: '+b:''],true,'O externo já vê a carteira nova.')},
  tab(v){if(REC&&S.sub&&S.sub.k==='visita')return toast('Pare a gravação antes de sair desta tela.');rasGuarda();limpaAud();S.metaR=null;S.audN=60;S.rvT=false;S.qa='';S.gpsR=null;S.atS=null;S.clM=0;S.clD=null;if(v===S.tab&&!S.sub)lastKey=null;S.tab=v;S.sub=null;S.q=''},
  voltaAba(){A.tab(abaVolta(me()))},
  go(v){rasGuarda();limpaAud();S.sub={k:v};S.res='';S.obs='';S.hsOn=0;S.hs='';if(v==='visita'){const k=rasK();if(k&&S.ras&&S.ras.k===k){S.res=S.ras.res;S.obs=S.ras.obs;if(RASA&&RASA.k===k)DA=RASA.aud}}},
@@ -1551,7 +1747,7 @@ const A={
      if(!vs.length)L.push([dt(t.ini),us.nome,(us.filiais||[])[0],'(sem visita)','',hm(t.ini),t.fim?hm(t.fim):'','','','',sit]);
      vs.forEach((v,i)=>{const c=S.cli.find(x=>x.id===v.cid)||{};L.push([dt(v.ent),us.nome,(us.filiais||[])[0],cname(v.cid),c.cidade,hm(v.ent),hm(v.sai),Math.round((v.sai-v.ent)/60000),v.res,v.obs||(v.aud?(v.aud.ia?iaObs(v.aud.ia):'(áudio)'):''),sit])})}
    const base='visitas-'+(fl==='todas'?'todas-filiais':fl.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-'))+(dias===1?'-hoje':'-'+dias+'-dias');const fim=(nome)=>{log('Exportou o relatório de '+(dias===1?'hoje':dias+' dias')+' ('+(fl==='todas'?'todas as filiais':fl)+') para Excel');save();render();toast('Planilha baixada: '+nome+' ('+pl(L.length-1,'linha','linhas')+').')};
-   toast('Gerando a planilha…');xlsxLib().then(X=>{const ws=X.utils.aoa_to_sheet(L);ws['!cols']=[10,22,14,30,16,9,9,10,12,50,18].map(w=>({wch:w}));ws['!autofilter']={ref:'A1:K'+L.length};const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,'Visitas');const C2=[['Cliente','Código','Cidade','Visitado por','Visitas','Última visita','Último resultado']];for(const c of porCli(l.flatMap(t=>t.visitas.filter(v=>v.sai).map(v=>({...v,uid:t.uid})))))for(const y of c.q){const k=S.cli.find(x=>x.id===c.id)||{};C2.push([cname(c.id),k.cod||'',k.cidade||'',uname(y.uid),y.n,dt(y.ul)+' '+hm(y.ul),y.res||''])}const w2=X.utils.aoa_to_sheet(C2);w2['!cols']=[30,12,18,24,9,18,22].map(w=>({wch:w}));w2['!autofilter']={ref:'A1:G'+C2.length};X.utils.book_append_sheet(wb,w2,'Clientes visitados');X.writeFile(wb,base+'.xlsx');fim(base+'.xlsx')}).catch(()=>{const csv='\ufeff'+L.map(r=>r.map(q).join(';')).join('\r\n');baixa(new Blob([csv],{type:'text/csv;charset=utf-8'}),base+'.csv');fim(base+'.csv')});return 1;
+   toast('Gerando a planilha…');xlsxLib().then(X=>{const ws=X.utils.aoa_to_sheet(L);ws['!cols']=[10,22,14,30,16,9,9,10,12,50,18].map(w=>({wch:w}));ws['!autofilter']={ref:'A1:K'+L.length};const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,'Visitas');const C2=[['Cliente','Código','Cidade','Visitado por','Visitas','Última visita','Último resultado']];for(const c of porCli(l.flatMap(t=>t.visitas.filter(v=>v.sai).map(v=>({...v,uid:t.uid})))))for(const y of c.q){const k=S.cli.find(x=>x.id===c.id)||{};C2.push([cname(c.id),k.cod||'',k.cidade||'',uname(y.uid),y.n,dt(y.ul)+' '+hm(y.ul),y.res||''])}const w2=X.utils.aoa_to_sheet(C2);w2['!cols']=[30,12,18,24,9,18,22].map(w=>({wch:w}));w2['!autofilter']={ref:'A1:G'+C2.length};X.utils.book_append_sheet(wb,w2,'Clientes visitados');X.writeFile(wb,base+'.xlsx');fim(base+'.xlsx')}).catch(()=>{const csv='\ufeff'+L.map(r=>r.map(v=>q(typeof v==='string'&&/^[=+\-@]/.test(v)?"'"+v:v)).join(';')).join('\r\n');baixa(new Blob([csv],{type:'text/csv;charset=utf-8'}),base+'.csv');fim(base+'.csv')});return 1;
    },
  usuEd(v){const x=S.users.find(u=>u.id===v);S.form=x?{login:x.login,nome:x.nome,perfil:x.perfil,filiais:x.filiais.slice(),rep:x.rep}:{login:'',nome:'',perfil:'externo',filiais:[],rep:''};S.sub={k:'usuEd',id:v}},
  fp(v){keep();S.form.perfil=v;if(!MULTI(v))S.form.filiais=S.form.filiais.slice(0,1)},
@@ -1560,10 +1756,10 @@ const A={
   if(novo&&!/^[a-z0-9._]{3,30}$/.test(f.login))return err('fe','Login: só letras minúsculas, números, ponto ou _ (mín. 3).');
   if(novo&&S.users.some(u=>u.login===f.login))return err('fe','Já existe um usuário com esse login.');
   if(f.nome.length<3)return err('fe','Digite o nome completo.');if(!novo&&S.sub.id===S.me&&f.perfil!=='ti')return err('fe','Você não pode tirar o seu próprio perfil de TI.');if(!f.filiais.length)return err('fe','Escolha a filial.');
-  if(f.perfil==='externo'&&!f.rep)return err('fe','Externo precisa do código de representante.');if(f.perfil==='externo'&&!/^[A-Za-z0-9]{2,12}$/.test(f.rep))return err('fe','Código de representante: só letras e números, de 2 a 12 caracteres (ex.: 12007).');if(f.perfil==='externo'&&S.users.some(y=>y.id!==S.sub.id&&!y.apagado&&y.rep&&y.rep.toLowerCase()===f.rep.toLowerCase()))return err('fe','Esse código de representante já é de outro usuário.');
+  if(f.perfil==='externo'&&!f.rep)return err('fe','Externo precisa do código de representante.');if(f.perfil==='externo'&&!/^[A-Za-z0-9]{2,12}$/.test(f.rep))return err('fe','Código de representante: só letras e números, de 2 a 12 caracteres (ex.: 1234).');if(f.perfil==='externo'&&S.users.some(y=>y.id!==S.sub.id&&!y.apagado&&y.rep&&y.rep.toLowerCase()===f.rep.toLowerCase()))return err('fe','Esse código de representante já é de outro usuário.');
   if(f.perfil==='gestor'){const ja=S.users.filter(y=>y.id!==S.sub.id&&y.ativo&&y.perfil==='gestor'&&y.filiais.some(z=>f.filiais.includes(z)));const ck=f.filiais.join(',');if(ja.length&&gestConf!==ck){gestConf=ck;return err('fe',ja.map(y=>y.filiais.filter(z=>f.filiais.includes(z)).join(', ')+' já tem o gestor '+y.nome).join('; ')+'. As viagens vão aparecer para os dois. Toque em Salvar de novo para confirmar.')}}gestConf=null;
   if(novo){const s=tmp(),nid='u'+now();const nu={id:nid,login:f.login,nome:f.nome,perfil:f.perfil,filiais:f.filiais,rep:f.perfil==='externo'?f.rep:'',ativo:true,troca:true};S.users.push(nu);log('Criou usuário '+lU(nid)+' ('+PERFIL[f.perfil]+')');S.sub=null;fbNovaSenha(nu,s,true)}
-  else{const x=S.users.find(u=>u.id===S.sub.id);const mud=[];if(x.nome!==f.nome)mud.push('nome corrigido');if(x.perfil!==f.perfil)mud.push('perfil '+PERFIL[x.perfil]+' → '+PERFIL[f.perfil]);if(x.filiais.join(', ')!==f.filiais.join(', '))mud.push('filiais '+x.filiais.join(', ')+' → '+f.filiais.join(', '));const nr=f.perfil==='externo'?f.rep:'';if((x.rep||'')!==nr)mud.push('código de representante trocado');const em0=emailDe(x),ant={perfil:x.perfil,rep:x.rep};Object.assign(x,{nome:f.nome,perfil:f.perfil,filiais:f.filiais,rep:nr});const novoLogin=emailDe(x)!==em0;log('Editou usuário '+lU(x)+': '+(mud.join('; ')||'sem mudanças'));S.sub=null;if(novoLogin){log('O login de '+nU(x)+' mudou: gerou acesso novo com senha provisória');fbTrocaLogin(x,tmp(),ant)}else{fbPerfil(x,true).catch(()=>{});recibo('Usuário salvo',[x.nome+' ('+x.login+')',PERFIL[x.perfil]+' · '+x.filiais.join(', ')])}}},
+  else{const x=S.users.find(u=>u.id===S.sub.id);const mud=[];if(x.nome!==f.nome)mud.push('nome corrigido');if(x.perfil!==f.perfil)mud.push('perfil '+PERFIL[x.perfil]+' → '+PERFIL[f.perfil]);if(x.filiais.join(', ')!==f.filiais.join(', '))mud.push('filiais '+x.filiais.join(', ')+' → '+f.filiais.join(', '));const nr=f.perfil==='externo'?f.rep:'';if((x.rep||'')!==nr)mud.push('código de representante trocado');const em0=emailDe(x),ant={perfil:x.perfil,rep:x.rep};Object.assign(x,{nome:f.nome,perfil:f.perfil,filiais:f.filiais,rep:nr});const novoLogin=emailDe(x)!==em0;log('Editou usuário '+lU(x)+': '+(mud.join('; ')||'sem mudanças'));S.sub=null;if(novoLogin){log('O login de '+nU(x)+' mudou: gerou acesso novo com senha provisória');fbTrocaLogin(x,tmp(),ant)}else{fbPerfil(x,true).catch(()=>toast('Sem resposta do servidor: as filiais e o perfil novos só valem no acesso aos clientes quando o TI abrir o app de novo com internet.'));recibo('Usuário salvo',[x.nome+' ('+x.login+')',PERFIL[x.perfil]+' · '+x.filiais.join(', ')])}}},
  usuSenha(){if(me().perfil!=='ti')return;const x=S.users.find(u=>u.id===S.sub.id);if(x.id===S.me||x.id==='u7')return;fbNovaSenha(x,tmp(),false)},
  senEsq(v){if(SEN.f==='gera'){toast('Espere terminar a senha que está sendo gerada.');return 1}SEN={id:v,f:'conf',k:S.tab}},
  senNao(){SEN={}},
@@ -1605,6 +1801,7 @@ async function gravar(){if(REC)return;if(!navigator.mediaDevices||!navigator.med
   mr.onstop=()=>{st.getTracks().forEach(t=>t.stop());clearInterval(r.tm);if(REC===r)REC=null;if(r.descarta)return;lerAudio(new Blob(ch,{type:mr.mimeType||'audio/webm'}),now()-r.ini)};
   r.tm=setInterval(()=>{const d=now()-r.ini;const e=document.getElementById('recT');if(e)e.textContent='Gravando '+mmss(d);if(d>=60000&&mr.state==='recording')mr.stop()},500);
   REC=r;mr.start(1000);save();render()}
+document.addEventListener('change',e=>{const x=e.target;if(!me()||me().perfil!=='ti')return;if(x.id==='impF'||x.id==='impC'){const l=[...(x.files||[])];if(l.length)impAbreArq(x.id==='impF'?'cart':'comp',l)}else if(IMP&&IMP.c&&x.dataset.imp){IMP.c[x.dataset.imp]=Number(x.value);IMP.res=null;render()}else if(IMP&&x.id==='impFil'){IMP.fil=x.value;IMP.res=null;render()}});
 document.addEventListener('change',e=>{if(e.target.id!=='audF')return;const f=e.target.files&&e.target.files[0];if(!f)return;if(!/^audio\//.test(f.type))return toast('Escolha um arquivo de áudio.');keepTxt();lerAudio(f,0)});
 function keep(){if(!S.form)return;const l=document.getElementById('fl'),n=document.getElementById('fn'),r=document.getElementById('fr');if(l&&!l.disabled)S.form.login=l.value.trim().toLowerCase();if(n)S.form.nome=n.value.trim();if(r)S.form.rep=r.value.trim()}
 
@@ -1626,8 +1823,13 @@ document.addEventListener('keydown',e=>{if(e.key!=='Escape'||!me())return;if(S.s
 /* ---------- servidor (Firebase): login por usuário e dados compartilhados entre aparelhos ----------
    Login: Firebase Authentication com e-mail e senha. O e-mail é montado a partir do usuário:
    externo = código de representante, demais = login (ex.: 1234@viagens-externos.app). Senha só no Firebase.
-   perfis/<uid do Firebase> = {usuario, perfil, ativo}: liga a conta ao usuário do app; as regras do banco decidem por ele.
-   estado/<lista>    = {i:{<id>: JSON}} (usuários, clientes, campanhas, lançamentos, agenda, metas) ou {j: JSON}
+   perfis/<uid do Firebase> = {usuario, perfil, ativo, fil}: liga a conta ao usuário do app; as regras do banco decidem por ele.
+   estado/<lista>    = {i:{<id>: JSON}} (usuários, campanhas, lançamentos, metas) ou {j: JSON}
+   agenda/<usuário>  = {uid, i:{<dia>: JSON dos clientes}, v:{<dia>: JSON do envio, <dia>|obs: JSON das observações}}: a agenda que o gestor
+                       monta para cada externo. O externo só lê a dele
+   carteira/<grupo>  = {uid, fil, i:{<cliente>: JSON}}: um documento por externo e filial (cliG). O externo só lê os dele; gestor e
+                       analista, os das filiais que estão no perfil deles (perfis.fil); o TI, todos. Só o TI grava
+   compras/<grupo>   = igual, com o resumo de compras de cada cliente   ·   comprasMes/<mês~parte> = compras do mês, só o TI lê
    viagens/<id>      = {uid, ini, apr, f:{campo: JSON}, v:{<hora do check-in>: JSON da visita}}
    viagens/agenda-<usuário> = {uid, ini:1, apr:null, f:{<dia>: JSON dos clientes que o próprio externo marcou}}: fica junto das viagens
                        porque as permissões são as mesmas (só ele grava; gestor, analista e TI leem)
@@ -1641,8 +1843,8 @@ document.addEventListener('keydown',e=>{if(e.key!=='Escape'||!me())return;if(S.s
    de áudio para quem vê a equipe. Viagem antiga ainda sem aprovação vem sempre. O resto vem com __puxa, quando alguém pede. */
 const FB_DIAS=62;/* cobre o mês passado inteiro, que entra no resumo do mês */
 const FBC={apiKey:'AIzaSyDotfJ42SaaBHXBp1yknY_5eE0WIDOUCBc',authDomain:'viagens-externos.firebaseapp.com',projectId:'viagens-externos',storageBucket:'viagens-externos.firebasestorage.app',messagingSenderId:'764582412759',appId:'1:764582412759:web:f573804f5b22041bc20b92'};
-const FB={pronto:false,db:null,pf:null,base:{},pend:[],aud:new Set(),audMais:false,audUlt:0,ia:{},pes:{},met:{},trocou:null,ouve:[],desde:0,quem:new Map(),tudo:new Set(),puxando:null,puxaEr:0,srv:false,guarda:false,entrando:false,abre:false,erro:'',ciclo:0,cNovo:false,ok:typeof firebase!=='undefined'};
-const FBI={users:1,cli:1,camp:1,lanc:1,agenda:0,agEnv:0,metas:0},FBJ=['compras','fil','gpsMin','ret','v'];/* 1 = lista com id, 0 = objeto por chave */
+const FB={pronto:false,db:null,pf:null,base:{},pend:[],aud:new Set(),audMais:false,audUlt:0,ia:{},pes:{},met:{},trocou:null,ouve:[],desde:0,quem:new Map(),tudo:new Set(),puxando:null,puxaEr:0,srv:false,guarda:false,entrando:false,abre:false,erro:'',ciclo:0,cNovo:false,deSrv:new Set(),ok:typeof firebase!=='undefined'};
+const FBI={users:1,camp:1,lanc:1,metas:0},FBJ=['fil','gpsMin','ret','v','cpRef'];/* 1 = lista com id, 0 = objeto por chave */
 const DOM='@viagens-externos.app',NL='\n',FJ=x=>JSON.stringify(x),FP=x=>JSON.parse(x);
 /* o que vem do servidor foi escrito por outras pessoas: identidade (id, dono, hora) sai sempre do documento, que as regras
    conferem, nunca do texto gravado dentro dele; códigos só com letras e números; "<" e ">" não chegam à tela como HTML */
@@ -1694,6 +1896,15 @@ const fbPlanoTira=u=>{let n=0;for(const k of Object.keys(S.plano||{}))if(k.start
 const fbPlanoF=u=>{const f={uid:u,ini:1,apr:null};for(const k in S.plano||{})if(k.startsWith(u+'|'))f['f'+NL+k.slice(u.length+1)]=FJ(S.plano[k]);return f};
 function fbPlanoBota(u,f){fbPlanoTira(u);if(f.uid!==u)return;S.plano=S.plano||{};for(const k in f){const d=k.startsWith('f'+NL)&&k.slice(2);if(!d||!/^\d{4}-\d{1,2}-\d{1,2}$/.test(d))continue;let l;try{l=FPL(f[k])}catch(e){continue}
   l=(Array.isArray(l)?l:[]).filter(o=>o&&typeof o.id==='string').slice(0,30).map(o=>({id:o.id,t:Number(o.t)||0}));if(l.length)S.plano[u+'|'+d]=l}}
+/* agenda que o gestor monta (S.agenda e S.agEnv, com chave <usuário>|<dia>), um documento por externo */
+const fbAG=p=>(/^agenda\/([\w~.:-]+)$/.exec(p)||[])[1]||'';
+const fbAgF=u=>{const f={uid:u};for(const [g,o] of [['i',S.agenda],['v',S.agEnv]])for(const k in o||{})if(k.startsWith(u+'|'))f[g+NL+k.slice(u.length+1)]=FJ(o[k]);return f};
+const fbAgTira=u=>{let n=0;for(const o of [S.agenda,S.agEnv])for(const k of Object.keys(o||{}))if(k.startsWith(u+'|')){delete o[k];n++}return n};
+function fbAgBota(u,f){fbAgTira(u);if(f.uid!==u)return;S.agenda=S.agenda||{};S.agEnv=S.agEnv||{};for(const k in f){const o={i:S.agenda,v:S.agEnv}[k[0]];if(!o||k[1]!==NL||!/^\d{4}-\d{1,2}-\d{1,2}(\|obs)?$/.test(k.slice(2)))continue;try{o[u+'|'+k.slice(2)]=FPL(f[k])}catch(e){}}}
+/* 24/12: a agenda de todos ficava em estado/agenda e estado/agEnv, que todo usuário ativo lia. O TI passa uma vez para os
+   documentos separados; o antigo só é apagado depois de o servidor confirmar os novos */
+async function fbAgVelha(){const v=FB.velhoAg;if(!v)return;FB.velhoAg=null;const D={};for(const [g,o] of [['i',v.agenda],['v',v.agEnv]])for(const k in o||{}){const i=k.indexOf('|'),u=k.slice(0,i),r=k.slice(i+1),b=FB.base['agenda/'+u];if(i<1||!fbIdOk(u)||b&&g+NL+r in b)continue;const d=D[u]||(D[u]={uid:u});(d[g]=d[g]||{})[r]=FJ(o[k])}
+  const ok=await Promise.all(Object.keys(D).map(u=>fbFila('agenda/'+u,'Agenda dos externos',FB.db.doc('agenda/'+u).set(D[u],{merge:true}))));if(ok.every(Boolean))fbApaga(['estado/agenda','estado/agEnv'])}
 const fbNotaF=n=>({uid:n.uid,t:n.t,j:FJ({...n,aud:fbAudX(n.aud)})});
 const fbResF=(a,u,de)=>({uid:u,de,cf:!!a.ia.cf,ed:!!a.ia.ed,j:FJ(a.ia)});
 function fbPesF(){const u=S.users.find(x=>x.id===FB.pf.usuario),f={uid:FB.pf.usuario};if(!u)return null;const r=(S.rotas||{})[u.id];
@@ -1702,12 +1913,53 @@ const fbDevF=d=>({uid:d.uid,modelo:d.modelo,ult:d.ult,ativo:!!d.ativo});
 /* 24/12: tira do banco os clientes inventados da demonstração e as compras deles. Só os de exemplo: identificador e código (ou CNPJ/CPF) da carteira fictícia */
 const cliEx=c=>/^c\d$/.test(c.id)&&!c.real||/^p\d{1,2}$/.test(c.id)&&/^00/.test(String(c.cnpj||''))&&(c.cod-3e4)%37===0&&c.cod<3e4+60*37;
 function cliExLimpa(){const s=new Set(S.cli.filter(cliEx).map(c=>c.id));if(!s.size)return;S.cli=S.cli.filter(c=>!s.has(c.id));S.compras=S.compras.filter(x=>!s.has(x.cid));log('Removeu '+s.size+' clientes de exemplo')}
+/* ---------- carteira e compras, separadas por externo e filial ---------- */
+const fbCG=p=>(/^(carteira|compras)\/(.+)$/.exec(p)||[]).slice(1);
+const fbCgK=c=>c==='compras'?cpG:cliG;/* compras: 4 documentos por externo e filial, porque pesam mais */
+function fbGrupos(c){const K=fbCgK(c),m=new Map();for(const x of S.cli){const k=K(x),g=m.get(k)||{uid:x.uid||'',fil:x.fil||'',l:[]};m.set(k,g);g.l.push(x)}return m}
+/* documento do grupo como está neste aparelho; grupo que ficou vazio aqui continua com dono e filial, sem clientes */
+function fbGrupoF(c,id,G=fbGrupos(c)){const g=G.get(id),b=FB.base[c+'/'+id];if(!g&&!b)return null;const f=g?{uid:g.uid,fil:g.fil}:{uid:b.uid,fil:b.fil};
+  for(const x of g?g.l:[]){const v=c==='carteira'?x:cpDe(x.id);if(v)f['i'+NL+x.id]=FJ(v)}return f}
+/* põe na tela o grupo que chegou. Dono e filial saem do documento, que as regras conferem. Se o cliente está em dois
+   documentos (mudou de externo e a gravação parou no meio), vale o mais novo (mt) */
+function fbGrupoBota(p,f){const [c,g]=fbCG(p),o=fbItens(f),no=new Set(Object.keys(o).filter(fbIdOk));
+  /* só some da tela quem ainda é deste grupo: quem já passou para outro fica */
+  const fora=S.cli.filter(x=>!no.has(x.id)&&fbCgK(c)(x)===g).map(x=>x.id);
+  if(c==='compras'){S.cp=S.cp||{};for(const i of fora)delete S.cp[i];for(const i of no)if(Array.isArray(o[i].d)&&Array.isArray(o[i].it))S.cp[i]=o[i];cpMudou();return}
+  const m=new Map(S.cli.map(x=>[x.id,x]));for(const i of fora)m.delete(i);
+  for(const i of no){const n={...o[i],id:i,fil:fbTxt(String(f.fil||''))},a=m.get(i);if(f.uid)n.uid=String(f.uid);else delete n.uid;if(!a||(n.mt||0)>=(a.mt||0))m.set(i,n)}
+  S.cli=[...m.values()];if(FB.pronto)fbCliOrd();cpMudou()}
+const fbCliOrd=()=>S.cli.sort((a,b)=>fbOrd(a.id,b.id));
+/* o TI grava em duas etapas: primeiro põe os clientes no documento novo e só depois, com a resposta do servidor, tira do
+   antigo. Se parar no meio, o cliente fica nos dois e o próximo acesso do TI termina; nunca fica em nenhum.
+   Só tira cliente por cliente, nunca o documento inteiro: outro aparelho do TI pode ter acabado de pôr alguém nele */
+const fbCartSrv=()=>FB.deSrv.has('carteira')&&FB.deSrv.has('compras');
+if(FB.ok)window.__cartPode=()=>!FB.pronto||navigator.onLine===false||!fbCartSrv()?'O servidor ainda não respondeu. Confira a internet e tente de novo; nada foi gravado.':FB.cartRuim?'O servidor recusou a última gravação da carteira. Atualize a página antes de tentar de novo; nada foi gravado.':'';
+function fbCartEnvia(){if(FB.pf.perfil!=='ti'||!fbCartSrv()||FB.cartRuim)return;const V=firebase.firestore,D=[],tira=[],vai=(p,l,pr)=>{FB.cartN++;fbFila(p,l,pr).then(ok=>{FB.cartN--;if(!ok)FB.cartRuim=true;else if(!FB.cartN&&FB.pronto)fbCartEnvia()})};
+  for(const [c,l] of [['carteira','Carteira de clientes'],['compras','Compras dos clientes']]){const G=fbGrupos(c);for(const p of new Set([...G.keys()].map(g=>c+'/'+g).concat(Object.keys(FB.base).filter(p=>fbCG(p)[0]===c))))D.push([p,l,fbGrupoF(c,fbCG(p)[1],G)])}
+  /* o servidor recusa documento de mais de 1 MB: confere todos antes de mandar o primeiro */
+  if(D.some(([p,l,n])=>Object.keys(n).reduce((s,k)=>s+k.length+String(n[k]).length+4,0)>95e4)){FB.cartRuim=true;fbRecusa('Carteira de clientes (a de um externo passou do tamanho que o servidor aceita)');return}
+  for(const [p,l,n] of D){const b=FB.base[p],it=Object.keys(n).filter(k=>k.startsWith('i'+NL));
+    if(!b){if(it.length){FB.base[p]=n;vai(p,l,FB.db.doc(p).set(fbNinho(n),{merge:true}))}continue}
+    const a=[],nb={...b};for(const k of it)if(n[k]!==b[k]){a.push(new V.FieldPath('i',k.slice(2)),n[k]);nb[k]=n[k]}if(a.length){FB.base[p]=nb;vai(p,l,FB.db.doc(p).update(...a))}
+    const s=Object.keys(b).filter(k=>k.startsWith('i'+NL)&&!(k in n));if(s.length)tira.push([p,l,s])}
+  if(FB.cartN)return;
+  for(const [p,l,s] of tira){const b={...FB.base[p]};for(const k of s)delete b[k];FB.base[p]=b;vai(p,l,FB.db.doc(p).update(...s.flatMap(k=>[new V.FieldPath('i',k.slice(2)),V.FieldValue.delete()])))}
+  if(FB.velho&&FB.velho.ok&&!FB.cartN){FB.velho=null;fbApaga(['estado/cli','estado/compras'])}}
+/* 24/12: a lista única de clientes (estado/cli), que todo usuário ativo lia, passa para os documentos separados. Só o TI, uma vez */
+function fbCartVelha(){const v=FB.velho;if(!v)return;v.ok=1;/* só depois disto a lista antiga pode ser apagada */const ja=new Set(S.cli.map(c=>c.id));for(const c of v.cli)if(c&&fbIdOk(String(c.id))&&!ja.has(c.id))S.cli.push(c);fbCliOrd();
+  const H={};S.compras=v.compras;for(const x of v.compras){const k=mesK(x.t),m=H[k]||(H[k]={}),o=m[x.cid]||(m[x.cid]={d:{},it:{}}),n=new Date(x.t).getDate(),d=o.d[n]||(o.d[n]=[0,0]);for(const i of x.itens){const t=i.qtd*i.vu,z=o.it[i.cod]||(o.it[i.cod]=[i.desc,0,0]);d[t<0?1:0]+=t;z[1]+=i.qtd;z[2]+=t}}
+  S.compras=[];const cp=cpMonta(H);for(const i in cp)if(!cpDe(i))(S.cp=S.cp||{})[i]=cp[i];cpMudou()}
+/* compras por mês, em 16 partes: guardadas para refazer o resumo quando um mês é importado de novo. Só o TI lê e grava */
+if(FB.ok)window.__cpMes={async grava(M,lim){const l=[];for(const k in M){const P=Array.from({length:16},()=>({}));for(const i in M[k])P[cliH(i,16)][i]=FJ(M[k][i]);P.forEach((i,n)=>l.push(()=>FB.db.doc('comprasMes/'+k+'~'+n).set({m:k,i})))}for(let i=0;i<l.length;i+=6)await Promise.all(l.slice(i,i+6).map(f=>f()));
+    const v=await fbSrv(FB.db.collection('comprasMes').where('m','<',lim));if(v.length)await fbApaga(v.map(d=>'comprasMes/'+d.id))},
+  async le(lim){const H={};for(const d of await fbSrv(FB.db.collection('comprasMes').where('m','>=',lim))){const x=d.data(),m=H[x.m]||(H[x.m]={});for(const i in x.i||{})m[i]=FPL(x.i[i])}return H}};
 /* o que este perfil pode gravar: true, false ou só alguns campos (as regras do banco repetem isto no servidor) */
-function fbPode(c,id,uid){const P=FB.pf.perfil,eu=FB.pf.usuario;if(P==='ti')return c!=='pessoal'||id===eu;
-  if(c==='estado')return P==='gestor'&&['agenda','agEnv','metas'].includes(id);if(c==='viagens')return P==='externo'?uid===eu:P==='gestor'?['apr']:false;
+function fbPode(c,id,uid){const P=FB.pf.perfil,eu=FB.pf.usuario;if(c==='carteira'||c==='compras')return P==='ti';if(P==='ti')return c!=='pessoal'||id===eu;
+  if(c==='agenda')return P==='gestor';if(c==='estado')return P==='gestor'&&id==='metas';if(c==='viagens')return P==='externo'?uid===eu:P==='gestor'?['apr']:false;
   return ['notas','resumos','aparelhos','pessoal'].includes(c)&&(uid===eu||c==='resumos'&&P!=='externo')}
 /* como o documento p está agora neste aparelho */
-function fbMeu(p){const i=p.indexOf('/'),c=p.slice(0,i),id=p.slice(i+1);let x;if(plU(p))return fbPlanoF(plU(p));
+function fbMeu(p){const i=p.indexOf('/'),c=p.slice(0,i),id=p.slice(i+1);let x;if(plU(p))return fbPlanoF(plU(p));if(fbAG(p))return fbAgF(fbAG(p));if(fbCG(p)[0])return FB.pf.perfil==='ti'?fbGrupoF(c,id):null;
   if(c==='estado')return id==='esq'?null:fbEstado(id);if(c==='viagens')return (x=S.trips.find(t=>String(t.id)===id))?fbTripF(x):null;if(c==='notas')return (x=S.notas.find(n=>n.id===id))?fbNotaF(x):null;
   if(c==='resumos')return (x=fbAuds().find(a=>a[0].id===id))&&x[0].ia?fbResF(x[0],x[1],x[2]):null;if(c==='pessoal')return id===FB.pf.usuario?fbPesF():null;if(c==='aparelhos')return (x=S.dev.find(d=>d.id===id))?fbDevF(x):null;return null}
 function fbPlano(d){const f={};for(const g in d){if('ifv'.includes(g)&&d[g]&&typeof d[g]==='object')for(const c in d[g])f[g+NL+c]=d[g][c];else f[g]=g==='apr'?fbApr(d[g]):d[g]}return f}
@@ -1719,8 +1971,8 @@ function fbEnfeita(u){const p=FB.pes[u.id];if(p){if(p.aceite)u.aceite=p.aceite;i
 const fbPoeIa=a=>{if(a){if(FB.ia[a.id])a.ia=FB.ia[a.id];else delete a.ia}return a};
 const fbIaDe=(id,f)=>{const r=FPL(f.j);if(!f.cf)delete r.cf;if(!f.ed)delete r.ed;FB.ia[id]=r};
 /* põe na tela o que chegou */
-function fbBota(p,f){const i=p.indexOf('/'),c=p.slice(0,i),id=p.slice(i+1);if(plU(p)){fbPlanoBota(plU(p),f);return}
-  if(c==='estado'){if(id==='esq')return;if(id==='metas'){FB.met=fbItens(f);S.users.forEach(fbEnfeita)}
+function fbBota(p,f){const i=p.indexOf('/'),c=p.slice(0,i),id=p.slice(i+1);if(plU(p)){fbPlanoBota(plU(p),f);return}if(fbAG(p)){fbAgBota(fbAG(p),f);return}if(fbCG(p)[0]){fbGrupoBota(p,f);return}
+  if(c==='estado'){if(id==='esq')return;if(id==='cli'||id==='compras'){if(FB.pf.perfil!=='ti')return;FB.velho=FB.velho||{cli:[],compras:[]};FB.velho[id]=f.j!==undefined?FP(f.j):Object.values(fbItens(f));return}if(id==='agenda'||id==='agEnv'){if(FB.pf.perfil!=='ti')return;FB.velhoAg=FB.velhoAg||{};FB.velhoAg[id]=f.j!==undefined?FP(f.j):fbItens(f);return}if(id==='metas'){FB.met=fbItens(f);S.users.forEach(fbEnfeita)}
     else if(id==='users'){const velho=new Map(S.users.map(u=>[u.id,u]));S.users=Object.values(fbItens(f)).sort((a,b)=>fbOrd(a.id,b.id)).map(u=>{const v=velho.get(u.id);fbEnfeita(u);if(v&&FB.pronto){if(v.metaSem)u.metaSem=v.metaSem;if(v.aceite)u.aceite=v.aceite;if(v.resVisto)u.resVisto=v.resVisto;if(v.visto)u.visto=v.visto}return u})}
     else if(id in FBI){const o=fbItens(f);S[id]=FBI[id]?Object.values(o).sort((a,b)=>fbOrd(a.id,b.id)):o}else if(FBJ.includes(id)&&id!=='v')S[id]=FP(f.j);return}
   const troca=(l,x)=>{const n=l.findIndex(y=>String(y.id)===String(x.id));if(n>=0)l[n]=x;else l.push(x)};
@@ -1731,7 +1983,7 @@ function fbBota(p,f){const i=p.indexOf('/'),c=p.slice(0,i),id=p.slice(i+1);if(pl
   else if(c==='resumos'){fbIaDe(id,f);for(const [a] of fbAuds())if(a.id===id)a.ia=FB.ia[id]}
   else if(c==='pessoal'){const o={};for(const k in f)if(k.startsWith('f'+NL))o[k.slice(2)]=FPL(f[k]);FB.pes[id]=o;const u=S.users.find(x=>x.id===id);if(u)fbEnfeita(u);if(id===FB.pf.usuario){FB.trocou=o.trocou||null;S.rotas=S.rotas||{};if(o.rotas)S.rotas[id]=o.rotas}}
   else if(c==='aparelhos')troca(S.dev,{id,uid:f.uid,modelo:fbTxt(String(f.modelo||'')),ult:Number(f.ult)||0,ativo:!!f.ativo})}
-function fbTira(p){const i=p.indexOf('/'),c=p.slice(0,i),id=p.slice(i+1);delete FB.base[p];if(plU(p))return fbPlanoTira(plU(p));const L={viagens:'trips',notas:'notas',aparelhos:'dev'}[c];
+function fbTira(p){const i=p.indexOf('/'),c=p.slice(0,i),id=p.slice(i+1);const b=FB.base[p];delete FB.base[p];if(plU(p))return fbPlanoTira(plU(p));if(fbAG(p))return fbAgTira(fbAG(p));if(fbCG(p)[0]){fbGrupoBota(p,{uid:b&&b.uid,fil:b&&b.fil});return 1}const L={viagens:'trips',notas:'notas',aparelhos:'dev'}[c];
   if(L){const n=S[L].findIndex(x=>String(x.id)===id);if(n<0)return 0;S[L].splice(n,1);return 1}
   if(c==='resumos'){delete FB.ia[id];for(const [a] of fbAuds())if(a.id===id)delete a.ia;return 1}if(c==='pessoal'){delete FB.pes[id];return 1}return 0}
 /* chegou uma versão do servidor: o que mudou aqui e ainda não foi enviado continua valendo; o resto vem de lá */
@@ -1744,14 +1996,14 @@ function fbPoe(p,N){if(!p.startsWith('estado/')&&!fbIdOk(p.slice(p.indexOf('/')+
 
 /* ---------- envio ---------- */
 const FBQ={estado:'Cadastro do app',viagens:'Viagem',notas:'Observação',audios:'Áudio',resumos:'Resumo de áudio'};/* o resto (auditoria, aparelho) vai junto, sem aparecer na fila */
-const fbNome=(p,n)=>{const c=p.split('/')[0];return plU(p)?'Clientes que você marcou no calendário':c==='viagens'?'Viagem de '+dm(n.ini):c==='notas'?'Observação em '+cname(FP(n.j).cid):c==='estado'?({agenda:'Agenda dos externos',metas:'Meta de visitas',users:'Usuários',cli:'Carteira de clientes',camp:'Campanhas',lanc:'Lançamentos'})[p.slice(7)]||'Ajustes do app':FBQ[c]||''};
+const fbNome=(p,n)=>{const c=p.split('/')[0];return plU(p)?'Clientes que você marcou no calendário':fbAG(p)?'Agenda dos externos':c==='viagens'?'Viagem de '+dm(n.ini):c==='notas'?'Observação em '+cname(FP(n.j).cid):c==='estado'?({metas:'Meta de visitas',users:'Usuários',cpRef:'Data das compras',camp:'Campanhas',lanc:'Lançamentos'})[p.slice(7)]||'Ajustes do app':FBQ[c]||''};
 function fbFila(p,l,pr){const e={p,l,c:FB.tag||0,t:now()};FB.pend.push(e);fbMarca(FB.pf&&FB.pf.usuario,1);for(const ms of [1700,15500])setTimeout(()=>{if(FB.pend.includes(e))fbPinta()},ms);
   return pr.then(()=>{FB.pend=FB.pend.filter(x=>x!==e);if(!FB.pend.length)fbSolta();fbPinta();return true},er=>{FB.pend=FB.pend.filter(x=>x!==e);if(!FB.pend.length)fbSolta();console.warn('Firebase: não aceitou '+p,er);if(l&&FB.pronto)fbRecusa(l+(/exhausted/.test(er&&er.code||'')?' (limite diário do servidor)':''));fbPinta();return false})}
 let fbRec=[],fbRecT=null;
 function fbRecusa(l){if(!fbRec.includes(l))fbRec.push(l);clearTimeout(fbRecT);fbRecT=setTimeout(function vai(){if(!me()){fbRec=[];return}if(S.sheet&&!S.sheet.ok){fbRecT=setTimeout(vai,2000);return}S.sheet={recusa:fbRec};fbRec=[];render()},300)}
 function fbGrava(p,n,so){const b=FB.base[p],ref=FB.db.doc(p),V=firebase.firestore;
   /* documento que não veio do servidor: cadastro só é criado depois de o servidor responder (sem internet, faltar aqui não é estar vazio) */
-  if(!b){if(so!==true||p.startsWith('estado/')&&!FB.srv)return;FB.base[p]=n;const o=fbNinho(n);if(p.startsWith('viagens/'))o.v=o.v||{};if(p.startsWith('estado/')&&!('j' in o))o.i=o.i||{};fbFila(p,fbNome(p,n),ref.set(o,{merge:true}));return}
+  if(!b){if(so!==true||/^(estado|agenda)\//.test(p)&&!FB.srv)return;FB.base[p]=n;const o=fbNinho(n);if(p.startsWith('viagens/'))o.v=o.v||{};if(p.startsWith('estado/')&&!('j' in o))o.i=o.i||{};fbFila(p,fbNome(p,n),ref.set(o,{merge:true}));return}
   const a=[],nb={...b};for(const c of new Set([...Object.keys(b),...Object.keys(n)])){if(so!==true&&!so.includes(c)||FJ(b[c])===FJ(n[c]))continue;const i=c.indexOf(NL),fp=i<0?new V.FieldPath(c):new V.FieldPath(c.slice(0,i),c.slice(i+1));
     if(c in n){a.push(fp,n[c]);nb[c]=n[c]}else{a.push(fp,V.FieldValue.delete());delete nb[c]}}
   if(!a.length||p.startsWith('notas/')&&FB.pf.perfil!=='ti')return;FB.base[p]=nb;fbFila(p,fbNome(p,n),ref.update(...a))}
@@ -1761,6 +2013,8 @@ function fbEnvia(){if(!FB.pronto||!S.me||!firebase.auth().currentUser)return;con
   for(const [a,uid,de,t] of fbAuds()){if(a.src){AUDC.set(a.id,a.src);if(uid===eu&&!FB.base['audios/'+a.id]){FB.base['audios/'+a.id]=1;fbFila('audios/'+a.id,FBQ.audios,FB.db.doc('audios/'+a.id).set({uid,de,t,dur:a.dur||0,src:a.src}))}}
     const rb=FB.base['resumos/'+a.id];if(a.ia)FB.ia[a.id]=a.ia;/* o resumo feito aqui não pode sumir quando chega mais histórico */if(a.ia&&(!rb||rb.uid===uid)&&(uid===eu||!a.ia.cf&&!a.ia.ed&&!(rb&&(rb.cf||rb.ed))))vai('resumos',a.id,uid,fbResF(a,uid,de))}
   for(const k of [...Object.keys(FBI),...FBJ])if(fbPode('estado',k))vai('estado',k,'',fbEstado(k));
+  for(const u of new Set(Object.keys(S.agenda||{}).concat(Object.keys(S.agEnv||{})).map(k=>k.split('|')[0]).concat(Object.keys(FB.base).map(fbAG)))){if(!u||!fbPode('agenda',u))continue;const f=fbAgF(u);if(FB.base['agenda/'+u]||Object.keys(f).length>1)vai('agenda',u,u,f)}
+  fbCartEnvia();
   for(const t of S.trips)if(fbPode('viagens',t.id,t.uid))vai('viagens',t.id,t.uid,fbTripF(t));
   for(const p of new Set(P==='externo'?['viagens/agenda-'+eu]:P==='ti'?Object.keys(FB.base).filter(plU):[])){const u=plU(p),f=fbPlanoF(u);if(FB.base[p]||Object.keys(f).length>3)vai('viagens','agenda-'+u,u,f)}
   for(const n of S.notas)vai('notas',n.id,n.uid,fbNotaF(n));
@@ -1811,7 +2065,7 @@ if(FB.ok){setInterval(()=>{if(FB.sujo&&FB.pronto)fbAplica()},4000);
     }finally{if(vez===FB.vez&&FB.pronto&&me()&&n.v+n.a+n.o){S.audit.unshift({t:now(),uid:S.me,quem:'Sistema',txt:'Descarte pelos prazos de guarda: '+[n.v&&pl(n.v,'viagem','viagens'),n.a&&pl(n.a,'áudio','áudios'),n.o&&pl(n.o,'observação','observações')].filter(Boolean).join(', ')});save()}}}
   /* usuário excluído: áudios, resumos, aparelhos, dados pessoais e o número do acesso somem do servidor */
   window.__apagaPes=(x,antes)=>{if(antes)for(const a of new Set([emailDe(antes).replace(DOM,''),(antes.login||'').toLowerCase()]))if(a)acRef(a).delete().catch(e=>console.warn('apagar acesso',e));const q=c=>FB.db.collection(c).where('uid','==',x.id).get({source:'server'}).then(r=>r.docs.map(d=>c+'/'+d.id));
-    return Promise.all(['audios','resumos','aparelhos','pessoal'].map(q)).then(l=>fbApaga(l.flat().concat('viagens/agenda-'+x.id))).then(ok=>{const y=S.users.find(u=>u.id===x.id);if(ok&&y){y.limpo=1;save()}}).catch(e=>console.warn('apagar dados: tenta de novo quando o TI abrir o app',e))};
+    return Promise.all(['audios','resumos','aparelhos','pessoal'].map(q)).then(l=>fbApaga(l.flat().concat('viagens/agenda-'+x.id,'agenda/'+x.id))).then(ok=>{const y=S.users.find(u=>u.id===x.id);if(ok&&y){y.limpo=1;save()}}).catch(e=>console.warn('apagar dados: tenta de novo quando o TI abrir o app',e))};
   window.__dadosDe=async id=>{const o={source:'server'},[a,g]=await Promise.all(['audios','auditoria'].map(c=>FB.db.collection(c).where('uid','==',id).get(o)));a.docs.forEach(d=>AUDC.set(d.id,fbSrc(d.data().src)));const r=(FB.pes[id]||{}).rotas;if(r)(S.rotas=S.rotas||{})[id]=r;return g.docs.map(fbAudDe).sort((x,y)=>y.t-x.t)};
   /* acesso encerrado pelo TI (bloqueio, exclusão ou aparelho desconectado): sai também do Firebase e limpa o aparelho */
   window.__fbSai=()=>{if(FB.saindo)return;FB.saindo=true;setTimeout(()=>fbFora(!FB.pend.length||/encerrado/.test(saidaTI),saidaTI),0)};
@@ -1855,11 +2109,13 @@ window.__iaAud=async src=>{if(!IA_CHAVE)throw iaErro('O resumo por IA ainda não
       if(/\b429\b|quota|exhausted/i.test(t))throw iaErro('O limite de resumos por agora acabou. Tente de novo mais tarde.');if(/app.?check|recaptcha|\b401\b|\b403\b/i.test(t))throw iaErro('O Google recusou o acesso à IA. Peça ao TI para conferir o App Check no Firebase.');throw e}}};
 /* lê tudo do servidor e passa a ouvir as mudanças dos outros aparelhos: cada perfil só pede o que pode ver, e uma vez só */
 function fbFontes(){const P=FB.pf.perfil,eu=FB.pf.usuario,X=P==='externo',C=c=>FB.db.collection(c),so=c=>C(c).where('uid','==',eu);
-  const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-FB_DIAS);FB.desde=d.getTime();FB.quem=new Map();FB.tudo=new Set();FB.semRes=new Set();FB.puxando=null;FB.puxaEr=0;
+  const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-FB_DIAS);FB.desde=X?0:d.getTime();/* o externo recebe tudo o que é dele: viagens e observações */FB.quem=new Map();FB.tudo=new Set();FB.semRes=new Set();FB.puxando=null;FB.puxaEr=0;
   /* o externo recebe todas as viagens dele (são poucas). As três listas da equipe podem trazer a mesma viagem: ver fbSaiu */
-  return [['estado',C('estado')],['pessoal',P==='ti'?C('pessoal'):so('pessoal')],['resumos',X?so('resumos'):C('resumos').where(fbId(),'>=',fbAudT(FB.desde))]]
+  /* gestor e analista: uma lista por filial do perfil deles; as regras do banco conferem a mesma filial */
+  const cart=c=>X?[[c,so(c)]]:P==='ti'?[[c,C(c)]]:(FB.pf.fil||[]).map(f=>[c,C(c).where('fil','==',f),c+'|'+f]);
+  return [['estado',C('estado')],['agenda',X?so('agenda'):C('agenda')],...cart('carteira'),...cart('compras'),['pessoal',P==='ti'?C('pessoal'):so('pessoal')],['resumos',X?so('resumos'):C('resumos').where(fbId(),'>=',fbAudT(FB.desde))]]
     .concat(X?[['viagens',so('viagens')]]:[['viagens',C('viagens').where('ini','>=',FB.desde)],['viagens',C('viagens').where('apr','==',null),'pend'],['viagens',C('viagens').where('apr.st','==','aj'),'aj']])
-    .concat([['notas',C('notas').where('t','>=',FB.desde)],['aparelhos',P==='ti'?C('aparelhos'):so('aparelhos')]])
+    .concat([['notas',X?so('notas'):C('notas').where('t','>=',FB.desde)],['aparelhos',P==='ti'?C('aparelhos'):so('aparelhos')]])
     .concat(P==='ti'?[['auditoria',C('auditoria').orderBy('t','desc').limit(300)]]:[]).map(([c,q,n])=>({c,q,n:n||c}))}
 /* o número do áudio começa com a hora em que foi gravado (audNovo), então dá para pedir os resumos por data; um dia de
    margem, porque o áudio é gravado um pouco antes de salvar a observação */
@@ -1900,19 +2156,19 @@ function fbCarrega(){fbPara();return new Promise((ok,er)=>{const L=fbFontes(),ch
   const tenta=forca=>{if(fim||!L.every(x=>ch.has(x)))return;const cache=L.some(x=>ch.get(x).metadata.fromCache);if(cache&&!forca)return;
     const ids=new Set(ch.get(L[0]).docs.map(d=>d.id)),novo=ids.has('esq')&&ids.has('users');if(!novo){if(cache)return;fbPara();acaba(ok,'velho');return}
     FB.base={};FB.aud=new Set();FB.audUlt=0;FB.audMais=false;FB.ia={};FB.pes={};FB.met={};FB.trocou=null;FB.pend=[];
-    for(const k of ['camp','lanc','ret','agRasc','agObR','plR'])delete S[k];Object.assign(S,{users:[],cli:[],compras:[],fil:[],trips:[],notas:[],dev:[],audit:[],pAud:[],rotas:{},agenda:{},agEnv:{},plano:{},gpsMin:5,online:true});
+    FB.velho=null;FB.velhoAg=null;FB.deSrv=new Set(cache?[]:L.map(x=>x.c));FB.cartN=0;FB.cartRuim=false;for(const k of ['camp','lanc','ret','cpRef','agRasc','agObR','plR'])delete S[k];Object.assign(S,{users:[],cli:[],cp:{},compras:[],fil:[],trips:[],notas:[],dev:[],audit:[],pAud:[],rotas:{},agenda:{},agEnv:{},plano:{},gpsMin:5,online:true});
     for(const x of L){const ds=ch.get(x).docs;if(x.c==='auditoria'){fbPoeAud(ds);FB.audMais=ds.length===300}else for(const d of ds){fbVeio(x,x.c+'/'+d.id);fbPoe(x.c+'/'+d.id,fbPlano(d.data()))}}
-    FB.pronto=true;FB.srv=!cache;if(FB.guarda)try{localStorage.setItem('vx-tem','1');sessionStorage.removeItem('vx-limpou')}catch(e){}acaba(ok,cache?'cache':'ok');fbResVai();
+    fbCliOrd();FB.pronto=true;FB.srv=!cache;if(FB.guarda)try{localStorage.setItem('vx-tem','1');sessionStorage.removeItem('vx-limpou')}catch(e){}acaba(ok,cache?'cache':'ok');fbResVai();
     /* envios de uma sessão anterior que ficaram guardados neste aparelho */
     const e={p:'velho',l:'Registros feitos antes de reabrir o app',c:0,t:now()};let foi=false;FB.db.waitForPendingWrites().then(()=>{foi=true;FB.pend=FB.pend.filter(y=>y!==e);if(!FB.pend.length)fbSolta();fbPinta()}).catch(()=>{});setTimeout(()=>{if(!foi&&FB.pronto){FB.pend.push(e);fbPinta();setTimeout(()=>{if(FB.pend.includes(e))fbPinta()},13000)}},2500)};
   const t1=setTimeout(()=>tenta(true),7000),t2=setTimeout(()=>{if(!fim){fbPara();acaba(er,{code:'network'})}},30000);
   L.forEach(x=>fbOuve(x,qs=>{if(fim)return false;ch.set(x,qs);tenta(navigator.onLine===false);return true},e=>{if(fim)return false;fbPara();acaba(er,{code:e&&e.code,onde:'ler '+x.c});return true}))})}
 /* se a escuta cair (rede, limite), volta sozinha em 5 s, sem perder o que está neste aparelho */
-function fbOuve(x,antes,erro){const vez=FB.vez,solta=x.q.onSnapshot({includeMetadataChanges:true},qs=>{if(vez!==FB.vez||antes&&antes(qs)||!FB.pronto)return;let m=0;if(x.c==='estado'&&!qs.metadata.fromCache)FB.srv=true;
+function fbOuve(x,antes,erro){const vez=FB.vez,solta=x.q.onSnapshot({includeMetadataChanges:true},qs=>{if(vez!==FB.vez||antes&&antes(qs)||!FB.pronto)return;let m=0;if(!qs.metadata.fromCache){FB.deSrv.add(x.c);if(x.c==='estado')FB.srv=true}
     if(x.c==='auditoria')m=fbPoeAud(qs.docChanges().filter(c=>c.type!=='removed').map(c=>c.doc));
     else for(const c of qs.docChanges()){const p=x.c+'/'+c.doc.id;if(c.type==='removed')m+=fbSaiu(x,p);else{fbVeio(x,p);m+=fbPoe(p,fbPlano(c.doc.data()))}}
     if(m)fbAplica();if(m&&x.c==='viagens')fbResVai()},
-  e=>{if(vez!==FB.vez||erro&&erro(e))return;if(e&&e.code==='permission-denied'){console.warn('Firebase: acesso negado, saindo',e);S.me=null;S.sheet=null;saidaTI='O TI gerou uma senha nova para este usuário ou o acesso foi encerrado. Entre com a senha mais nova.';window.__fbSai();render();return}
+  e=>{if(vez!==FB.vez||erro&&erro(e))return;if(e&&e.code==='permission-denied'){console.warn('Firebase: acesso negado, saindo',e);S.me=null;S.sheet=null;saidaTI='O TI gerou uma senha nova para este usuário, mudou as filiais dele ou encerrou o acesso. Entre com a senha mais nova.';window.__fbSai();render();return}
     console.warn('Firebase: escuta caiu, reconectando',e);setTimeout(()=>{if(vez===FB.vez&&FB.pronto&&firebase.auth().currentUser)fbOuve(x)},5000)});FB.ouve.push(solta)}
 function fbPara(){FB.vez=(FB.vez||0)+1;FB.ouve.forEach(f=>f());FB.ouve=[];FB.pronto=false}
 /* 22/12: passa o banco do formato antigo (uma lista por documento) para o novo. Roda uma vez, no primeiro acesso do TI.
@@ -1937,7 +2193,7 @@ async function fbMigra(){const db=FB.db,o={source:'server'},[e,v,a]=await Promis
   const b=db.batch();for(const k of ['notas','dev','rotas'])if(k in E)b.delete(db.doc('estado/'+k));b.set(db.doc('estado/esq'),{j:'2'});await b.commit().catch(er=>{throw {code:er&&er.code,onde:'gravar estado/esq'}})}
 /* faxina do TI, ao entrar e a cada 12 horas: descarte dos vencidos, acessos que deviam estar desligados e exclusões que ficaram pela metade */
 async function fbFaxina(){if(!FB.pronto||!me()||FB.pf.perfil!=='ti'||navigator.onLine===false)return;try{descarte();save();
-  const q=await FB.db.collection('perfis').get({source:'server'}),b=FB.db.batch();let n=0;q.forEach(d=>{const x=d.data(),u=S.users.find(y=>y.id===x.usuario);if(x.ativo&&(!u||!u.ativo||u.apagado)){b.update(d.ref,{ativo:false});n++}});if(n)await b.commit();
+  const q=await FB.db.collection('perfis').get({source:'server'}),l=[];q.forEach(d=>{const x=d.data(),u=S.users.find(y=>y.id===x.usuario);if(x.ativo&&(!u||!u.ativo||u.apagado))l.push([d.ref,{ativo:false}]);else if(u&&FJ(x.fil||[])!==FJ(u.filiais||[]))l.push([d.ref,{fil:u.filiais||[]}])});for(let i=0;i<l.length;i+=10){const b=FB.db.batch();for(const [r,x] of l.slice(i,i+10))b.update(r,x);await b.commit()}
   for(const u of S.users.filter(x=>x.ativo&&!x.apagado)){const a=acApelido(u),p=emailDe(u).replace(DOM,'');if(a&&(await acDoc(a)).para!==p)await acRef(a).set({para:p})}
   for(const u of S.users.filter(x=>x.apagado&&!x.limpo))await window.__apagaPes(u)}catch(e){console.warn('faxina',e)}}
 if(FB.ok)setInterval(fbFaxina,12*36e5);
@@ -1959,7 +2215,7 @@ async function fbEntrar(q,senha){if(!FB.ok){err('le','Sem conexão com o servido
     FB.pf=p.data();let st=await fbCarrega();
     if(st==='velho'){if(FB.pf.perfil!=='ti')return await volta('O app foi atualizado. O TI precisa entrar uma vez antes de liberar os outros acessos.');if(bt)bt.textContent='Atualizando o banco…';await fbMigra();st=await fbCarrega();if(st==='velho')throw {code:'app/migracao'}}
     const u=S.users.find(x=>x.id===FB.pf.usuario);if(!u||!u.ativo||u.apagado)return await volta('Usuário bloqueado. Fale com o TI.');
-    S.pre='';login(u);if(st==='ok'&&FB.pf.perfil==='ti'){filAjusta();cliExLimpa()}save();render();if(caps&&!u.troca)toast('Você entrou. A sua senha foi criada com o Caps Lock ligado; o app aceita dos dois jeitos.');if(st==='ok')setTimeout(fbFaxina,3000)}
+    S.pre='';login(u);if(st==='ok'&&FB.pf.perfil==='ti'){fbCartVelha();fbAgVelha();filAjusta();cliExLimpa()}save();render();if(caps&&!u.troca)toast('Você entrou. A sua senha foi criada com o Caps Lock ligado; o app aceita dos dois jeitos.');if(st==='ok')setTimeout(fbFaxina,3000)}
   catch(e){const c=e&&e.code||'';console.warn('login',e);await volta(/wrong-password|invalid-credential|user-not-found|invalid-email|invalid-login/.test(c)?'Usuário ou senha incorretos.':/too-many-requests/.test(c)?'Muitas tentativas. Espere alguns minutos e tente de novo.':/network|unavailable/.test(c)?'Sem internet. Tente de novo quando a conexão voltar.':'Não foi possível entrar agora ('+(c||'erro')+(e&&e.onde?' ao '+e.onde:'')+').');const lp=document.getElementById('lp');if(lp&&/wrong-password|invalid-cred/.test(c)){lp.value='';lp.focus()}}
   finally{FB.entrando=false}}
 /* primeiro acesso: troca a senha provisória no próprio Firebase. "trocou" repete a data da senha provisória: só a pessoa grava o dela */
@@ -1973,14 +2229,14 @@ async function fbTemp(u,s,perfil){const db=FB.db,b=emailDe(u).replace(DOM,'');
   const velhos=await db.collection('perfis').where('usuario','==',u.id).get({source:'server'});const ac=await acDoc(b),ap=acApelido(u);let n=Number(ac.n)||0,cr,pf=perfil;velhos.forEach(d=>{pf=pf||d.data().perfil});
   const app2=firebase.apps.find(a=>a.name==='cadastro')||firebase.initializeApp(FBC,'cadastro');
   for(let i=0;;i++,n++){try{cr=await app2.auth().createUserWithEmailAndPassword(contaDe(b,n),s);break}catch(e){if(!/email-already-in-use/.test(e&&e.code||'')||i>=30)throw e}}
-  try{const l=db.batch();velhos.forEach(d=>l.delete(d.ref));l.set(db.collection('perfis').doc(cr.user.uid),{usuario:u.id,perfil:pf||u.perfil,ativo:!!u.ativo});l.set(acRef(b),{n,t:now()});if(ap)l.set(acRef(ap),{para:b});await l.commit()}
+  try{const l=db.batch();velhos.forEach(d=>l.delete(d.ref));l.set(db.collection('perfis').doc(cr.user.uid),{usuario:u.id,perfil:pf||u.perfil,ativo:!!u.ativo,fil:u.filiais||[]});l.set(acRef(b),{n,t:now()});if(ap)l.set(acRef(ap),{para:b});await l.commit()}
   catch(e){await cr.user.delete().catch(()=>{});throw e}
   await app2.auth().signOut().catch(()=>{})}
 const fbTempErro=e=>{console.warn('senha temporária',e);const c=e&&e.code||'';toast(/network|unavailable/.test(c)?'Sem internet. A senha antiga continua valendo.':/too-many/.test(c)?'Muitas senhas geradas agora. Espere alguns minutos.':'Não foi possível gerar a senha ('+(c||'erro')+'). A antiga continua valendo.')};
 function fbEsqueceu(id){const x=S.users.find(u=>u.id===id),s=tmp();SEN={id,f:'gera',k:S.tab};
   fbTemp(x,s).then(()=>{if(!me())return;const y=S.users.find(u=>u.id===id)||x;y.troca=true;y.trocaT=now();log('Gerou senha temporária para '+lU(y)+' (esqueceu a senha)');senPronta(y,s);save();render()},e=>{SEN={};fbTempErro(e);render()})}
 /* bloqueio, reativação e exclusão mexem só no "ativo"; o perfil só vai junto quando o TI salva a ficha */
-async function fbPerfil(u,comPerfil){const q=await FB.db.collection('perfis').where('usuario','==',u.id).get({source:'server'});const b=FB.db.batch();q.forEach(d=>b.update(d.ref,comPerfil?{perfil:u.perfil,ativo:!!u.ativo}:{ativo:!!u.ativo}));await b.commit()}
+async function fbPerfil(u,comPerfil){const q=await FB.db.collection('perfis').where('usuario','==',u.id).get({source:'server'});const b=FB.db.batch();q.forEach(d=>b.update(d.ref,comPerfil?{perfil:u.perfil,ativo:!!u.ativo,fil:u.filiais||[]}:{ativo:!!u.ativo}));await b.commit()}
 const fbMostra=(u,s)=>{u.troca=true;u.trocaT=now();save();S.sheet={senha:s,nome:u.nome,login:emailDe(u).replace(DOM,''),rep:u.perfil==='externo'&&!!u.rep};render()};
 function fbNovaSenha(u,s,novo){const id=u.id,at=()=>S.users.find(x=>x.id===id)||u;S.sheet=null;fbTemp(u,s,novo?u.perfil:'').then(()=>{if(!me())return;const y=at();if(!novo)log('Gerou senha provisória para '+lU(y));fbMostra(y,s)},
   e=>{const c=e&&e.code||'';if(!novo){fbTempErro(e);save();render();return}S.users=S.users.filter(x=>x.id!==id);save();render();
@@ -1996,9 +2252,9 @@ if(FB.ok)firebase.auth().onAuthStateChanged(async us=>{if(FB.entrando||FB.saindo
   if(!us&&!FB.pronto){await FB.guardaP;if(FB.entrando||FB.saindo||FB.pronto)return;if(fbLimpavel())return fbFora(true,saidaTI)}/* sessão acabou sem "Sair": apaga a cópia que ficou */
   if(!us){if(FB.pronto){saidaTI='A sua sessão terminou. Entre de novo.';fbFora(false,saidaTI)}else if(FB.abre){FB.abre=false;render()}return}
   if(!FB.abre){firebase.auth().signOut().catch(()=>{});return}
-  try{await FB.guardaP;const p=await FB.db.collection('perfis').doc(us.uid).get();if(!p.exists||!p.data().ativo)return fbFora(true,p.exists?'Seu acesso foi encerrado pelo TI.':'O TI gerou uma senha nova para este usuário ou o acesso foi encerrado. Entre com a senha mais nova.');
+  try{await FB.guardaP;const p=await FB.db.collection('perfis').doc(us.uid).get();if(!p.exists||!p.data().ativo){FB.pf={usuario:p.exists?p.data().usuario:UI0&&UI0.me};return fbFora(true,p.exists?'Seu acesso foi encerrado pelo TI.':'O TI gerou uma senha nova para este usuário ou o acesso foi encerrado. Entre com a senha mais nova.')}
     FB.pf=p.data();const st=await fbCarrega();if(st==='velho')return fbFora(true,'O app foi atualizado. Entre de novo.');const u=S.users.find(x=>x.id===FB.pf.usuario);if(!u||!u.ativo||u.apagado)return fbFora(true,'Seu acesso foi encerrado pelo TI.');
-    voltaUi(UI0.me===u.id?UI0:{me:u.id,tab:null,sub:null});FB.abre=false;if(st==='ok'&&FB.pf.perfil==='ti'){filAjusta();cliExLimpa()}save();render();if(st==='ok')setTimeout(fbFaxina,3000)}
+    voltaUi(UI0.me===u.id?UI0:{me:u.id,tab:null,sub:null});FB.abre=false;if(st==='ok'&&FB.pf.perfil==='ti'){fbCartVelha();fbAgVelha();filAjusta();cliExLimpa()}save();render();if(st==='ok')setTimeout(fbFaxina,3000)}
   catch(e){console.warn('abrir',e);FB.erro=/network|unavailable|offline/i.test((e&&e.code||'')+(e&&e.message||''))?'Sem internet. O que faltava enviar continua guardado neste aparelho.':'O servidor não respondeu ('+(e&&e.code||'erro')+').';render()}});
 
 /* ---------- aviso de versão nova ----------
